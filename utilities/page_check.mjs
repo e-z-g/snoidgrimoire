@@ -384,7 +384,7 @@ try {
               let saveFile = null; const d = downloadBlob; window.downloadBlob = (bytes, name) => { saveFile = { bytes, name }; }; b.click(); window.downloadBlob = d;
               const s = SAVES[0], diff = []; for (let i = 0; i < s.bytes.length; i++) if (saveFile.bytes[i] !== s.bytes[i]) diff.push(i);
               const at = zbSaveOffsets(s.state.layout.name).offsets.routeLevels;
-              const ok = saveFile.name === 'ZOOM0000.TXT' && saveFile.bytes.length === s.bytes.length && diff.join() === String(at) && saveFile.bytes[at] === 2 && /it was 1, 1, 1, 1/.test(document.getElementById('view').textContent) && document.querySelector('[data-save-level][data-route="0"]').value === '2';
+              const ok = saveFile.name === 'ZOOM0000.TXT' && saveFile.bytes.length === s.bytes.length && diff.join() === String(at) && saveFile.bytes[at] === 2 && /it was 1, 1, 1, 1/.test(document.getElementById('view').textContent) && /crossed with nobody lost/.test(document.getElementById('view').textContent) && /0 of 3/.test(document.getElementById('view').textContent) && document.querySelector('[data-save-level][data-route="0"]').value === '2';
               return ok ? '' : 'bytes changed at ' + diff.join(',') + ', the levels at ' + at + ', saved as ' + saveFile.name;
             })()`);
           }

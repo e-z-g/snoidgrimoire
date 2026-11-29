@@ -62,11 +62,11 @@ function renderSaves() {
       if (list.length) html += '<div class="sband">' + list.map(w => `<div class="szb" title="${esc(zbZoombiniWords(w.traits))}">${zb(w)}<span class="traits">${esc(w.name || '')}</span></div>`).join('') + '</div>';
     }
     // The routes.
-    html += '<div class="wide"><table class="plain"><tr><th>route</th><th>at level</th><th>places and levels crossed</th></tr>'
-      + f.routes.map((r, k) => `<tr><td>${esc(r.name)}</td><td><select data-save-level="${esc(s.file)}" data-route="${k}" title="The route’s level">${ZB_LEVELS.map((n, i) => `<option value="${i}"${i + 1 === r.level ? ' selected' : ''}>${i + 1}: ${esc(n)}</option>`).join('')}</select></td><td>${r.places.map(p => `${esc(p.name)} <span class="note">${p.left.length ? p.left.join(', ') : '–'}</span>`).join(' · ')}</td></tr>`).join('') + '</table></div>';
+    html += '<div class="wide"><table class="plain"><tr><th>route</th><th>at level</th>' + (f.routes.some(r => r.perfectCount !== null) ? '<th>crossed with nobody lost</th>' : '') + '<th>places and levels crossed</th></tr>'
+      + f.routes.map((r, k) => `<tr><td>${esc(r.name)}</td><td><select data-save-level="${esc(s.file)}" data-route="${k}" title="The route’s level">${ZB_LEVELS.map((n, i) => `<option value="${i}"${i + 1 === r.level ? ' selected' : ''}>${i + 1}: ${esc(n)}</option>`).join('')}</select></td>${r.perfectCount === null ? '' : `<td title="The route’s level rises at the third">${r.level < 4 ? `${r.perfectCount} of 3` : '–'}</td>`}<td>${r.places.map(p => `${esc(p.name)} <span class="note">${p.left.length ? p.left.join(', ') : '–'}</span>`).join(' · ')}</td></tr>`).join('') + '</table></div>';
     html += `<p><b>The town</b> <span class="note">${plural(f.population, 'Zoombini')}, ${plural(f.rewards.length, 'reward building')}</span></p>`;
     const changed = s.state.routeLevels.some((v, k) => v !== s.was[k]);
-    if (changed) html += `<p class="note">A route’s level has been changed (it was ${s.was.map(v => v + 1).join(', ')}). <button data-save-out="${esc(s.file)}">Save as ${esc(s.file)}</button> saves a copy with only those values changed. Keep a copy of the old file before putting it in the game’s folder. The game has not been tested with a save edited here.</p>`;
+    if (changed) html += `<p class="note">A route’s level has been changed (it was ${s.was.map(v => v + 1).join(', ')}). <button data-save-out="${esc(s.file)}">Save as ${esc(s.file)}</button> saves a copy with only those values changed. Each changed route’s count of crossings with nobody lost goes back to 0. The game does the same when a level rises. Keep a copy of the old file before putting it in the game’s folder. The game has not been tested with a save edited here.</p>`;
     html += `<div class="tools"><button data-save-map="${esc(s.file)}">The map’s roads</button>`
       + (ARCHIVES.has('TOWN') ? ` <a class="btn" href="#town&people=${f.population}&rewards=${f.rewards.length}">The town</a>` : '') + '</div>';
   }
@@ -83,6 +83,9 @@ function renderSaves() {
   for (const sel of view.querySelectorAll('[data-save-level]')) sel.addEventListener('change', () => {
     const s = SAVES.find(x => x.file === sel.dataset.saveLevel);
     s.state.routeLevels[+sel.dataset.route] = +sel.value;
+    // The 1.1 program sets a route's count of clean crossings to 0 when the
+    // level rises (Zoombi32.exe 0x4554b9), so the edit does the same.
+    if (s.state.routePerfectCounters) s.state.routePerfectCounters[+sel.dataset.route] = 0;
     // the views again, from the fields as they now are
     s.state = zbSaveRead(zbSaveWrite(s.state));
     renderSaves();
