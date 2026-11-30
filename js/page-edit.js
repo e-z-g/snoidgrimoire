@@ -70,7 +70,7 @@ function renderChanges() {
   view.innerHTML = html;
   if (EXE_EDIT) {
     $('saveExe').addEventListener('click', () => downloadBlob(EXE_EDIT.bytes, EXE_EDIT.name));
-    view.querySelector('[data-exe-undo]').addEventListener('click', () => { EXE_EDIT = null; route(); });
+    view.querySelector('[data-exe-undo]').addEventListener('click', () => { EXE_EDIT = EXE_FLEEN = null; MOD_LEVEL4.clear(); route(); });
   }
   for (const b of view.querySelectorAll('[data-save]')) b.addEventListener('click', () => downloadBlob(ARCHIVES.get(b.dataset.save).bytes, b.dataset.save + '.MHK'));
 }
@@ -183,8 +183,24 @@ function soundTools(entry, arc, id, box) {
    given, has its big figure's anchors rewritten and is saved from Changes
    beside the archives. */
 let MOD_EXE = null;           // { name, bytes }: the EXE given
-let EXE_EDIT = null;          // { name, bytes, what }: the EXE as the mod rewrote it
+let EXE_EDIT = null;          // { name, bytes, what }: the EXE as the mods rewrote it
 const MOD_FLEEN = { green: false, whole: false };
+let EXE_FLEEN = null;         // { bytes, what }: the EXE as the Fleen mod rewrote it
+const MOD_LEVEL4 = new Set(); // the level-4 patches put in (zb-mod-level4.js)
+
+/* The EXE edit from the mods that change it: the Fleen mod's anchors, then
+   the level-4 patches, which change other bytes. */
+function exeRebuild() {
+  if (!MOD_EXE || (!EXE_FLEEN && !MOD_LEVEL4.size)) { EXE_EDIT = null; return; }
+  const names = [...MOD_LEVEL4], what = [];
+  let bytes = EXE_FLEEN ? EXE_FLEEN.bytes : MOD_EXE.bytes;
+  if (EXE_FLEEN) what.push(EXE_FLEEN.what);
+  if (names.length) {
+    bytes = zbLevel4Patch(bytes, names);
+    what.push(`at level 4, ${names.map(n => ZB_LEVEL4_NAMES[n]).join('; ')}`);
+  }
+  EXE_EDIT = { name: MOD_EXE.name, bytes, what: what.join('. ') };
+}
 
 function isModsHash() { return location.hash === '#mods'; }
 function renderMods() {
@@ -203,14 +219,38 @@ function renderMods() {
     + `<button id="modApply"${missing.length ? ' disabled' : ''}>Apply</button> <span id="modErr" class="bad"></span></div>`
     + `<p class="note">${MOD_EXE ? 'The big Zoombini on Zoombini Isle is modded too.' : 'Every Zoombini except the big one on Zoombini Isle is modded. That one needs ZOOMBINI.EXE. It is in the game’s folder after installing or on the CD.'}</p>`
     + '<div id="modShow"></div>';
+  const l4 = MOD_EXE ? zbLevel4State(MOD_EXE.bytes) : null;
+  html += '<h2 class="h">Harder rules at level 4</h2>'
+    + '<p>These patches change three puzzles at the fourth level. Levels 1 to 3 stay the same. Each patch changes the 16-bit program ZOOMBINI.EXE. The 1996 US release installs that program and DOSBox runs it. Each patch was played to the end in the game. “Changes” saves the patched program.</p>'
+    + '<div class="tools">'
+    + Object.entries(ZB_LEVEL4_NAMES).map(([k, n]) => `<label><input type="checkbox" data-level4="${k}"${MOD_LEVEL4.has(k) ? ' checked' : ''}${l4 && l4[k] === 'other' ? ' disabled' : ''}> ${esc(n)}</label>`).join('')
+    + `<label class="btn">${MOD_EXE ? esc(MOD_EXE.name) : 'ZOOMBINI.EXE…'}<input type="file" id="modExe4" accept=".exe,.EXE" hidden></label>`
+    + `<button id="level4Apply"${MOD_EXE ? '' : ' disabled'}>Apply</button> <span id="level4Err" class="bad"></span></div>`
+    + `<p class="note">${!MOD_EXE ? 'The patches need ZOOMBINI.EXE. It is in the game’s folder after installing or on the CD.'
+      : Object.values(l4).includes('other') ? 'The patches that are off need the 1996 US release’s ZOOMBINI.EXE, and this one differs where they go.'
+      : MOD_LEVEL4.size ? `Applied: ${[...MOD_LEVEL4].map(k => ZB_LEVEL4_NAMES[k]).join('; ')}.` : 'No patch is applied.'}</p>`;
   view.innerHTML = html;
+  $('modExe4').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    if (f) { MOD_EXE = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; EXE_FLEEN = null; MOD_LEVEL4.clear(); exeRebuild(); renderMods(); }
+  });
+  $('level4Apply').addEventListener('click', () => {
+    $('level4Err').textContent = '';
+    const chosen = [...view.querySelectorAll('[data-level4]')].filter(b => b.checked).map(b => b.dataset.level4);
+    try {
+      MOD_LEVEL4.clear();
+      for (const k of chosen) MOD_LEVEL4.add(k);
+      exeRebuild();
+      renderMods();
+    } catch (x) { MOD_LEVEL4.clear(); exeRebuild(); $('level4Err').textContent = x.message; console.error(x); }
+  });
   wireFetchAll(view);
   recolorMaker($('recolor'));
   $('modGreen').addEventListener('change', e => { MOD_FLEEN.green = e.target.checked; });
   for (const r of view.querySelectorAll('[name=modKind]')) r.addEventListener('change', e => { MOD_FLEEN.whole = e.target.value === 'whole'; renderMods(); });
   $('modExe').addEventListener('change', async e => {
     const f = e.target.files[0];
-    if (f) { MOD_EXE = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; renderMods(); }
+    if (f) { MOD_EXE = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; EXE_FLEEN = null; MOD_LEVEL4.clear(); exeRebuild(); renderMods(); }
   });
   $('modApply').addEventListener('click', () => {
     $('modErr').textContent = '';
@@ -233,7 +273,8 @@ function modFleenApply() {
     for (const c of out[name]) EDITS.get(name).changes.set(editKey(c.tag, c.id), { tag: c.tag, id: c.id, bytes: c.bytes, what });
     editRebuild(entry);
   }
-  EXE_EDIT = out.exe ? { name: MOD_EXE.name, bytes: out.exe, what: `the big Zoombini’s anchor points moved for the ${MOD_FLEEN.whole ? 'whole Fleens' : 'Fleen parts'}` } : null;
+  EXE_FLEEN = out.exe ? { bytes: out.exe, what: `the big Zoombini’s anchor points moved for the ${MOD_FLEEN.whole ? 'whole Fleens' : 'Fleen parts'}` } : null;
+  exeRebuild();
   SSPRITES.clear();
 }
 /* Five Zoombinis as the archive now draws them, one of each variant. */

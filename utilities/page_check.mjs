@@ -209,6 +209,22 @@ const VIEWS = [
       && EXE_EDIT && EXE_EDIT.bytes.length === MOD_EXE.bytes.length && /how they look in the archive now\./.test(document.getElementById('modShow').textContent)
       && document.querySelectorAll('#modShow canvas').length === 5 && openedArchive(ARCHIVES.get('ZOOMBINI')).list('tBMP').length === 6;
   })()`],
+  // The three level-4 patches ticked and applied on top of the whole Fleens' program.
+  ['mods', `(() => {
+    const boxes = document.querySelectorAll('#view [data-level4]');
+    if (boxes.length !== 3 || !document.getElementById('level4Apply')) return false;
+    if (!window.__l4) {
+      window.__l4 = EXE_EDIT.bytes;
+      boxes.forEach(b => { b.checked = true; });
+      document.getElementById('level4Apply').click();
+      return false;
+    }
+    const st = zbLevel4State(EXE_EDIT.bytes), fleen = window.__l4;
+    let kept = true;
+    for (let i = 0; i < fleen.length; i++) if (fleen[i] !== MOD_EXE.bytes[i] && EXE_EDIT.bytes[i] !== fleen[i]) { kept = false; break; }
+    return Object.values(st).every(s => s === 'patched') && kept && MOD_LEVEL4.size === 3
+      && /Applied: Allergic Cliffs/.test(document.getElementById('view').textContent) && /at level 4/.test(EXE_EDIT.what);
+  })()`],
   ['changes', "/Whole Fleens/.test(document.getElementById('view').textContent) && document.getElementById('saveExe') && (() => { for (let n = 0; EDITS.size && n < 10; n++) { const a = document.querySelector('#view [data-undo$=\"||\"]'); if (!a) break; a.click(); } document.querySelector('#view [data-exe-undo]').click(); return !EDITS.size && !EXE_EDIT; })()"],
   // A saved game: the test one, opened as a person would, its band and places shown, then its roads on the map.
   ['saves', `(() => {
