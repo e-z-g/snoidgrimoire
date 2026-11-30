@@ -13,7 +13,11 @@
 //   - ScummVM's trait value names are the site's ZB_TRAIT_SHORT, value for
 //     value, where the two use the same word;
 //   - written back, the save and the roster are the bytes they were read
-//     from, and so is a file of noise in every layout.
+//     from, and so is a file of noise in every layout;
+//   - the Mac layouts: each reads to its size, which is ScummVM's later
+//     commit's where reference/scummvm-zoombini-tip is on disk, and the save
+//     written as Mac v1.0, v1.1US and v1.1EU, and the roster written for the
+//     Mac, read back the same. No save made by a Mac program is on disk.
 import fs from 'node:fs';
 import path from 'node:path';
 import { site, REF } from './load.mjs';
@@ -47,7 +51,8 @@ if (fs.existsSync(HDR)) {
     } else if (pending) { headerOffsets[m[2]] = pending; pending = null; }
   }
   const tagFor = { 'v1.0BR': ['v1.0BR'], 'v1.1US': ['v1.1US'], 'v2.0TLC small': ['v2.0TLC small', 'v2.0TLC'], 'v2.0TLC': ['v2.0TLC current', 'v2.0TLC'] };
-  for (const L of S.ZB_SAVE_LAYOUTS) {
+  // The header gives offsets for the Windows layouts only.
+  for (const L of S.ZB_SAVE_LAYOUTS.filter(l => !l.mac)) {
     const { offsets, end } = S.zbSaveOffsets(L.name);
     const pick = tags => { for (const t of tagFor[L.name]) if (t in tags) return tags[t]; return undefined; };
     if (end !== L.size) fail(`${L.name} reads ${end} bytes, not ${L.size}`);
@@ -141,7 +146,9 @@ if (!same(S.zbSaveRosterWrite(who), whoBytes)) fail('the roster does not write b
 let seed = 1;
 const noise = n => Uint8Array.from({ length: n }, () => (seed = (seed * 1103515245 + 12345) >>> 0) >>> 24);
 for (const L of S.ZB_SAVE_LAYOUTS) {
-  const b = noise(L.size), r = S.zbSaveRead(b);
+  const b = noise(L.size);
+  b[0] = 0; b[1] = L.mac ? 0x6a : 0x6b;   // the magic, which picks between TLC's two platforms
+  const r = S.zbSaveRead(b);
   if (r.layout.name !== L.name || !same(S.zbSaveWrite(r), b)) fail(`noise in the ${L.name} layout does not write back`);
 }
 // A field changed is that field's bytes changed: the cliffs at level 2 too.
@@ -149,6 +156,45 @@ const g = S.zbSaveRead(bytes); g.pageLevelFlags[3] |= 2;
 const w = S.zbSaveWrite(g), diff = [...w].map((v, i) => v !== bytes[i] ? i : -1).filter(i => i >= 0);
 eq(diff, [0x56], 'the bytes a level-flag change changes');
 
+// ---- (e) the Mac layouts -------------------------------------------------
+// Every layout reads to its size, and with the branch's later commit on disk
+// (reference/scummvm-zoombini-tip, or $ZB_SCUMMVM_TIP) the sizes are its.
+for (const L of S.ZB_SAVE_LAYOUTS) if (S.zbSaveOffsets(L.name).end !== L.size) fail(`${L.name} reads ${S.zbSaveOffsets(L.name).end} bytes, not ${L.size}`);
+const TIP = path.join(process.env.ZB_SCUMMVM_TIP || path.join(REF, 'scummvm-zoombini-tip'), 'engines', 'mohawk', 'zoombini_state.h');
+let tipSizes = 0;
+if (fs.existsSync(TIP)) {
+  const h = fs.readFileSync(TIP, 'utf8'), size = k => +(new RegExp(`kStateFileSize${k} = (\\d+)`).exec(h) || [])[1];
+  const expected = { 'v1.0BR': 'WinV10', 'v1.1US': 'WinV11', 'v2.0TLC small': 'TlcV20Compat', 'v2.0TLC': 'TlcV20', 'Mac v1.0': 'MacV10',
+    'Mac v1.1US': 'MacV11US', 'Mac v1.1EU': 'MacV11EU', 'Mac v2.0TLC small': 'TlcV20Compat', 'Mac v2.0TLC': 'TlcV20' };
+  for (const L of S.ZB_SAVE_LAYOUTS) { tipSizes++; if (size(expected[L.name]) !== L.size) fail(`${L.name} is ${L.size} bytes, the later commit's ${expected[L.name]} ${size(expected[L.name])}`); }
+} else console.log('SKIP the Mac sizes against ScummVM, no reference/scummvm-zoombini-tip');
+// The test save written as each Mac layout of its fields (the magic 0x006A,
+// the pads added) reads back to the same Zoombinis, places and levels, with
+// its words big-endian, and writes back to the same bytes.
+const asMac = (name, from = f) => {
+  const g = structuredClone(Object.fromEntries(Object.entries(from).filter(([k]) => !['band', 'where', 'visits', 'routes', 'rewards', 'page', 'lastPage', 'layout'].includes(k))));
+  const L = S.ZB_SAVE_LAYOUTS.find(l => l.name === name);
+  g.layout = L; g.magic006B = 0x6a;
+  for (const k of ['zmbPackIsle', 'zmbPackBC1', 'zmbPackBC2', 'zmbPackActive']) for (const e of g[k].entries) e.tlcPad = new Uint8Array(1);
+  if (L.eu) { g.macEuChunkPad = new Uint8Array(2); g.macTwinGenStatusPad = new Uint8Array(3); for (const k of ['storedChunkBC1', 'storedChunkBC2', 'storedChunkTown']) for (const e of g[k].entries) e.tlcPad = new Uint8Array(2); }
+  else g.macTwinGenStatusPad = 0;
+  if (L.counters && !g.routePerfectCounters) { g.routePerfectCounters = [0, 0, 0, 0]; g.townDevelopLevel = 0; }
+  return g;
+};
+// Mac v1.0 and v1.1EU have no perfect-crossing counters, so the routes are compared without them.
+const view = r => JSON.stringify([r.where, r.routes.map(({ perfectCount, ...rest }) => rest), r.page, r.lastPage, r.rewards, r.zmbGeneratedCount, [...r.twinGenStatus]]);
+for (const name of ['Mac v1.0', 'Mac v1.1US', 'Mac v1.1EU']) {
+  const b = S.zbSaveWrite(asMac(name)), r = S.zbSaveRead(b);
+  if (r.layout.name !== name) fail(`the test save as ${name} reads as ${r.layout.name}`);
+  if (view(r) !== view(f)) fail(`the test save as ${name} reads back otherwise`);
+  if (!same(S.zbSaveWrite(r), b)) fail(`the test save as ${name} does not write back`);
+  const at = S.zbSaveOffsets(name).offsets.zmbGeneratedCount;
+  if (b[at] !== 0 || b[at + 1] !== 16) fail(`${name}: zmbGeneratedCount is not 16 big-endian at 0x${at.toString(16)}`);
+}
+// The roster written for the Mac: its magic and words big-endian, read back the same.
+const macWho = S.zbSaveRoster(S.zbSaveRosterWrite(Object.assign([...who], { mac: true, magic: 0x6a, next: who.next, count: who.count, entries: who.entries })));
+eq([macWho.mac, macWho.magic, macWho.next, macWho.count, macWho.map(e => [e.name, e.file])], [true, 0x6a, 1, 1, [['Test', 'ZOOM0000']]], 'the roster as the Mac writes it');
+
 const names = f.where.map(z => z.name).join(', ');
 if (fails) { console.log(`${fails} failure(s)`); process.exit(1); }
-console.log(`ok: ${offsetsChecked} field offsets over 4 layouts as zoombini_state.h has them. "${who[0].name}" (${who[0].file}, ${f.layout.name}) at the map, the Allergic Cliffs crossed at level 1 by all, the band given up in the caves and its 16 back on the isle (${names}). Nothing at the camps or in town. Traits in the site's order. Save, roster and noise in 4 layouts write back byte for byte`);
+console.log(`ok: ${offsetsChecked} field offsets over 4 Windows layouts as zoombini_state.h has them, ${S.ZB_SAVE_LAYOUTS.length} layouts reading to their sizes${tipSizes ? ', which are the later commit\'s' : ''}, the save as 3 Mac layouts read back the same. "${who[0].name}" (${who[0].file}, ${f.layout.name}) at the map, the Allergic Cliffs crossed at level 1 by all, the band given up in the caves and its 16 back on the isle (${names}). Nothing at the camps or in town. Traits in the site's order. Save, roster and noise in ${S.ZB_SAVE_LAYOUTS.length} layouts write back byte for byte`);

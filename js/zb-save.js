@@ -16,6 +16,15 @@
                       tables moved, a byte or two of padding after each
                       Zoombini, the previous page in place of the last route;
      48,440  v2.0TLC  the same and the ten bytes.
+   The Mac programs write the same fields with every word big-endian and
+   the magic 0x006A, each pack's Zoombini a byte longer, a stored
+   rectangle's sides in the other order, and a byte after twinGenStatus:
+     44,678  Mac v1.0    the US, European and Japanese v1.0;
+     44,688  Mac v1.1US  and the ten bytes;
+     48,432  Mac v1.1EU  two bytes before the stored chunks, two after each
+                         stored Zoombini, three after twinGenStatus;
+     48,430, 48,440      the Mac's v2.0TLC, the same sizes as Windows', with
+                         the magic as the only mark of the platform.
    In order (v1 offsets): the magic 0x006B and the sticky-mouse delay, both
    big-endian, and from 0x0004 on everything little-endian; the options;
    the Fleens trait rotations; Shelter Rock's mushrooms; sixteen page flags
@@ -59,15 +68,28 @@
    zoombini_pages/interactive_base.cpp routeNonOccupiedToRestingPack sets
    them, the map's colors as interactive_rodmap.cpp buildPageRouteLevelMap
    reads them, and which pack entries are live by the packs' skip flags
-   (ZmbStateActivePack). utilities/save_check.mjs reads and writes back a
-   game saved in the 1996 US program, byte for byte. */
+   (ZmbStateActivePack). The Mac layouts come from the branch's later
+   commit a08d796, whose ZmbStateFile::sync, ZmbStateStoredEntry::sync,
+   ZmbStateActiveEntry::sync, ZmbRosterFile::sync and getSaveFormat read
+   Mac saves; that commit's header gives no Mac offsets. The field names
+   are those of the earlier commit fdaa2fb, which the checks read.
+   utilities/save_check.mjs reads and writes back a game saved in the 1996
+   US program, byte for byte, and checks that every Mac layout reads to its
+   size. Nobody has read a save made by a Mac program. */
 
 const ZB_SAVE_LAYOUTS = [
-  { name: 'v1.0BR', size: 44549, tlc: false, counters: false },
-  { name: 'v1.1US', size: 44559, tlc: false, counters: true },
-  { name: 'v2.0TLC small', size: 48430, tlc: true, counters: false },
-  { name: 'v2.0TLC', size: 48440, tlc: true, counters: true },
+  { name: 'v1.0BR', size: 44549, tlc: false, counters: false, mac: false },
+  { name: 'v1.1US', size: 44559, tlc: false, counters: true, mac: false },
+  { name: 'v2.0TLC small', size: 48430, tlc: true, counters: false, mac: false },
+  { name: 'v2.0TLC', size: 48440, tlc: true, counters: true, mac: false },
+  { name: 'Mac v1.0', size: 44678, tlc: false, counters: false, mac: true },
+  { name: 'Mac v1.1US', size: 44688, tlc: false, counters: true, mac: true },
+  { name: 'Mac v1.1EU', size: 48432, tlc: false, counters: false, mac: true, eu: true },
+  { name: 'Mac v2.0TLC small', size: 48430, tlc: true, counters: false, mac: true },
+  { name: 'Mac v2.0TLC', size: 48440, tlc: true, counters: true, mac: true },
 ];
+/* The state's magic, the first word, big-endian in every layout. */
+const ZB_SAVE_MAGIC = { win: 0x006b, mac: 0x006a };
 const ZB_SAVE_ROSTER_SIZE = 1606;
 
 /* The page flags, in the file's order, by the site's place keys. */
@@ -85,8 +107,8 @@ const ZB_SAVE_PAGES = { 1: 'MAP', 3: 'PICKER', 4: 'BASECAMP', 5: 'BCTWO', 6: 'TO
 
 /* As Common::Serializer: each call reads o[k] from the bytes, or writes it.
    s.offsets has where each of root's fields begins. */
-function zbSaveSerializer(bytes, saving, root) {
-  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+function zbSaveSerializer(bytes, saving, root, mac = false) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), le = !mac;
   const s = { pos: 0, saving, offsets: {} };
   const at = (o, k) => { if (o === root && !(k in s.offsets)) s.offsets[k] = s.pos; };
   const field = (n, get, set) => (o, k) => {
@@ -96,8 +118,9 @@ function zbSaveSerializer(bytes, saving, root) {
     s.pos += n;
   };
   s.u8 = field(1, p => dv.getUint8(p), (p, v) => dv.setUint8(p, v));
-  s.u16le = field(2, p => dv.getUint16(p, true), (p, v) => dv.setUint16(p, v, true));
-  s.s16le = field(2, p => dv.getInt16(p, true), (p, v) => dv.setInt16(p, v, true));
+  // u16le and s16le are little-endian in a Windows save and big-endian in a Mac save.
+  s.u16le = field(2, p => dv.getUint16(p, le), (p, v) => dv.setUint16(p, v, le));
+  s.s16le = field(2, p => dv.getInt16(p, le), (p, v) => dv.setInt16(p, v, le));
   s.u16be = field(2, p => dv.getUint16(p), (p, v) => dv.setUint16(p, v));
   s.bytes = (o, k, n) => {
     at(o, k);
@@ -140,36 +163,44 @@ function zbSaveTraits(s, o) {
 }
 
 /* ZmbStateStoredEntry::sync: a Zoombini resting at a camp or in town. */
-function zbSaveStoredEntry(s, o, tlc) {
+/* A stored entry's rectangle is bottom, right, top, left on Windows and
+   left, top, right, bottom on the Mac. TLC and the Mac's EU v1.1 end each
+   entry with two bytes of padding. */
+function zbSaveStoredEntry(s, o, layout) {
   zbSaveTraits(s, o);
-  s.record(o, 'rect', r => { s.u16le(r, 'bottom'); s.u16le(r, 'right'); s.u16le(r, 'top'); s.u16le(r, 'left'); });
+  const sides = layout.mac ? ['left', 'top', 'right', 'bottom'] : ['bottom', 'right', 'top', 'left'];
+  s.record(o, 'rect', r => { for (const k of sides) s.u16le(r, k); });
   zbSaveName(s, o, 10);
-  if (tlc) s.bytes(o, 'tlcPad', 2);
+  if (layout.tlc || layout.eu) s.bytes(o, 'tlcPad', 2);
 }
 /* ZmbStateStoredChunk::sync: a column index, a count, 625 places. */
-function zbSaveStoredChunk(s, o, tlc) {
+function zbSaveStoredChunk(s, o, layout) {
   s.s16le(o, 'leftmostColumnIdx');
   s.s16le(o, 'storedCount');
-  s.array(o, 'entries', 625, (a, i) => zbSaveStoredEntry(s, a[i], tlc));
+  s.array(o, 'entries', 625, (a, i) => zbSaveStoredEntry(s, a[i], layout));
 }
-/* ZmbStateActiveEntry::sync: a Zoombini in a pack. */
-function zbSaveActiveEntry(s, o, tlc) {
+/* ZmbStateActiveEntry::sync: a Zoombini in a pack, 19 bytes in a Windows
+   v1 save and 20 in TLC and every Mac save. */
+function zbSaveActiveEntry(s, o, layout) {
   zbSaveTraits(s, o);
   s.u16le(o, 'posX');
   s.u16le(o, 'posY');
   s.u8(o, 'bIsOccupied');
   zbSaveName(s, o, 10);
-  if (tlc) s.bytes(o, 'tlcPad', 1);
+  if (layout.tlc || layout.mac) s.bytes(o, 'tlcPad', 1);
 }
 /* ZmbStateActivePack::sync: a count, two skip flags, 32 entries. */
-function zbSaveActivePack(s, o, tlc) {
+function zbSaveActivePack(s, o, layout) {
   s.s16le(o, 'wPackZmbCount');
   s.s16le(o, 'bSkipOccupiedEntries');
   s.s16le(o, 'bSkipUnoccupiedEntries');
-  s.array(o, 'entries', 32, (a, i) => zbSaveActiveEntry(s, a[i], tlc));
+  s.array(o, 'entries', 32, (a, i) => zbSaveActiveEntry(s, a[i], layout));
 }
 
-/* ZmbStateFile::sync. */
+/* ZmbStateFile::sync. A Mac save has its words big-endian, and its magic
+   is 0x006A where Windows has 0x006B. The Mac's EU v1.1 has two bytes of
+   padding before the stored chunks and three after twinGenStatus, and
+   the other Mac layouts one after it, as TLC has. */
 function zbSaveSync(s, f, layout) {
   const { tlc, counters } = layout;
   s.u16be(f, 'magic006B');
@@ -203,10 +234,13 @@ function zbSaveSync(s, f, layout) {
   s.numbers(f, 'routeLevels', 4, s.s16le);
   if (tlc) { s.s16le(f, 'v2PreviousPage'); s.s16le(f, 'currentPage'); }
   else { s.s16le(f, 'currentRoute'); s.s16le(f, 'currentPage'); }
-  for (const k of ['storedChunkBC1', 'storedChunkBC2', 'storedChunkTown']) s.record(f, k, c => zbSaveStoredChunk(s, c, tlc));
-  for (const k of ['zmbPackIsle', 'zmbPackBC1', 'zmbPackBC2', 'zmbPackActive']) s.record(f, k, p => zbSaveActivePack(s, p, tlc));
+  if (layout.eu) s.bytes(f, 'macEuChunkPad', 2);
+  for (const k of ['storedChunkBC1', 'storedChunkBC2', 'storedChunkTown']) s.record(f, k, c => zbSaveStoredChunk(s, c, layout));
+  for (const k of ['zmbPackIsle', 'zmbPackBC1', 'zmbPackBC2', 'zmbPackActive']) s.record(f, k, p => zbSaveActivePack(s, p, layout));
   s.bytes(f, 'twinGenStatus', 625);
-  if (tlc) s.u8(f, 'v2TwinGenStatusPad');
+  if (layout.eu) s.bytes(f, 'macTwinGenStatusPad', 3);
+  else if (layout.mac && !tlc) s.u8(f, 'macTwinGenStatusPad');
+  else if (tlc) s.u8(f, 'v2TwinGenStatusPad');
   if (counters) {
     s.numbers(f, 'routePerfectCounters', 4, s.s16le);
     s.s16le(f, 'townDevelopLevel');
@@ -215,9 +249,15 @@ function zbSaveSync(s, f, layout) {
 
 /* ---- reading ---------------------------------------------------------- */
 
-function zbSaveLayout(size) {
-  const layout = ZB_SAVE_LAYOUTS.find(l => l.size === size);
-  if (!layout) throw new Error(`a saved game is ${ZB_SAVE_LAYOUTS.map(l => l.size.toLocaleString('en')).join(', ')} bytes, but this is ${size}`);
+/* The layout of a saved game's bytes: by its size, and by its magic where
+   a Mac layout and a Windows one have the same size (TLC's two). The
+   magic is read big-endian, so 0x006A is a Mac save; anything else is
+   read as Windows, as ScummVM's getSaveFormat does. */
+function zbSaveLayout(bytes) {
+  const size = bytes.length, mac = size >= 2 && ((bytes[0] << 8) | bytes[1]) === ZB_SAVE_MAGIC.mac;
+  const fits = ZB_SAVE_LAYOUTS.filter(l => l.size === size);
+  const layout = fits.find(l => l.mac === mac) || fits[0];
+  if (!layout) throw new Error(`a saved game is ${[...new Set(ZB_SAVE_LAYOUTS.map(l => l.size))].map(n => n.toLocaleString('en')).join(', ')} bytes, but this is ${size}`);
   return layout;
 }
 
@@ -298,8 +338,8 @@ function zbSaveViews(f) {
 
 /* A saved game's bytes, read: every field, and the views above. */
 function zbSaveRead(bytes) {
-  const layout = zbSaveLayout(bytes.length);
-  const f = {}, s = zbSaveSerializer(bytes, false, f);
+  const layout = zbSaveLayout(bytes);
+  const f = {}, s = zbSaveSerializer(bytes, false, f, layout.mac);
   zbSaveSync(s, f, layout);
   if (s.pos !== bytes.length) throw new Error(`the ${layout.name} layout reads ${s.pos} of ${bytes.length} bytes`);
   f.layout = layout;
@@ -309,8 +349,8 @@ function zbSaveRead(bytes) {
 /* The fields of `state` (a read save, changed or not) as a saved game's
    bytes, in its layout. The views are not read: change the fields. */
 function zbSaveWrite(state) {
-  const layout = state.layout && ZB_SAVE_LAYOUTS.find(l => l.name === state.layout.name) || zbSaveLayout(44559);
-  const out = new Uint8Array(layout.size), s = zbSaveSerializer(out, true);
+  const layout = state.layout && ZB_SAVE_LAYOUTS.find(l => l.name === state.layout.name) || ZB_SAVE_LAYOUTS.find(l => l.name === 'v1.1US');
+  const out = new Uint8Array(layout.size), s = zbSaveSerializer(out, true, undefined, layout.mac);
   zbSaveSync(s, state, layout);
   if (s.pos !== out.length) throw new Error(`the ${layout.name} layout wrote ${s.pos} of ${out.length} bytes`);
   return out;
@@ -320,35 +360,38 @@ function zbSaveWrite(state) {
 function zbSaveOffsets(name) {
   const layout = ZB_SAVE_LAYOUTS.find(l => l.name === name);
   if (!layout) throw new Error(`no layout ${name}`);
-  const f = {}, s = zbSaveSerializer(new Uint8Array(layout.size), false, f);
+  const f = {}, s = zbSaveSerializer(new Uint8Array(layout.size), false, f, layout.mac);
   zbSaveSync(s, f, layout);
   return { offsets: s.offsets, end: s.pos };
 }
 
 /* ---- the roster ------------------------------------------------------- */
 
-/* ZmbRosterFile::sync: magic 0x006B little-endian, the next ZOOM#### number,
+/* ZmbRosterFile::sync: magic 0x006B little-endian (on the Mac 0x006A, and
+   every word big-endian), the next ZOOM#### number,
    the count, and 50 entries of a 23-byte name and a 9-byte file stem, each
    NUL-terminated. Returns the used entries, [{ name, file, index }], with
    the header on the array (magic, next, count) and every entry's raw bytes
    in .entries. */
 function zbSaveRoster(bytes) {
   if (bytes.length !== ZB_SAVE_ROSTER_SIZE) throw new Error(`a roster is ${ZB_SAVE_ROSTER_SIZE} bytes, but this is ${bytes.length}`);
-  const s = zbSaveSerializer(bytes, false), head = {};
+  const mac = ((bytes[0] << 8) | bytes[1]) === ZB_SAVE_MAGIC.mac;
+  const s = zbSaveSerializer(bytes, false, undefined, mac), head = {};
   s.u16le(head, 'magic006B'); s.u16le(head, 'nextSaveFileNameCounter'); s.u16le(head, 'saveEntryCount');
   s.array(head, 'entries', 50, (a, i) => { s.bytes(a[i], 'saveName', 23); s.bytes(a[i], 'fileName', 9); });
-  if (head.magic006B !== 0x006b) throw new Error(`not a Zoombinis roster (its magic is 0x${head.magic006B.toString(16)})`);
+  if (head.magic006B !== ZB_SAVE_MAGIC.win && !mac) throw new Error(`not a Zoombinis roster (its magic is 0x${head.magic006B.toString(16)})`);
   const str = b => { const e = b.indexOf(0); return e < 0 ? null : ZB_TEXT_DECODER.decode(b.subarray(0, e)); };
   const used = head.entries.slice(0, Math.min(head.saveEntryCount, 50)).map((e, index) => ({ index, name: str(e.saveName), file: str(e.fileName) }));
-  return Object.assign(used, { magic: head.magic006B, next: head.nextSaveFileNameCounter, count: head.saveEntryCount, entries: head.entries });
+  return Object.assign(used, { magic: head.magic006B, mac, next: head.nextSaveFileNameCounter, count: head.saveEntryCount, entries: head.entries });
 }
 
 /* A roster as zbSaveRoster reads it, back to its 1,606 bytes: the header
    from the array's magic, next and count, each used entry's name and file
    put over its raw bytes (zeroed after the NUL only when they changed). */
 function zbSaveRosterWrite(roster) {
-  const out = new Uint8Array(ZB_SAVE_ROSTER_SIZE), dv = new DataView(out.buffer);
-  dv.setUint16(0, roster.magic ?? 0x006b, true); dv.setUint16(2, roster.next, true); dv.setUint16(4, roster.count ?? roster.length, true);
+  const out = new Uint8Array(ZB_SAVE_ROSTER_SIZE), dv = new DataView(out.buffer), le = !roster.mac;
+  dv.setUint16(0, roster.magic ?? (roster.mac ? ZB_SAVE_MAGIC.mac : ZB_SAVE_MAGIC.win), le);
+  dv.setUint16(2, roster.next, le); dv.setUint16(4, roster.count ?? roster.length, le);
   const put = (raw, s, n) => {
     const e = raw ? raw.indexOf(0) : -1;
     if (raw && e >= 0 && ZB_TEXT_DECODER.decode(raw.subarray(0, e)) === s) return raw;
