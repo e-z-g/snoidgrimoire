@@ -16,7 +16,7 @@
 //     it. Where they may differ: a profile tick's body and nose both at pose 4,
 //     which the fit cannot separate and the word can (they stand a pixel
 //     apart); and none else: the nine ticks of FLEENS 7026-7030
-//     and NET 13003-13004 whose order comes from code not traced
+//     and NET 13003-13004 written for an order their script never sets
 //     (ZB_UNTRACED) are the only ones zbSnoidParts fits;
 //   - no tick of those scripts shown clear: one that draws nothing shows the
 //     last that draws again (zbSnoidShown), as the Zoombini maker plays them;

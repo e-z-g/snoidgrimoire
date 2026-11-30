@@ -150,12 +150,14 @@ function zbSnoidTicks(script, facing = 0, place = null) {
    an effect, as is any after the fifth part; an effect's shape is its pose
    in the whole sheet.
 
-   Nine Zoombini ticks on the disc (FLEENS 7026-7030, NET 13003-13004) are
-   drawn in profile by code not traced, though their script has set
-   neither order 1 nor any order since; read in the order the events give, their nose
-   is past its four poses. There the body and nose swap, the rule
-   animate.py fits to every tick (tools/README.md § The profile swap), and
-   the tick is marked `fitted`. */
+   Nine Zoombini ticks on the disc (FLEENS 7026-7030, NET 13003-13004) were
+   written for order 1, which their script never sets. Read in the order
+   the events give, as the program reads them, their nose is past its four
+   poses. There the body and nose swap, the rule animate.py fits to every
+   tick (tools/README.md § The profile swap), and the tick is marked
+   `fitted`. So the page draws them as their authors meant them, not as the
+   program draws them (the workbench's tools/README.md, "Why the nine are
+   drawn in order 0"). */
 function zbSnoidParts(tick, effects = null) {
   const recs = tick.records;
   if (recs.length < 5) return [];
