@@ -17,7 +17,10 @@
 //   - the Mac layouts: each reads to its size, which is ScummVM's later
 //     commit's where reference/scummvm-zoombini-tip is on disk, and the save
 //     written as Mac v1.0, v1.1US and v1.1EU, and the roster written for the
-//     Mac, read back the same. No save made by a Mac program is on disk.
+//     Mac, read back the same;
+//   - a save and roster made by the US v1.1 Mac program
+//     (reference/saves/mac-2026-11-30) read as the Mac v1.1US layout, with
+//     the one Zoombini made, and write back byte for byte.
 import fs from 'node:fs';
 import path from 'node:path';
 import { site, REF } from './load.mjs';
@@ -195,6 +198,26 @@ for (const name of ['Mac v1.0', 'Mac v1.1US', 'Mac v1.1EU']) {
 const macWho = S.zbSaveRoster(S.zbSaveRosterWrite(Object.assign([...who], { mac: true, magic: 0x6a, next: who.next, count: who.count, entries: who.entries })));
 eq([macWho.mac, macWho.magic, macWho.next, macWho.count, macWho.map(e => [e.name, e.file])], [true, 0x6a, 1, 1, [['Test', 'ZOOM0000']]], 'the roster as the Mac writes it');
 
+// ---- (f) a save made by the Mac program ----------------------------------
+// reference/saves/mac-2026-11-30 (or $ZB_SAVES/mac-2026-11-30): the US v1.1
+// Mac program in SheepShaver. The dice on Zoombini Isle built one Zoombini,
+// VOUTA, the arrow sent it toward the boat, and Command-Q saved the game.
+const MACDIR = path.join(process.env.ZB_SAVES || path.join(REF, 'saves'), 'mac-2026-11-30');
+let macRead = false;
+if (fs.existsSync(path.join(MACDIR, 'ZOOM0000.txt'))) {
+  const mb = new Uint8Array(fs.readFileSync(path.join(MACDIR, 'ZOOM0000.txt')));
+  const mwb = new Uint8Array(fs.readFileSync(path.join(MACDIR, 'Zoombini.who')));
+  const m = S.zbSaveRead(mb), mw = S.zbSaveRoster(mwb);
+  eq([m.layout.name, m.magic006B, m.zmbGeneratedCount, m.page.key, m.band.length], ['Mac v1.1US', 0x6a, 1, 'PICKER', 0], 'the Mac save\'s layout, magic, count, page and band');
+  eq(m.where.map(z => [z.where, z.name, z.traits, z.x ?? null]), [['PICKER', 'vouta', { hair: 3, eyes: 2, nose: 3, feet: 1 }, null]], 'the Mac save\'s Zoombinis');
+  eq([m.zmbPackIsle.entries[0].posX, m.zmbPackIsle.entries[0].posY], [542, 446], 'where VOUTA stands');
+  eq(m.routes.map(r => [r.level, r.crossed.length]), [[1, 0], [1, 0], [1, 0], [1, 0]], 'the Mac save\'s routes');
+  eq([mw.mac, mw.magic, mw.next, mw.count, mw.map(e => [e.name, e.file])], [true, 0x6a, 1, 1, [['UntitledMacone', 'ZOOM0000']]], 'the Mac roster');
+  if (!same(S.zbSaveWrite(m), mb)) fail('the Mac save does not write back');
+  if (!same(S.zbSaveRosterWrite(mw), mwb)) fail('the Mac roster does not write back');
+  macRead = true;
+} else console.log('SKIP the save made by the Mac program, no reference/saves/mac-2026-11-30');
+
 const names = f.where.map(z => z.name).join(', ');
 if (fails) { console.log(`${fails} failure(s)`); process.exit(1); }
-console.log(`ok: ${offsetsChecked} field offsets over 4 Windows layouts as zoombini_state.h has them, ${S.ZB_SAVE_LAYOUTS.length} layouts reading to their sizes${tipSizes ? ', which are the later commit\'s' : ''}, the save as 3 Mac layouts read back the same. "${who[0].name}" (${who[0].file}, ${f.layout.name}) at the map, the Allergic Cliffs crossed at level 1 by all, the band given up in the caves and its 16 back on the isle (${names}). Nothing at the camps or in town. Traits in the site's order. Save, roster and noise in ${S.ZB_SAVE_LAYOUTS.length} layouts write back byte for byte`);
+console.log(`ok: ${offsetsChecked} field offsets over 4 Windows layouts as zoombini_state.h has them, ${S.ZB_SAVE_LAYOUTS.length} layouts reading to their sizes${tipSizes ? ', which are the later commit\'s' : ''}, the save as 3 Mac layouts read back the same${macRead ? ', the Mac program\'s save read and written back' : ''}. "${who[0].name}" (${who[0].file}, ${f.layout.name}) at the map, the Allergic Cliffs crossed at level 1 by all, the band given up in the caves and its 16 back on the isle (${names}). Nothing at the camps or in town. Traits in the site's order. Save, roster and noise in ${S.ZB_SAVE_LAYOUTS.length} layouts write back byte for byte`);

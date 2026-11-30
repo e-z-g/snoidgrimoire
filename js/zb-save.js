@@ -75,7 +75,9 @@
    are those of the earlier commit fdaa2fb, which the checks read.
    utilities/save_check.mjs reads and writes back a game saved in the 1996
    US program, byte for byte, and checks that every Mac layout reads to its
-   size. Nobody has read a save made by a Mac program. */
+   size. It also reads a save made by the US v1.1 Mac program, the Mac
+   v1.1US layout, and writes it back. No save from the other Mac programs
+   has been read. */
 
 const ZB_SAVE_LAYOUTS = [
   { name: 'v1.0BR', size: 44549, tlc: false, counters: false, mac: false },
