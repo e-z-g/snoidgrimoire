@@ -93,6 +93,31 @@ const bands = (n, seed, sizes = [16]) => {
   else print(`random: ScummVM's generator (x ${mul} + ${add}), which ZOOMBINI.EXE has at 0x${(at[0] - 4).toString(16)}, for 1000 draws`);
 }
 
+// ---- practice mode from a seed -----------------------------------------------
+// What the game dealt in practice mode at level 1 with the program patched
+// to start it from seed 12345 (29 November 2026): the band, read from a
+// screenshot, the Allergic Cliffs' rule (ponytails over the lower bridge)
+// and Pizza Pass's wish (Arno, toppings 0, 1 and 4), each shown by the
+// debug key A.
+{
+  const code = z => S.ZB_TRAIT_KINDS.map(k => z[k]).join('');
+  const seen = '3541 2434 3354 2332 2243 4445 2122 2321 5145 3213 5535 5133 4414 2441 3455 1553';
+  const band = S.zbPracticeBand(S.zbRandom(12345), 16).map(code).join(' ');
+  if (band !== seen) fail(`practice: seed 12345's band is ${band}, not the game's`);
+  const checked = ['the band'];
+  if (S.ZB_PUZZLES.has('BRIDGE')) {
+    const cliffs = S.zbPracticeDeal('BRIDGE', 1, 12345, 16, open), rule = cliffs.state.rule;
+    if (rule.length !== 1 || rule[0].kind !== 'hair' || rule[0].values.join() !== '2' || cliffs.state.matchingTraitsUseUpperLane) fail(`practice: seed 12345's cliffs are ${JSON.stringify(cliffs.state)}, not the game's`);
+    checked.push('the cliffs');
+  }
+  if (S.ZB_PUZZLES.has('PIZZA')) {
+    const pizza = S.zbPracticeDeal('PIZZA', 1, 12345, 16, open);
+    if (JSON.stringify(pizza.state.arnoToppings) !== '[0,1,4]') fail(`practice: seed 12345's Pizza Pass wishes ${JSON.stringify(pizza.state.arnoToppings)}, not the game's`);
+    checked.push('Pizza Pass');
+  }
+  print(`practice: seed 12345 deals ${S.zbWordsOr(checked, 'and')} as the game dealt`);
+}
+
 // ---- every puzzle ---------------------------------------------------------
 const dir = path.join(ROOT, 'utilities', 'puzzles');
 const modules = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.mjs')).sort() : [];

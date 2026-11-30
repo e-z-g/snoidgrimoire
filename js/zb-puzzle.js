@@ -226,6 +226,32 @@ function zbDealBand(rnd, n = 16) {
   return band;
 }
 
+/* A band as practice mode makes it when the map closes (zbtools' closeMap,
+   ZOOMBINI.EXE segment 15 0x49e): n Zoombinis (16, or the size the debug
+   + and - keys set), one at a time, every trait 1-5, hair first, with no
+   limit on alike. */
+function zbPracticeBand(rnd, n = 16) {
+  const band = [];
+  for (let i = 0; i < n; i++) {
+    const z = {};
+    for (const k of ZB_TRAIT_KINDS) z[k] = rnd.range(1, 5);
+    band.push(z);
+  }
+  return band;
+}
+
+/* A practice puzzle from the generator's state as the map closes: the
+   band, then the puzzle dealt straight after it from the same run of
+   numbers, as the game deals it (seen at the Allergic Cliffs and Pizza
+   Pass with a program patched to start practice mode from a seed). The
+   result is the puzzle's deal with two more fields, the band and seed,
+   which is the state as the puzzle starts to deal. */
+function zbPracticeDeal(key, level, seed, n = 16, open = () => null) {
+  const rnd = zbRandom(seed), band = zbPracticeBand(rnd, n), P = ZB_PUZZLES.get(key);
+  const dealSeed = rnd.state;
+  return Object.assign({ band, seed: dealSeed }, P.deal(level, band, zbRandom(dealSeed), {}, P.archive ? open(P.archive) : undefined));
+}
+
 /* A Zoombini's traits as the puzzles pack them: a byte each, feet lowest. */
 function zbPackTraits(z) { return (z.feet | z.nose << 8 | z.eyes << 16 | z.hair << 24) >>> 0; }
 
