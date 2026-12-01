@@ -682,6 +682,8 @@ function showScript(entry, arc, tag, id, bytes, body) {
     return `SND ${snd}`;
   };
   let sub = `${plural(s.frameCount, 'frame')} (one per tick).`;
+  const who = tag === 'SCRB' ? zbCharacterScript(entry.name, id) : null;
+  if (who) sub = `<a href="#scenario/characters">${esc(who.character.name)}</a> (${esc(who.label)}). ` + sub;
   if (tag === 'SCRS') sub += s.layout === -1 ? ' A table of positions rather than an animation (header 0xffff).'
     : ` The five layers in the order they are drawn (header ${s.layout}) are ${zbWordsOr(order, 'and')}.`;
   let html = `<p class="sub">${sub}</p>${tag === 'SCRS' && ZB_SNOID_KIND_OF_LAYOUT[s.layout] ? '<div id="snoid"></div>' : tag === 'SCRB' ? '<div id="feature"></div>' : ''}`

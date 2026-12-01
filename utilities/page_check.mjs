@@ -103,6 +103,8 @@ const VIEWS = [
   ['ZOOMBINI/SCRB/1', "document.querySelector('#feature .feature canvas') && /tBMP 1\\./.test(document.getElementById('feature').textContent)"],
   ['scenario/puzzles', "document.querySelectorAll('#view details.sec').length === 12"],
   ['scenario/snoids', "document.querySelectorAll('#view .trow canvas').length === 20 && document.querySelectorAll('#view .ids a').length >= 717"],
+  ['scenario/characters', "document.querySelectorAll('#view h2').length === 6 && document.querySelectorAll('#view .ids a').length === 164"],
+  ['FERRY/SCRB/1816', "document.querySelector('#feature .feature canvas') && /Captain Cajun \\(the first good reaction\\)/.test(document.getElementById('view').textContent)"],
   ['scenario/town', "/Zoombiniville/.test(document.getElementById('view').textContent)"],
   ['scenario/screenshot', "!!document.getElementById('shotDrop') && !!document.getElementById('shotFile')"],
   ['components/pictures', "document.querySelectorAll('#view .card').length === 65 && document.querySelector('#view .card .pic canvas')"],

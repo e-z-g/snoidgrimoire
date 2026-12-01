@@ -14,7 +14,7 @@
    route() calls tabOfHash() and renderTab(). */
 
 const ZB_TABS = {
-  scenario: { name: 'Scenario', subs: [['places', 'Places'], ['puzzles', 'Puzzles'], ['snoids', 'Snoids'], ['town', 'The town'], ['screenshot', 'Screenshot']] },
+  scenario: { name: 'Scenario', subs: [['places', 'Places'], ['puzzles', 'Puzzles'], ['snoids', 'Snoids'], ['characters', 'Characters'], ['town', 'The town'], ['screenshot', 'Screenshot']] },
   components: { name: 'Components', subs: [['pictures', 'Pictures'], ['sheets', 'Sprite sheets'], ['sounds', 'Sounds'], ['music', 'Music'],
     ['movies', 'Movies'], ['text', 'Text'], ['palettes', 'Palettes'], ['cursors', 'Cursors'], ['scripts', 'Scripts'], ['walks', 'Walks']] },
 };
@@ -105,7 +105,7 @@ function renderTab(t) {
 }
 /* The side list's figure beside a pane: the number of things in it. */
 function tabCount(tab, sub) {
-  if (tab === 'scenario') return { places: ZB_PLACES.length, puzzles: ZB_PUZZLES.size, snoids: Object.keys(ZB_SNOID_KINDS).length, town: '', screenshot: '' }[sub] ?? '';
+  if (tab === 'scenario') return { places: ZB_PLACES.length, puzzles: ZB_PUZZLES.size, snoids: Object.keys(ZB_SNOID_KINDS).length, characters: ZB_CHARACTERS.length, town: '', screenshot: '' }[sub] ?? '';
   const g = ZB_GALLERY_TAGS[sub];
   if (!g) return '';
   let n = 0;
@@ -204,6 +204,22 @@ const SCENARIO_PANES = {
         box.appendChild(row);
       }
     }
+  },
+
+  characters(view) {
+    let html = '<h1>Characters</h1><p class="sub">The puzzles’ characters other than the Zoombinis and the Fleens. Feature scripts draw each one whole from a separate sprite sheet. The names of the moments follow ScummVM’s names for the scripts.</p>';
+    for (const C of ZB_CHARACTERS) {
+      const place = ZB_PLACE_BY_KEY.get(C.archive), open = ARCHIVES.has(C.archive);
+      html += `<h2 class="h">${esc(C.name)}</h2><p>${esc(C.about)} <span class="note">${place ? esc(place.name) + ' · ' : ''}`
+        + `<a href="#${C.archive}/tBMP/${C.sheet}">tBMP ${C.sheet}</a> in ${C.archive}${open ? '' : ' (not open)'}</span></p>`;
+      // the moments in the order of their first script, each with its scripts
+      const by = new Map();
+      for (const { id, label } of zbCharacterIds(C)) (by.get(label) || by.set(label, []).get(label)).push(id);
+      for (const [label, ids] of by) {
+        html += `<div class="ids"><span class="note">${esc(label)}</span>${ids.map(id => `<a href="#${C.archive}/SCRB/${id}">${id}</a>`).join('')}</div>`;
+      }
+    }
+    view.innerHTML = html;
   },
 
   town(view) {
