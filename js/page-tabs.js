@@ -241,6 +241,8 @@ const SCENARIO_PANES = {
       if (!arc || !arc.has('SCRB', id)) { into.innerHTML = `<p class="note">${esc(entry.error || 'The script is not in the archive.')}</p>`; return; }
       const who = zbCharacterScript(name, id);
       into.innerHTML = `<p class="note">SCRB ${id}${who ? ', ' + esc(who.label) : ''}. <a href="#${name}/SCRB/${id}">Data</a></p><div></div>`;
+      // a character's scripts cue its voice, so here the sound is on from the start
+      FEATURE_PICK.sound = true;
       featurePlayer(entry, arc, id, parseScript(arc.get('SCRB', id), 'SCRB'), into.lastChild);
     });
   },
