@@ -67,6 +67,7 @@ code, .mono { font: 12.5px/1.35 var(--mono); }
   width: 270px; flex: none; border-right: 1px solid var(--line); background: var(--panel);
   overflow: auto; padding: 8px 0 24px;
 }
+#sideToggle { display: none; }
 #side h2 { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); margin: 12px 14px 4px; }
 #side .remembered { font-size: 12px; color: var(--dim); margin: 0 14px 8px; }
 #side .remembered a { cursor: pointer; }
@@ -301,7 +302,23 @@ ol.sols li p { margin: 3px 0; color: var(--text); font-size: 13px; }
 /* ---- a phone ---- */
 @media (max-width: 760px) {
   #app { flex-direction: column; }
-  #side { width: auto; max-height: 38vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  /* the side list folds into one row with the view's name, and a tap on
+     the row opens the list over the page */
+  #app { position: relative; }
+  #sideToggle {
+    display: flex; justify-content: space-between; align-items: center; width: 100%; flex: none;
+    padding: 6px 12px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+    background: var(--panel); color: var(--text); font: inherit; font-weight: 550; text-align: left;
+  }
+  #sideToggle::after { content: '▾'; color: var(--dim); }
+  #app.sideOpen #sideToggle::after { content: '▴'; }
+  #side { display: none; }
+  #app.sideOpen #side {
+    display: block; position: absolute; top: 33px; left: 0; right: 0; z-index: 5; width: auto;
+    max-height: 70vh; border-right: 0; border-bottom: 1px solid var(--line); box-shadow: 0 8px 24px #000a;
+  }
+  #bar { padding-top: 4px; padding-bottom: 4px; }
+  #views a { padding: 2px 4px; }
   #view { padding: 12px 12px 32px; }
   #crumbs { display: none; }
   #bar { flex-wrap: wrap; row-gap: 6px; }
@@ -438,6 +455,7 @@ ol.sols li p { margin: 3px 0; color: var(--text); font-size: 13px; }
 </main>
 
 <div id="app" hidden>
+  <button id="sideToggle" type="button" aria-expanded="false"></button>
   <nav id="side"></nav>
   <main id="view"></main>
 </div>

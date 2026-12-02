@@ -326,3 +326,22 @@ $('find').addEventListener('submit', e => {
   const q = $('q').value.trim();
   if (q) location.hash = '#search=' + encodeURIComponent(q);
 });
+
+/* ---- the side list on a phone ------------------------------------------------ */
+
+/* On a narrow screen the side list folds into one row (#sideToggle) with
+   the name of the entry picked, and a tap on the row opens the list over
+   the page. A tap on an entry or a link in it folds the list again. */
+(() => {
+  const app = $('app'), side = $('side'), toggle = $('sideToggle');
+  const label = () => {
+    const on = side.querySelector('.arc.on .name') || side.querySelector('.arc.on');
+    toggle.textContent = on ? on.textContent.trim() : 'Contents';
+  };
+  new MutationObserver(label).observe(side, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  label();
+  const fold = open => { app.classList.toggle('sideOpen', open); toggle.setAttribute('aria-expanded', open); };
+  toggle.addEventListener('click', () => fold(!app.classList.contains('sideOpen')));
+  side.addEventListener('click', e => { if (e.target.closest('a,.arc,button')) fold(false); });
+  window.addEventListener('hashchange', () => fold(false));
+})();
