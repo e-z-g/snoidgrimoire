@@ -38,11 +38,13 @@ function featurePlayer(entry, arc, id, script, box) {
     + (regs ? `Each sprite’s registration point (<a href="${link(entry.name, 'REGS', regs.id)}">REGS ${regs.id}</a>) is placed at its record’s x and y.` : 'The sheet has no registration points. So each sprite’s corner is placed at its record’s x and y.')
     + ` The drawing covers (${b.x0}, ${b.y0}) to (${b.x1}, ${b.y1})${inRoom ? '' : room != null ? ' (outside the room)' : ''}.</p>`
     + `<div class="tools"><button id="featPlay">Pause</button><button id="featStep">Step</button>`
-    + `<input id="featAt" type="range" min="0" max="${placed.ticks.length - 1}" value="0"><span id="featTick" class="note"></span>`
+    + `<input id="featAt" type="range" min="0" max="${placed.ticks.length - 1}" value="0">`
     + (inRoom ? `<label><input type="checkbox" id="featRoom"${FEATURE_PICK.room ? ' checked' : ''}> Over its room</label>` : '')
     + (script.frames.some(f => f.sound > 0) ? `<label><input type="checkbox" id="featSound"${FEATURE_PICK.sound ? ' checked' : ''}> Sound</label>` : '')
     + `<label>Zoom <select id="featZoom">${[1, 2, 3, 4].map(n => `<option${n === zoom ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>`
-    + '<div class="picture feature"></div>';
+    // the tick's line goes under the picture, so its length, which
+    // changes every tick, never moves the picture on a narrow screen
+    + '<div class="picture feature"></div><p id="featTick" class="note"></p>';
   const c = document.createElement('canvas');
   c.width = (x1 - x0) * zoom; c.height = (y1 - y0) * zoom; c.className = 'px';
   box.querySelector('.feature').appendChild(c);
