@@ -104,6 +104,7 @@ const VIEWS = [
   ['scenario/puzzles', "document.querySelectorAll('#view details.sec').length === 12"],
   ['scenario/snoids', "document.querySelectorAll('#view .trow canvas').length === 20 && document.querySelectorAll('#view .ids a').length >= 717"],
   ['scenario/characters', "document.querySelectorAll('#view h2').length === 18 && document.querySelectorAll('#view .ids a').length === 389"],
+  ['scenario/characters', "(() => { const a = document.querySelector('#view a[data-play=\"FERRY 1816\"]'); if (!a.classList.contains('on')) a.click(); return location.hash === '#scenario/characters' && !!document.querySelector('#view .charPlay canvas'); })()"],
   ['TUNNELS/SCRB/4217', "document.querySelector('#feature .feature canvas') && /A stone Rock Guard \\(waiting\\)/.test(document.getElementById('view').textContent)"],
   ['FERRY/SCRB/1816', "document.querySelector('#feature .feature canvas') && /Captain Cajun \\(the first good reaction\\)/.test(document.getElementById('view').textContent)"],
   ['scenario/town', "/Zoombiniville/.test(document.getElementById('view').textContent)"],

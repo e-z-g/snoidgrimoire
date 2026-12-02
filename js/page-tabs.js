@@ -216,10 +216,33 @@ const SCENARIO_PANES = {
       const by = new Map();
       for (const { id, label } of zbCharacterIds(C)) (by.get(label) || by.set(label, []).get(label)).push(id);
       for (const [label, ids] of by) {
-        html += `<div class="ids"><span class="note">${esc(label)}</span>${ids.map(id => `<a href="#${C.archive}/SCRB/${id}">${id}</a>`).join('')}</div>`;
+        html += `<div class="ids"><span class="note">${esc(label)}</span>${ids.map(id => `<a href="#${C.archive}/SCRB/${id}" data-play="${C.archive} ${id}">${id}</a>`).join('')}</div>`;
       }
+      html += `<div class="charPlay" data-arch="${C.archive}"></div>`;
     }
     view.innerHTML = html;
+    // a script chosen plays under its character, one at a time (the
+    // player's controls have fixed ids), and Data has the script itself
+    view.addEventListener('click', async e => {
+      const a = e.target.closest('a[data-play]');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      const [name, sid] = a.dataset.play.split(' '), id = +sid;
+      for (const b of view.querySelectorAll('.charPlay')) b.innerHTML = '';
+      for (const b of view.querySelectorAll('a.on')) b.classList.remove('on');
+      a.classList.add('on');
+      let into = a.parentNode;
+      while (!into.classList.contains('charPlay')) into = into.nextElementSibling;
+      const entry = ARCHIVES.get(name);
+      if (!entry) { into.innerHTML = `<p class="note">${name} is not open.</p>`; return; }
+      into.innerHTML = '<p class="note">Loading…</p>';
+      const arc = openedArchive(await ensureBytes(entry));
+      if (!a.classList.contains('on')) return;
+      if (!arc || !arc.has('SCRB', id)) { into.innerHTML = `<p class="note">${esc(entry.error || 'The script is not in the archive.')}</p>`; return; }
+      const who = zbCharacterScript(name, id);
+      into.innerHTML = `<p class="note">SCRB ${id}${who ? ', ' + esc(who.label) : ''}. <a href="#${name}/SCRB/${id}">Data</a></p><div></div>`;
+      featurePlayer(entry, arc, id, parseScript(arc.get('SCRB', id), 'SCRB'), into.lastChild);
+    });
   },
 
   town(view) {
