@@ -24,7 +24,7 @@
    level draws both. At levels 1 and 2 the band stands in groups by the
    first trait, the groups in its order; at levels 3 and 4 each such group
    is split again by the second trait, in its order. So each Zoombini has
-   a run of stones it belongs on, as many as there are Zoombinis like it,
+   a run of stones it must stand on, as many as there are Zoombinis like it,
    and any free one of them will do. The wall has two rows of five
    places, the first trait's order along the top and the second's below:
    level 1 shows the top row in full, level 2 two of its places, drawn at
@@ -255,7 +255,7 @@ function zbCavesRule(state) {
     orders: [state.ruleTraitValues.slice(0, 5), state.ruleTraitValues.slice(5, 10)] };
 }
 /* The runs of stones, consecutive seats with the same values, each with
-   the band members that belong on it. */
+   the band members that fit it. */
 function zbCavesRuns(band, state) {
   const two = state.ruleTraitCount > 1, rule = zbCavesRule(state), runs = [];
   for (let seat = state.firstUsableSeatNumber; seat <= 20; seat++) {
@@ -399,7 +399,7 @@ function zbCavesDiagram(level, band, { state = null, reveal = false, seatOf = ne
    unseen, as at level 4). To the player a rule is only which stones each band member
    fits, a run of them, so rules alike in that are one hypothesis, weighed
    by how many rules each one stands for in all. A move puts a waiting Zoombini on a
-   free stone: it stays, or it is walked to a free stone of the run it belongs to,
+   free stone: it stays, or it is walked to a free stone of its run,
    one the game draws at random and here the worst for the player, and a
    mistake is counted; after the last mistake allowed no one else may be
    placed. A Zoombini every hypothesis left puts on some free stone is

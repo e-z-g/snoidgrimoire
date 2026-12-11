@@ -416,8 +416,8 @@ ZB_PUZZLES.set('FLEENS', {
       const pairs = [1, 2, 3, 4, 5].map(v => `${zbTraitWith(k, v)} with ${ZB_FLEENS_TRAIT_WITH[to][(s.traitValueRotations[i] + v - 2) % 5]}`);
       return `Zoombini ${k} ${k === 'eyes' || k === 'feet' ? 'match' : 'matches'} Fleen ${to}, pairing ${zbWordsOr(pairs, 'and')}.`;
     });
-    answer.push(targets.length === 1 ? `The beehive Fleen belongs to Zoombini ${targets[0]}.`
-      : `The beehive Fleens belong to Zoombinis ${zbWordsOr(targets.slice().sort((a, b) => a - b).map(String), 'and')}, by their place in the band.`);
+    answer.push(targets.length === 1 ? `The beehive Fleen is Zoombini ${targets[0]}’s.`
+      : `The beehive Fleens are those of Zoombinis ${zbWordsOr(targets.slice().sort((a, b) => a - b).map(String), 'and')}, by their place in the band.`);
     for (const t of targets) {
       const twins = band.map((z, i) => i + 1).filter(i => !targets.includes(i) && zbZoombiniId(band[i - 1]) === zbZoombiniId(band[t - 1]));
       if (twins.length) answer.push(`Zoombini ${zbWordsOr(twins.map(String), 'and')} looks just like ${t}, and its Fleen looks like ${t}’s. But it lures its own Fleen, not the beehive one.`);
@@ -427,7 +427,7 @@ ZB_PUZZLES.set('FLEENS', {
   },
   form(level, band, state) {
     const n = band.length, hiveCount = Math.min(3, n), kinds = state.traitDestinationKinds;
-    const fields = [{ key: 'hive', label: 'The beehive Fleens belong to', kind: 'several', min: hiveCount, max: hiveCount,
+    const fields = [{ key: 'hive', label: 'The beehive Fleens are those of', kind: 'several', min: hiveCount, max: hiveCount,
       value: zbFleensTargets(state).map(i => i + 1), options: band.map((_, i) => ({ value: i + 1, label: `Zoombini ${i + 1}` })) }];
     if (level >= 3) ZB_TRAIT_KINDS.forEach((k, i) => fields.push({ key: `to_${k}`, label: `Zoombini ${k} becomes Fleen`, kind: 'choice', value: kinds[i],
       options: ZB_TRAIT_KINDS.map(t => ({ value: t, label: `${t}${t === k ? ' (the same)' : ''}` })) }));

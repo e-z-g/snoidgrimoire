@@ -5,7 +5,7 @@
 
    The band crosses one at a time, each dragged onto the upper bridge or
    the lower. Hidden is a rule, some trait values: a Zoombini with any of
-   them belongs on one bridge and one with none of them on the other,
+   them must cross one bridge and one with none of them the other,
    with a coin toss for which way round. On the wrong bridge the cliffs
    sneeze it back and a peg falls from the gate; six pegs, and when the
    sixth has fallen no one else may cross.

@@ -192,7 +192,7 @@ function zbShotCavesOrders(level, band, wall, onPath) {
   }
   const all = two ? 4 * 120 * 3 * 120 : 4 * 120;
   if (fitting > most) return { fitting, all, ways: null, rule: null };
-  /* the way a rule sends the band: for each stone, the first of the band that belongs on it */
+  /* the way a rule sends the band: for each stone, the first of the band that fits it */
   const signs = new Set();
   for (const r of rules) {
     const seats = zbCavesSeats(band, r, two);

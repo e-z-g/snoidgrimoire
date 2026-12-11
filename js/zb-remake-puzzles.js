@@ -271,7 +271,7 @@ const ZB_REMAKE_PUZZLES = {
     ],
     levels: [
       ['A Fleen’s hair, eyes, nose and feet match its Zoombini’s, trait for trait. Each trait’s five values map to the Fleen’s by a random shuffle that always moves at least one value.',
-        'The game picks the shuffles again on every visit. The three Fleens on the beehive branch belong to three Zoombinis picked at random.'],
+        'The game picks the shuffles again on every visit. The three Fleens on the beehive branch are those of three Zoombinis picked at random.'],
       ['As at level 1, with fewer places on the waiting branch.'],
       ['The traits are mixed as well. The four traits form one cycle, so every Fleen trait matches a different Zoombini trait. For example, the Zoombini’s hair may show as the Fleen’s nose, its nose as the feet, its feet as the eyes and its eyes as the hair.',
         'The values map by a shuffle, as at level 1.'],
@@ -391,7 +391,7 @@ const ZB_REMAKE_PUZZLES = {
       ['The wall shows eight reflections. Two of them match two different Zoombinis of the band. The other six look like no one in the band and like no other reflection.',
         'The player puts a Zoombini in the cart and a reflection in the mirror.'],
       ['Eight reflections dealt as at level 1, but with one match, and filters on each side of the center crystal. Each filter shows one or two traits.',
-        'The matching reflection belongs to a Zoombini of the band picked at random, and its traits under the filters are random.'],
+        'The matching reflection is that of a Zoombini of the band picked at random, and its traits under the filters are random.'],
       ['Six filters, each showing one or two traits. A filter may instead move a trait to its next value, probably 70 times in 100.',
         'The deal depends on the Zoombini at the front of the line and on how many carts have gone.'],
       ['As at level 3, with a second reflection and a second ride, as at level 4 in 1996.'],

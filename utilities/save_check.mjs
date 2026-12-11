@@ -39,7 +39,7 @@ let offsetsChecked = 0;
 if (fs.existsSync(HDR)) {
   const h = fs.readFileSync(HDR, 'utf8');
   const body = h.slice(h.indexOf('struct ZmbStateFile {'), h.indexOf('struct ZmbRosterEntry {'));
-  // Each doc comment's "(release) 0xNNNN" lines belong to the next member declared.
+  // Each doc comment's "(release) 0xNNNN" lines describe the next member declared.
   const headerOffsets = {}, eof = {};
   let pending = null;
   for (const m of body.matchAll(/\/\*\*([\s\S]*?)\*\/|^\s*[\w:]+\s+_(\w+)\s*(?:\[\d+\])?\s*[=;]/gm)) {

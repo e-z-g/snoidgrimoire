@@ -43,7 +43,7 @@
    Known, the rules give every Zoombini one tunnel, so all go through, one
    way. Unknown, the player sends a Zoombini into a tunnel and learns
    whether it went through, or which guardian turned it back: the side
-   guardian (it belongs on the other side) or the upper or lower one (the
+   guardian (it must go on the other side) or the upper or lower one (the
    other tunnel on this side), which handleZoombiniPlacement shows by
    animating that guardian (kHoverDataToGateType; the program's table at
    0x4a73dc, used at 0x45a6ec). The comment on zbTunnelsStrategy covers how
@@ -248,7 +248,7 @@ function zbTunnelsPairCandidates(rules, band) {
 }
 
 /* A hypothesis as the player can tell it: which tunnel each of the band
-   belongs in, as a bit a band member for the left guardians' side and one
+   must take, as a bit a band member for the left guardians' side and one
    for the upper guardian's, packed left | upper << 16. */
 function zbTunnelsKey(left, upper) { return (left | upper << 16) >>> 0; }
 /* The tunnel, 0-3 from the left, where a hypothesis sends band member i. */
@@ -338,8 +338,8 @@ function zbTunnelsDiagram(band, { level, guards = null, toggle = null, where, se
    Zoombini that every hypothesis left sends to the same tunnel goes in
    free;
    otherwise one is sent into a tunnel, and it goes through, or the
-   guardian of that tunnel's side turns it back (it belongs on the other
-   side), or the tunnel's upper or lower guardian does (it belongs in the
+   guardian of that tunnel's side turns it back (it must go on the other
+   side), or the tunnel's upper or lower guardian does (it must go in the
    other tunnel on this side): the game shows which guardian it was, so
    there are three outcomes. A turning back costs a chance, and the one
    that uses the last lets no one else in.
@@ -509,7 +509,7 @@ function zbTunnelsStrategy(level, band, opts = {}) {
         ? `The player knows only the rules’ form at this level. That allows ${hyp} hypotheses (rules, sides${level === 1 ? ' and closed pair' : ''}), and ${H0.length} of them are different for this band.`
         : `The program could deal this band ${hyp} hidden setups at this level (rules, sides${level === 1 ? ' and closed pair' : ''}), and ${H0.length} of them are different for this band. The player knows this${level === 1 ? (split ? `, and also that the Allergic Cliffs left a count of ${split}` : ' but is assumed not to know about a count left by the Allergic Cliffs') : ''}.`,
       ...(level === 1 ? ['Which pair of tunnels is closed is not shown until a Zoombini is turned back from one, so it is part of the hypotheses.'] : []),
-      'A Zoombini turned back is turned back by one guardian, and the game shows which. If it is the one on its tunnel’s side, the Zoombini belongs on the other side. If it is the upper or lower one, the Zoombini belongs in the other tunnel on this side.',
+      'A Zoombini turned back is turned back by one guardian, and the game shows which. If it is the one on its tunnel’s side, the Zoombini must go on the other side. If it is the upper or lower one, the Zoombini must go in the other tunnel on this side.',
       'Any Zoombini whose tunnel is the same under every hypothesis left goes first, since that costs nothing. Otherwise the move is the one that splits the hypotheses most unevenly. When that does not guarantee everyone, the move is the one that still sends the most through in the worst case.',
       exact ? 'The search is complete, so no way of playing guarantees more.' : 'The search ran out of time and played the rest by its rule of thumb. So at least this many are guaranteed, and maybe more could be.',
       ...(Number.isFinite(worstBack) && guaranteed === band.length ? [`Played this way, no more than ${worstBack} ${worstBack === 1 ? 'is' : 'are'} ever turned back, out of the ${C} that the caves allow.`] : []),
@@ -663,8 +663,8 @@ ZB_PUZZLES.set('TUNNELS', {
   strategy(level, band, arc, opts = {}) { return zbTunnelsStrategy(level, band, opts); },
   /* It goes through when the tunnel it is sent into is the one the rules
      give it. Otherwise the guardian of the tunnel's side turns it back if
-     it belongs on the other side, and the tunnel's upper or lower guardian
-     if it belongs in the other tunnel on this side (at level 1, a closed
+     it must go on the other side, and the tunnel's upper or lower guardian
+     if it must go in the other tunnel on this side (at level 1, a closed
      tunnel's); an outcome's guardian is the one it names, null for
      through. */
   answer(level, band, state, node) {
