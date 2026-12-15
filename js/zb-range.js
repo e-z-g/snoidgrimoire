@@ -1,6 +1,6 @@
 /* zb-range.js -- files at a web address, read a piece at a time.
-   The 2015 remake's Android asset pack is 1 GB, and a view needs a few
-   hundred kilobytes of it. So a file at an address is read with HTTP
+   The 2015 remake's Android asset pack is 1 GB, and only a few hundred
+   kilobytes of it are in any one view. So a file at an address is read with HTTP
    range requests (Range: bytes=a-b, answered 206 with those bytes). A
    read is rounded out to blocks of 16 kB, which stay in memory up to
    64 MB, the oldest used going first, and in IndexedDB between visits
@@ -10,19 +10,19 @@
    spread over the asset pack, which is 21 MB in 1,300 requests at 16 kB,
    and 115 MB in 440 at 256 kB. With an index beside the files
    (zbAddressIndexRead), opening reads the index alone.
-   ZbRangeFile, ZbJoinedFile and ZbLazyFile stand in for a File where
-   the page reads one: size, name, slice(start, end), arrayBuffer() and
+   ZbRangeFile, ZbJoinedFile and ZbLazyFile stand in for a File wherever
+   one is read: size, name, slice(start, end), arrayBuffer() and
    stream(). A real Blob cannot be made from them, since its bytes would
    all have to come first.
    - ZbRangeFile: a span of a file at an address.
    - ZbJoinedFile: parts read one after another, as a split file's
      pieces join.
-   - ZbLazyFile: a file made the first time it is read, such as a zip
+   - ZbLazyFile: a file whose bytes are only made at its first read, such as a zip
      entry that has to be inflated whole.
    WHERE IT CAME FROM
-   RFC 9110 section 14 (range requests). The server must send
-   Access-Control-Expose-Headers with Content-Length for a page on
-   another origin to read the size.
+   RFC 9110 section 14 (range requests). For the size to be
+   readable from a page on another origin, the server's answer must
+   have Access-Control-Expose-Headers with Content-Length.
    =========================================================================
    Addresses in, bytes out. Used by zb-apk.js and page-unity.js, and by
    zoombini-workbench's tools/remake/address_index.mjs for the index. */
@@ -185,7 +185,7 @@ async function zbRangeOpen(url, name) {
 }
 
 /* The file at an address whose size is known. Its path in the folder,
-   if given, is kept as remakePath, as a dropped folder's files have it. */
+   if given, is kept as remakePath, as it is for a dropped folder's files. */
 function zbRangeFileAt(url, size, name, path) {
   const f = new ZbRangeFile({ url, size, coming: new Map() }, 0, size, name);
   if (path) f.remakePath = path;
@@ -193,8 +193,8 @@ function zbRangeFileAt(url, size, name, path) {
 }
 
 /* An index of a folder at an address, beside its files as
-   snoidgrimoire-index.bin. A web server gives no list of a folder, so the
-   index has the files' paths and sizes. It also has the first
+   snoidgrimoire-index.bin. There is no list of a folder from a web server, so the
+   index is a list of the files' paths and sizes. In it too are the first
    bytes of each Unity file, up to the end of its SerializedFile header,
    cut out of the files as they are, so that opening reads one file and
    not every Unity file's header, a request each. Of the remake's Android
@@ -202,7 +202,7 @@ function zbRangeFileAt(url, size, name, path) {
    asset pack. The layout: "ZBAX", the length of a JSON text as 4 bytes
    little-endian, the text, { files: [[path, size]], heads: [[name, file
    size, length]], builds: [[name, path]] }, and then the heads' bytes in
-   order. An index at the top of several builds has `builds`, each a
+   order. In an index at the top of several builds is `builds`, each a
    folder under it with an index, and its files are those the builds
    share, such as the soundtrack. */
 const ZB_ADDRESS_INDEX = 'snoidgrimoire-index.bin';
@@ -279,7 +279,7 @@ class ZbJoinedFile {
   stream() { return zbSliceStream(this); }
 }
 
-/* A file made the first time it is read: make() gives a Blob or a
+/* A file whose bytes are only made at its first read: make() gives a Blob or a
    file-like of the size given. */
 class ZbLazyFile {
   constructor(make, size, name = '') { this.make = make; this.size = size; this.name = name; this.type = ''; this.made = null; }
@@ -292,7 +292,7 @@ class ZbLazyFile {
   stream() { return zbSliceStream(this); }
 }
 
-/* A file made from parts: a real File where every part is a Blob. */
+/* A file in parts: a real File where every part is a Blob. */
 function zbFileOf(parts, name) {
   return parts.every(p => typeof Blob !== 'undefined' && p instanceof Blob) ? new File(parts, name) : new ZbJoinedFile(parts, name);
 }

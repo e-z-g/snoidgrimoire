@@ -11,7 +11,7 @@
    from archive.org when it is not open (24 MB); until then a diagram shows
    numbered placeholders.
 
-   The address has every setting, so a link opens the same puzzle:
+   The address has every setting, so the puzzle at a link is the same one:
      #solve=BRIDGE&level=3&deal=4242        the band and puzzle from a seed
      &size=11                               a band of fewer than 16, dealt
      &band=2552...                          a band given, four digits each
@@ -82,7 +82,7 @@ function solveApplyHash() {
 
 /* ---- the puzzle, worked out ------------------------------------------------ */
 
-/* The archives a view needs that are not in yet: the puzzle's layouts,
+/* The archives for a view that are not in yet: the puzzle's layouts,
    and ZOOMBINI's sprites, which a diagram uses when they are open and
    otherwise replaces with numbered placeholders. */
 function solveMissingArchives() {
@@ -283,16 +283,16 @@ function solveStage() {
   $('scaption').textContent = cap;
 }
 
-/* The scene: the place's picture at the level, and the band where the
-   program puts it on coming there (zbBandWaiting), standing and facing
+/* The scene: the place's picture at the level, and the band at the
+   program's spots for a band coming there (zbBandWaiting), standing and facing
    right, as the band comes in. It needs the place's archive and
    ZOOMBINI's, which it fetches when the visitor opens the scene. */
 function solveScene() {
   const key = SVIEW.key, place = ZB_PLACE_BY_KEY.get(key), band = SDEALT ? SDEALT.band : [];
   const home = ARCHIVES.get(key), z = ARCHIVES.get('ZOOMBINI');
   const waiting = zbBandWaiting(key, band);
-  $('scaption').textContent = waiting ? `The band waits at ${place.name} in the spots where the program puts it on arrival (from ZOOMBINI.EXE).`
-    : `At ${place.name} the band stands off the screen until the game’s toad code draws it. So this page does not show it.`;
+  $('scaption').textContent = waiting ? `The band waits at ${place.name} in the program’s spots for a band on arrival (from ZOOMBINI.EXE).`
+    : `At ${place.name} the band stands off the screen until the toads’ puzzle is under way. So it is not shown here.`;
   const missing = [home, z].filter(e => !e || !e.bytes);
   if (missing.some(e => !e)) { $('sdiagram').innerHTML = `<p class="note">The scene needs ${esc(key.toLowerCase())}.mhk and zoombini.mhk, and they are not both open.</p>`; return; }
   if (missing.length) {

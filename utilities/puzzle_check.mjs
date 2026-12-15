@@ -8,8 +8,8 @@
 //   - every js/zb-puzzle-*.js is loaded by index.html, and every puzzle
 //     has a check in utilities/puzzles/ and a deal at each level that
 //     answers in the shape zb-puzzle.js describes;
-//   - where a band waits at each puzzle (ZB_WAITING): ScummVM's table that
-//     its page class loads the band at, and the program's, little-endian
+//   - where a band waits at each puzzle (ZB_WAITING): ScummVM's table of the
+//     band's places in its page class, and the program's, little-endian
 //     x, y pairs at the offset given in ZOOMBINI.EXE;
 //
 // and the rules particular to each puzzle by utilities/puzzles/<archive>.mjs, whose

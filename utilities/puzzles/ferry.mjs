@@ -141,8 +141,8 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   if (firstBad) fail(firstBad);
 
   // ---- the proof (zbFerryMatch, ScummVM's solver ported) -----------------------
-  // Each answer it gives is held to the plain search tried to the end
-  // (zbFerryEngine, where that finishes in 0.3 s), each seating it
+  // Each of its answers is held to the plain search run to the end
+  // (zbFerryEngine, where that is done in 0.3 s), each seating it
   // gives to the rule written here and to the number it is given, on every
   // level's raft for 16 and the twenty-seat one, for the whole band and
   // two fewer, each band also with a Zoombini sharing nothing put in, which
@@ -156,7 +156,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
     if (m.answer === 'yes') {
       const z = m.seating.filter(x => x >= 0);
       if (z.length < toSeat || new Set(z).size !== z.length || z.some(x => x >= band.length) || !byRule(band, nb, m.seating)) pfail(`level ${level}: zbFerryMatch's seating of ${toSeat} of ${band.length} breaks the rule or the count`);
-    } else if (m.seating) pfail(`level ${level}: zbFerryMatch answers ${m.answer} with a seating`);
+    } else if (m.seating) pfail(`level ${level}: zbFerryMatch's answer is ${m.answer} with a seating`);
   };
   for (let level = 1; level <= 4 && !pbad; level++) {
     for (const seats of [16, 20]) {
@@ -169,13 +169,13 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
           proofOk(level, band, nb, toSeat, m);
           proofs++;
           /* A raft filled with one who shares nothing: every seat has a neighbor, so no. */
-          if (loner && toSeat === nb.length && m.answer !== 'no') pfail(`level ${level}: ${toSeat} on ${nb.length} seats, one sharing nothing, and zbFerryMatch answers ${m.answer}`);
+          if (loner && toSeat === nb.length && m.answer !== 'no') pfail(`level ${level}: ${toSeat} on ${nb.length} seats, one sharing nothing, and zbFerryMatch's answer is ${m.answer}`);
           let found = false;
           const r = S.zbFerryEngine(band, nb).run(toSeat, Infinity, Date.now() + 300, () => { found = true; return true; });
           if (r.gaveUp) continue;
           settled++;
           if (!found) noes++;
-          if (m.answer !== (found ? 'yes' : 'no')) pfail(`level ${level}, ${seats} seats, ${toSeat} of a band of ${band.length} ${found ? 'can' : 'cannot'} sit, zbFerryMatch answers ${m.answer}`);
+          if (m.answer !== (found ? 'yes' : 'no')) pfail(`level ${level}, ${seats} seats, ${toSeat} of a band of ${band.length} ${found ? 'can' : 'cannot'} sit, zbFerryMatch's answer is ${m.answer}`);
         }
       }
     }
@@ -186,12 +186,12 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   for (let v = 0; splitBand.length < 16; v++) splitBand.push({ hair: 4 + (v & 1), eyes: 4 + (v >> 1 & 1), nose: 4 + (v >> 2 & 1), feet: 4 });
   sixteen.forEach((nb, l) => {
     const m = S.zbFerryMatch(splitBand, nb, 16, Date.now() + 5000);
-    if (m.answer !== 'no') pfail(`level ${l + 1}: the split band can sit whole, zbFerryMatch answers ${m.answer}`);
+    if (m.answer !== 'no') pfail(`level ${l + 1}: the split band can sit whole, zbFerryMatch's answer is ${m.answer}`);
   });
   for (const seed of [1026, 1051]) {
     const band = S.zbDealBand(S.zbRandom(seed), 16), whole = S.zbFerryMatch(band, sixteen[3], 16, Date.now() + 5000), less = S.zbFerryMatch(band, sixteen[3], 15, Date.now() + 5000);
     proofOk(4, band, sixteen[3], 15, less);
-    if (whole.answer !== 'no' || less.answer !== 'yes') pfail(`level 4, seed ${seed}, zbFerryMatch answers ${whole.answer} to 16 and ${less.answer} to 15, where 15 is the most`);
+    if (whole.answer !== 'no' || less.answer !== 'yes') pfail(`level 4, seed ${seed}, zbFerryMatch's answers are ${whole.answer} for 16 and ${less.answer} for 15, where 15 is the most`);
   }
   if (pbad) fail(pbad);
   else print(`zbFerryMatch: ${proofs} answers, ${settled} of them also settled by the plain search with the same answer (${noes} that cannot sit), every seating by the rule, no to every raft filled with one sharing nothing. The split band cannot sit whole at any level, seeds 1026 and 1051 seat 15 at level 4 and not 16`);
@@ -290,6 +290,6 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   if (P.strategy) fail('Captain Cajun’s Ferryboat hides nothing from the player, and has a strategy');
   if (worstMs > 1000) fail(`a solve took ${worstMs} ms on a budget of 500`);
   if (wb) fail(wb);
-  print(`${solved} solves read back and seated by the rule (bands of 16 as level:most/ways ${summary.join(' ')}. The slowest ${worstMs} ms), ${lines} full lines counted, ${brute} small rafts where every seating was tried match (${bruteShort} of them unable to seat everyone)`);
-  print(`rafts SCRB ${scripts[0][1]}-${scripts[scripts.length - 1][1]} read as ScummVM places them (seats ${sizes.join(', ')}. The sixteen-seat ones' ${adds.join(', ')} added at 0x${(at[0] || 0).toString(16)} in ZOOMBINI.EXE), ${edges.join(', ')} pairs of neighbors by ScummVM's rectangles. ${dealt} deals seated by the rule, ${whole} whole (${unproven} where the search gave up on a larger seating)`);
+  print(`${solved} solves read back and seated by the rule (bands of 16 as level:most/ways ${summary.join(' ')}. The slowest ${worstMs} ms), a count of ${lines} full lines, ${brute} small rafts where every seating was tried match (${bruteShort} of them unable to seat everyone)`);
+  print(`rafts SCRB ${scripts[0][1]}-${scripts[scripts.length - 1][1]} read as ScummVM places them (seats ${sizes.join(', ')}. The sixteen-seat ones' ${adds.join(', ')} added at 0x${(at[0] || 0).toString(16)} in ZOOMBINI.EXE), ${edges.join(', ')} pairs of neighbors by ScummVM's rectangles. ${dealt} deals seated by the rule, ${whole} whole (${unproven} where a larger seating was past the search's limit)`);
 }

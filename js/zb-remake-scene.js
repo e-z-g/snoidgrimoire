@@ -135,7 +135,7 @@ async function zbRemakeScene(file, api, sortingLayers = [], root = null) {
         const r = renderer ? await get(renderer.id) : null;
         if (r && !r.m_Enabled) continue;
         const s = b.drawScale || { x: 1, y: 1 };
-        // Flash's y runs down, and flipY turns the clip over.
+        // Flash's y is downward, and flipY is for the clip upside down.
         const m = zbSceneMul(w.m, [s.x, 0, 0, b.flipY ? s.y : -s.y, 0, 0]);
         items.push({ kind: 'clip', swf: b.swf, symbol: b.symbolName, label: b.gotoAndStopLabel || null, frame: b.gotoAndStopFrame || 0,
           matrix: m, color: b.colorTransform || null, name: w.name,

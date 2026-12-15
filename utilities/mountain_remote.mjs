@@ -1,4 +1,4 @@
-// Mountain Rescue from archive.org, as the page reads it: the disc's
+// Mountain Rescue from archive.org, as in the page: the disc's
 // listing through /cors/, the game's files among it, and three files
 // fetched through the same address, compared with the disc unpacked in
 // reference/mountain-rescue/disc. Needs the network. Prints what it

@@ -1,5 +1,5 @@
 // Writes the Mountain Rescue mod (js/zb-mountain-mod.js): every Zoombini
-// set of MR_MOD_SETS redone as the 1996 game draws it, five files a set,
+// set of MR_MOD_SETS redone in the 1996 game's look, five files a set,
 // one for each kind of feet, and zoombini2.exe patched to load them, into
 // <out>/zombis/zb96<name><feet>.anm and <out>/zoombini2.exe, and the Mac
 // program with the walk alone, <out>/Zoombinis2 (its data fork), from the

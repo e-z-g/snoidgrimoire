@@ -4,8 +4,8 @@
    =========================================================================
    Needs zb-mohawk.js, zb-bitmap.js and zb-script.js.
 
-   The town page shows a 640-pixel window on a world six 320-pixel columns
-   round, and scrolls it a column at a time; frame k of each of its layer
+   The town page is a 640-pixel window on a world six 320-pixel columns
+   round, scrolled a column at a time; frame k of each of its layer
    scripts is the view from column k, so a record at x in frame k is at
    x + 320k in the world, wrapping at 1920. Every layer draws on TOWN's
    tBMP 1000:
@@ -15,7 +15,7 @@
                 + 1, 56), so 25 with nobody there and 80 with all 625;
      SCRB 1001  the reward buildings, shapes 7-22, slot = shape - 7, and a
                 few things always there (shapes 23 and 24).
-   They are drawn in the order the page loads them: 1000, 1002, 1003,
+   They are drawn in the order they are loaded: 1000, 1002, 1003,
    1001. A thing on a column's edge is in two frames, a pixel apart at
    most; the first frame that shows all of it places it.
 
@@ -26,8 +26,8 @@
    inhabitants are SCRB 4000-4007 on tBMP 4000, looping, one more for each
    37 Zoombinis past the first 20 (up to 16, from 16 places, so each script
    twice); which of them the game shows is chosen at random. Each stands at
-   its place: the program sets the view's place and reference point there
-   with flags 0x808002, and the script's first update moves the reference
+   its place: the view's place and reference point are set there with
+   flags 0x808002, and at the script's first update the reference is moved
    to its first record, so the whole script is drawn moved by the place
    minus that record (zbtools town.cpp:1036-1070, features.cpp:376-379 and
    465-467, view.cpp:839-841; retrovibe screens.md:289 reads the same in
@@ -58,7 +58,7 @@ const ZB_TOWN_WIDTH = 1920, ZB_TOWN_HEIGHT = 480, ZB_TOWN_COLUMN = 320;
 const ZB_TOWN_PEOPLE = 625;
 
 /* The reward buildings, by slot, which is the order they are earned in:
-   ScummVM's kTownMemorialCardTextTypeBySlot picks each slot's plaque, and
+   each slot's plaque is from ScummVM's kTownMemorialCardTextTypeBySlot, and
    the building's name is on the plaque ("this band shell was built to honor the
    zoombinis who:"). */
 const ZB_TOWN_REWARDS = ['Band Shell', 'Windmill', 'General Store', 'Swimming Pool', 'Clock Tower', 'Bowling Alley',
@@ -72,7 +72,7 @@ function zbTownDensity(population) {
 function zbTownInhabitants(population) {
   return Math.max(0, Math.min(16, Math.floor(Math.max(0, Math.min(605, population - 20)) / 37)));
 }
-/* The clock's hands at a time, as the program has them: the minute hand
+/* The clock's hands at a time, as in the program: the minute hand
    is the minute in fives, shapes 1-12, and the hour hand the hour modulo
    twelve, shapes 13-24, so it stays put between one hour and the next.
    ZOOMBINI.EXE reads the time at file offset 0x6bcf7 and draws the hands

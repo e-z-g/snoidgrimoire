@@ -1,4 +1,4 @@
-/* The type trees of the Unity classes the site reads from the 2015
+/* The type trees of the Unity classes in use on the site from the 2015
    remake, for Unity 6000.0.63, written by zoombini-workbench
    tools/remake/typetrees.py from UnityPy's Tpk tables. Each node is
    [type, name, align, children?]. */

@@ -4,7 +4,7 @@
 //   - the tables: the feature slots' trait offsets, kinds and values, the
 //     thresholds, level 4's counts, the color pool and names, the seats'
 //     squares and ways and the exits around the corners, are ScummVM's,
-//     read from its text; the program stores them as tables, packed as
+//     read from its text; in the program they are tables, packed as
 //     its words they are in ZOOMBINI.EXE (the pool, slot kinds and values,
 //     offsets and thresholds in one run; level 4's counts just before
 //     "Maze2.MHK"; the seats' squares with the exits; the seats' ways
@@ -20,7 +20,7 @@
 //     missing or malformed layout, or no archive, is an Error;
 //   - no chance count: ScummVM's page leaves debugGetChances to the base,
 //     which cannot count them;
-//   - the movement as the program plays it: the port's frames a square and
+//   - the movement as in the program: the port's frames a square and
 //     claiming frame are MAZE2's movement scripts' and ScummVM's, and every
 //     launch is played again below by a second reading, frame by frame
 //     (bubbles set moving together, collisions, the grid's edge);
@@ -178,7 +178,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   scummMatch(/if \(count == 1\) \{\s*firstRunner = runnerIdx;\s*\} else if \(count == 2\) \{/, cpp, 'the collision pairing');
   scummMatch(/if \(rs\.direction == kMazeDirection00_West\)\s*rs\.col = rs\.oldCol - 1;/, cpp, 'where a launch to the left starts');
   const firstSquares = S.ZB_MAZE2_SEATS.map((st, seat) => { const [r, c, d] = S.zbMaze2SeatStart(seat); return d === 0 ? [r, c - 1] : d === 1 ? [r + 1, c] : d === 2 ? [r, c + 1] : [r - 1, c]; });
-  if (firstSquares.some((sq, seat) => !same(sq, S.ZB_MAZE2_SEATS[seat][2] === 0 ? [S.ZB_MAZE2_SEATS[seat][0], S.ZB_MAZE2_SEATS[seat][1] - 1] : S.ZB_MAZE2_SEATS[seat].slice(0, 2)))) fail('a launch does not first meet the square the program starts it on');
+  if (firstSquares.some((sq, seat) => !same(sq, S.ZB_MAZE2_SEATS[seat][2] === 0 ? [S.ZB_MAZE2_SEATS[seat][0], S.ZB_MAZE2_SEATS[seat][1] - 1] : S.ZB_MAZE2_SEATS[seat].slice(0, 2)))) fail('a launch\'s first square is not its start square in the program');
 
   // No archive, a missing layout and a malformed one are each an Error.
   const band0 = bands(1, 3, [16])[0].band;
@@ -305,7 +305,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   // A second reading of the game in play, from the archive's words: every
   // bubble a launch sets moving, sticky squares that hold, are knocked on
   // and are freed, and where each Zoombini ends. Returns a world with
-  // launch(i, seat) (false when not a launch the game allows) and a key.
+  // launch(i, seat) (false for a launch outside the game's rules) and a key.
   const world = (id, arrows, band) => {
     const w = regs[id], sq = new Map(), cells = [];
     for (const [t, r, c] of S.ZB_MAZE2_EXITS) sq.set(`${r},${c}`, { t, r, c });
@@ -325,7 +325,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
       key: () => JSON.stringify([where, [...dir.values()], [...held]]),
       save: () => ({ where: where.slice(), dir: new Map(dir), held: new Map(held) }),
       load: s => { s.where.forEach((v, i) => { where[i] = v; }); dir.clear(); s.dir.forEach((v, k) => dir.set(k, v)); held.clear(); s.held.forEach((v, k) => held.set(k, v)); },
-      // One launch as the program plays it (the per-frame loop of
+      // One launch as in the program (the per-frame loop of
       // ZOOMBI32.EXE, the Mac's MODULEDELAYPROC), frame by frame: a bubble
       // spends seven frames on a square, claims the square it is entering on
       // the fourth and meets it on the seventh; each frame the waiting
@@ -444,7 +444,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
         let problem = null;
         for (const s of sol.solutions) {
           const W = world(st.mazeLayoutRegsId, st.traitArrows, band);
-          for (const l of s.launches) if (!seats.includes(l.seat) || !W.launch(l.i, l.seat)) { problem = `${s.title}: launch ${l.i + 1} from seat ${l.seat + 1} is not one the game allows`; break; }
+          for (const l of s.launches) if (!seats.includes(l.seat) || !W.launch(l.i, l.seat)) { problem = `${s.title}: launch ${l.i + 1} from seat ${l.seat + 1} is outside the game's rules`; break; }
           if (problem) break;
           const across = band.map((_, i) => i).filter(i => W.where[i] === 3);
           if (!same(across, s.crosses) || !s.title.startsWith(`${across.length} of ${band.length} across`)) { problem = `${s.title}: played again, ${across.length} cross (${across}), it lists ${s.crosses}`; break; }

@@ -1,13 +1,12 @@
-/* page-feature.js -- a feature script played: its sheet's sprites put where
-   each tick has them, over the room (js/zb-feature.js has how the page
-   picks the sheet, and why that rule follows the numbering, not the
-   program).
+/* page-feature.js -- the player for a feature script: its sheet's sprites at
+   each tick's places, over the room (the choice of sheet, and why the rule
+   is from the numbering and not from the program, are in js/zb-feature.js).
    =========================================================================
    The page's script: DOM here. LOAD ORDER: after page-browse.js. */
 
 const FEATURE_PICK = { room: true, sound: false, zoom: 1 };
 
-/* What a feature script needs to be drawn, or null: { sheet, frames, regs,
+/* The parts for drawing a feature script, or null: { sheet, frames, regs,
    placed }. The decoded sheets are kept, an archive's at a time. */
 const FEATURE_DECODED = new WeakMap();
 function featureDrawn(arc, id, script) {
@@ -34,8 +33,8 @@ function featurePlayer(entry, arc, id, script, box) {
   const pad = 16;
   const x0 = onRoom ? Math.max(0, Math.min(b.x0 - pad, 640 - 1)) : b.x0, y0 = onRoom ? Math.max(0, Math.min(b.y0 - pad, 480 - 1)) : b.y0;
   const x1 = onRoom ? Math.min(640, Math.max(b.x1 + pad, 1)) : b.x1, y1 = onRoom ? Math.min(480, Math.max(b.y1 + pad, 1)) : b.y1;
-  box.innerHTML = `<p class="note">Drawn with <a href="${link(entry.name, 'tBMP', sheet.id)}">tBMP ${sheet.id}</a>. It is the last sheet numbered at or below the script. That rule comes from how the disc is numbered. Every feature script on the disc follows it. It is not taken from the program’s code. `
-    + (regs ? `Each sprite’s registration point (<a href="${link(entry.name, 'REGS', regs.id)}">REGS ${regs.id}</a>) is placed at its record’s x and y.` : 'The sheet has no registration points. So each sprite’s corner is placed at its record’s x and y.')
+  box.innerHTML = `<p class="note">Drawn with <a href="${link(entry.name, 'tBMP', sheet.id)}">tBMP ${sheet.id}</a>. It is the last sheet numbered at or below the script. That rule is based on the disc’s numbering. It is true of every feature script on the disc. It is not taken from the program’s code. `
+    + (regs ? `Each sprite’s registration point (<a href="${link(entry.name, 'REGS', regs.id)}">REGS ${regs.id}</a>) is placed at its record’s x and y.` : 'No registration points are in the sheet. So each sprite’s corner is placed at its record’s x and y.')
     + ` The drawing covers (${b.x0}, ${b.y0}) to (${b.x1}, ${b.y1})${inRoom ? '' : room != null ? ' (outside the room)' : ''}.</p>`
     + `<div class="tools"><button id="featPlay">Pause</button><button id="featStep">Step</button>`
     + `<input id="featAt" type="range" min="0" max="${placed.ticks.length - 1}" value="0">`

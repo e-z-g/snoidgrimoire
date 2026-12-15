@@ -16,12 +16,12 @@
    each byte's high half): level 1 one trait value, 20 of them; level 2
    one trait with either of two values, 40; level 3 either of two traits'
    values, 150; level 4 any of three, 500. It counts the band members each
-   would send one way, then looks for a count between 1 and 15 that at
-   least one rule gives, and picks one of the rules with it at random.
+   would send one way, then looks for a count between 1 and 15 that is
+   at least one rule's count, and picks one of those rules at random.
    It starts at half the band, rounded down, and steps +1, -2, +1, -2,
    ..., so from 8 it tries 8, 9, 7, 8, 6, 7, 5 and on down: never more
    than one over half, and it drifts below half rather than above. At
-   level 1, when only one rule gave the count, the count is kept for the
+   level 1, when the count is only one rule's, the count is kept for the
    Stone Cold Caves, which avoid it.
 
    WHERE IT CAME FROM
@@ -74,9 +74,10 @@ function zbBridgeRuleWords(rule) {
 }
 
 /* The program's search for a rule: every rule of the level's form, the
-   count each sends one way, and the count the search stops at (from half
-   the band, +1, -2, +1, -2, ...; it would go on for ever if no rule sent
-   anyone one way, when count is null), with the rules that give it. */
+   count on one side for each, and the count at the search's end (from
+   half the band, +1, -2, +1, -2, ...; the search would be endless if
+   every rule's count were 0, when count is null), with the rules whose
+   count it is. */
 function zbBridgeCandidates(level, band) {
   const rules = zbBridgeRules(level);
   const counts = rules.map(rule => band.filter(z => zbBridgeMatches(z, rule)).length);
@@ -320,7 +321,7 @@ function zbBridgeStrategy(level, band, opts = {}) {
     if (heuristic && !heuristicOnly) exact = false;
     let best = { v: -1, i: -1, upper: true };
     const ms = moves(H, u);
-    /* The value the even-split rule gives, first: when all of them cross by
+    /* The even-split rule's value, first: when all of them cross by
        it there is nothing to search, and otherwise it is the move to beat. */
     if (!heuristic) {
       heuristicOnly = true;
@@ -398,7 +399,7 @@ function zbBridgeStrategy(level, band, opts = {}) {
         : `The program could have dealt this band ${candidates.length} rule${candidates.length === 1 ? '' : 's'} at this level, each with either bridge, for ${weight(H0)} hypotheses in all. ${H0.length} of them are different for this band. The player knows this.`,
       'Any Zoombini whose bridge is the same under every hypothesis left goes first, since that costs nothing. Otherwise it sends the Zoombini that brings the most across in the worst case.',
       exact ? (guaranteed === n ? 'So the whole band is guaranteed to cross.' : 'The search is complete, so no way of playing guarantees more.')
-        : 'The search ran out of time, so it played the rest by a rule of thumb. It sent next the Zoombini whose bridge is the same under the most hypotheses, over that bridge. So at least this many are guaranteed, and maybe more could be.',
+        : 'The search was out of time, so the rest is by a rule of thumb. The next Zoombini is the one whose bridge is the same under the most hypotheses, over that bridge. So at least this many are guaranteed, and maybe more could be.',
     ],
   };
 }

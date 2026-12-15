@@ -3,16 +3,17 @@
    =========================================================================
    Needs mac-bytes.js.
 
-   The disc has four in DATA: LOGO025.MOV, the one the 1996 programs play,
+   The disc has four in DATA: LOGO025.MOV, the one in the 1996 programs,
    LOGO025B.MOV with its sound at twice the rate, and LOGO027.MOV and
    LOGO027B.MOV, whose sound is at the Mac's rates (11,127 and 22,254 Hz).
    Each is 640 x 480, 1,392 frames at 10 a second.
 
    A QkBk frame is not pixels but a scene. It places bitmaps from a cast,
    sent once each in the frame that first needs them, in up to 35 slots, in
-   256 colors, with the rectangles that changed. zbMovieRead reads the
-   container into its video samples and its sound. zbQkbkDecoder draws the
-   frames one after another into a 640 x 480 picture of palette indexes.
+   256 colors, with the rectangles that changed. zbMovieRead is the
+   reader of the container's video samples and sound. zbQkbkDecoder is the
+   decoder of the frames, one after another, into a 640 x 480 picture of
+   palette indexes.
 
    WHERE IT CAME FROM
    The QkBk decoding is a port of ScummVM's image/codecs/cdtoons.cpp

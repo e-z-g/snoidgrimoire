@@ -1,4 +1,4 @@
-/* Mountain Rescue's Zoombinis as the 1996 game draws them, written for
+/* Mountain Rescue's Zoombinis in the 1996 game's look, written for
    the game: every Zoombini set (MR_MOD_SETS) as five .anm files, one for
    each kind of feet, and zoombini2.exe patched to load them and draw each
    Zoombini from the one for its feet (the walk on 26 November 2026, at
@@ -14,15 +14,15 @@
    particular to each kind of feet (a spring rises 22 pixels, a propeller
    25). So each kind of feet has a set here, whose body slot has the 1996
    feet and body drawn together, and whose nose, hair and eyes slots move
-   with that body. The program plays a walk's frames 1 to 10 in a loop
+   with that body. In the program a walk's frames 1 to 10 are in a loop
    (its limit of 11, `cmp [esi+0x74], 0xb` at 0x45da2d) at the set's time
-   a frame (+48000), and the patch gives each new set the 1996 walk's
-   length and the 1996 pace of 102 ms a tick. The 1996 figure rises above
+   a frame (+48000). With the patch each new set is the 1996 walk's
+   length, at the 1996 pace of 102 ms a tick. The 1996 figure rises above
    Mountain Rescue's 56-pixel frame, so each new set's frames are larger,
-   and the patch draws them up and to the left by as much.
+   and with the patch they are drawn up and to the left by as much.
 
-   What is left as Mountain Rescue draws it. The program draws the hair
-   before the eyes and the 1996 game the eyes before the hair, and no
+   What is left as in Mountain Rescue. There the hair is drawn before
+   the eyes, and in the 1996 game the eyes are before the hair, and no
    frame can fix that, since the hair varies apart from the eyes. A part
    the 1996 game draws under the body (the nose, walking away) is cut
    where the body covers it. The other sets are redone the same way
@@ -167,7 +167,7 @@ function mrModWalkTicks(sheet, traits, ticks, { still = false, rise = false } = 
   const shown = zbSnoidShown(ticks, sheet.effects);
   const parts = ticks.map(t => zbSnoidParts(t, sheet.effects));
   const firstBody = parts.map(p => p.find(q => q.part === 'body')).find(Boolean);
-  if (!firstBody) throw new Error('the script draws no body');
+  if (!firstBody) throw new Error('no body in the script');
   let last = firstBody;
   return ticks.map((t, i) => {
     const k = Math.max(0, shown[i]), body = parts[k].find(q => q.part === 'body') || last;
@@ -269,14 +269,14 @@ function mrModVariants(feet, place) {
    (littleZomb.anm, the transition's PitiZomb files, Aqua Cube's
    smallest.anm), one for each Mountain Rescue feet value, each { feet,
    slots (for mrAnmWrite), ms, limit, dx, dy, width, height, ticks, scale }.
-   `limit` is the frame at which the program starts the loop again (the
+   `limit` is the frame at which the loop starts again (the
    1996 walk's ticks + 1, frame 0 being the Zoombini standing), and (dx,
    dy) is how far the new frames' corner is up and to the left of Mountain
    Rescue's. `sheet` is the 1996 Zoombini's (zbSnoidSheet), `pal` the 1996
    colors by index and `scripts` a function from a ZOOMBINI script number
    to its parsed SCRS. The 1996 Zoombini is scaled to the height of
    Mountain Rescue's standing (mrModScale), or by `k`. Each view's walk is
-   the one mrLookWalk gives, with its first tick's lowest feet row on
+   the one from mrLookWalk, with its first tick's lowest feet row on
    Mountain Rescue's frame 0 feet's and its body's middle on Mountain
    Rescue's body's. */
 function mrModWalkSets(anm, sheet, pal, scripts, tickMs = 102, k = mrModScale(anm, sheet), noseColors = mrModNoseColors(anm, sheet, pal)) {
@@ -311,11 +311,11 @@ function mrModWalkSets(anm, sheet, pal, scripts, tickMs = 102, k = mrModScale(an
    either side, since Mountain Rescue's blink runs open, closed and open
    again (attenteZomb2.anm's eyes, frames 0-2, 3-8 and 9-10). The rest
    retain Mountain Rescue's frame count and time a frame, since the
-   places' code counts their frames, and the 1996 animation is fitted to
-   them. The builder's big Zoombini (`whole`) is drawn by the builder's
+   places' code is written for those frame counts, and the 1996 animation
+   is fitted to them. The builder's big Zoombini (`whole`) is drawn by the builder's
    code (FUN_0043c6e0), the body and each part picked from the set's
-   slots at one place, so it is one file (mrModWholeSet), which the
-   program loads in place of BigZomb.anm. The Fleens' sets are not
+   slots at one place, so it is one file (mrModWholeSet), loaded in
+   place of BigZomb.anm. The Fleens' sets are not
    Zoombinis. */
 const MR_MOD_SETS = [
   { file: 'zombis/littlezomb.anm', walk: true },
@@ -370,7 +370,7 @@ function mrModOtherSets(anm, spec, sheet, pal, script, k, noseColors, tumble) {
       } else {
         const parsed = look.scripts(f96).map(s => ({ s, script: script(s.archive, s.id) }));
         const sh = ZB_SNOID_KIND_OF_LAYOUT[parsed[0].script.layout] === 'tumble' ? tumble : sheet;
-        if (parsed.some(p => (ZB_SNOID_KIND_OF_LAYOUT[p.script.layout] === 'tumble') !== (sh === tumble))) throw new Error(`${spec.file}'s scripts draw from two sheets`);
+        if (parsed.some(p => (ZB_SNOID_KIND_OF_LAYOUT[p.script.layout] === 'tumble') !== (sh === tumble))) throw new Error(`${spec.file}'s scripts are on two sheets`);
         const ticks = [...Array(spec.before || 0).fill(stand[0]),
           ...parsed.flatMap(p => zbSnoidTicks(p.script, false).slice(p.s.from || 0)),
           ...Array(spec.after || 0).fill(stand[0])];
@@ -402,7 +402,7 @@ function mrModOtherSets(anm, spec, sheet, pal, script, k, noseColors, tumble) {
   return sets;
 }
 
-/* A set drawn as the builder draws its big Zoombini (FUN_0043c6e0): the
+/* A set in the form of the builder's big Zoombini (FUN_0043c6e0): the
    body and each part at the frame's corner, each from the slot for it. So
    the body's slot has the 1996 body alone and each part's slot the 1996
    part for its value, standing (ZOOMBINI SCRS 100), the body's middle and
@@ -430,7 +430,7 @@ function mrModWholeSet(anm, sheet, pal, script, k, noseColors) {
     const f = mrModFrames(sheet, pal, noseColors, [{ v, frames: frames.slice(0, 1) }], mr);
     if (f.width !== mr.width || f.height !== mr.height) throw new Error(`the 1996 Zoombini does not fit BigZomb.anm's ${mr.width}×${mr.height}`);
     // the body alone, each kind of feet from the tick for it, and the nose, hair and
-    // eyes as mrModFrames draws them
+    // eyes as in mrModFrames
     const feetOf = feet => mrModFrames(sheet, pal, noseColors, [{ v, frames: [{ ...frames[(feet - 1) * 1], tick: { base: { order: frames[feet - 1].tick.base.order, placed: frames[feet - 1].tick.base.placed.filter(p => p.part === 'feet') }, byValue: frames[0].tick.byValue } }] }], mr);
     const bodyOnly = mrModFrames(sheet, pal, noseColors, [{ v, frames: [{ ...frames[0], tick: { base: { order: frames[0].tick.base.order, placed: frames[0].tick.base.placed.filter(p => p.part === 'body') }, byValue: frames[0].tick.byValue } }] }], mr);
     out[mrAnmSlot(v, 0, 0)] = bodyOnly.slots[mrAnmSlot(v, 0, 0)];
@@ -447,8 +447,8 @@ function mrModWholeSet(anm, sheet, pal, script, k, noseColors) {
    of a `whole` group). `read(file)` gives one of
    MR_MOD_SETS's files' bytes, or null where the disc lacks it, `sheet`
    and `tumble` are the 1996 Zoombini's sheets (zbSnoidSheet's 'zoombini'
-   and 'tumble'), `pal` its colors, and `script(archive, id)` a 1996
-   script parsed. */
+   and 'tumble'), `pal` its colors, and `script(archive, id)` is a
+   parsed 1996 script. */
 function mrModGroups(read, sheet, tumble, pal, script) {
   const families = new Map(), groups = [];
   for (const spec of MR_MOD_SETS) {
@@ -478,11 +478,11 @@ function mrModGroups(read, sheet, tumble, pal, script) {
 /* ---- the program's patch ------------------------------------------------- */
 
 /* The places patched in zoombini2.exe (the 2001 disc's), each with the
-   bytes expected there. The program loads every set with FUN_0045c510
-   (set, name), whose first two pushes the patch moves (`loaderEntry`),
-   and the walk's set, DAT_0055a090, at start-up (FUN_00465220), with its
-   time set by FUN_0045cec0, where the patch loads the mod's sets
-   (`load`). In FUN_0045d580, the draw, the set at the Zoombini's +0x44 is
+   bytes expected there. Every set is loaded with FUN_0045c510 (set,
+   name), whose first two pushes are moved in the patch (`loaderEntry`).
+   The walk's set, DAT_0055a090, is loaded at start-up (FUN_00465220),
+   with its time set by FUN_0045cec0, and the mod's sets are loaded there
+   too (`load`). In FUN_0045d580, the draw, the set at the Zoombini's +0x44 is
    read for the body's slot (0x45d660), the body's frame (0x45d7ba), each
    part's slot (0x45d80e) and the next frame's time (0x45da1f), and the
    frame number is held under 11 at 0x45da2d. A Zoombini's feet are its
@@ -491,11 +491,10 @@ function mrModGroups(read, sheet, tumble, pal, script) {
    draws the parts 1 to 4 (ebx) as feet, nose, hair and eyes, each from
    the slot (view × 5 + part) × 6 + value with the value at the
    Zoombini's byte part + 4 (0x45d806 to 0x45d81a), and at the part's site
-   (`swap`) the patch draws a mod set's eyes before its hair, as the 1996
-   game does. FUN_0045d3d0 puts the Zoombini's sprite at its place for
-   the pointer (`sprite`, the sprite at +0x50, its +0x1c and +0x20), and
-   the patch moves a mod set's sprite by the set's lift, where it is
-   drawn. */
+   (`swap`) a mod set's eyes are drawn before its hair, as in the 1996
+   game. The Zoombini's sprite for the pointer is placed in FUN_0045d3d0
+   (`sprite`, the sprite at +0x50, its +0x1c and +0x20), and a mod set's
+   sprite is moved there by the set's lift, where it is drawn. */
 const MR_MOD_EXE = {
   walkSet: 0x55a090, loader: 0x45c510, setTime: 0x45cec0,
   loaderEntry: { at: 0x45c510, bytes: '6aff68be0b4800', next: 0x45c517 },
@@ -584,12 +583,12 @@ function mrModAsm(origin) {
 /* zoombini2.exe patched to load the mod's sets and draw each Zoombini
    from them. `groups` is mrModGroups's list, each with its program file
    (`file`), its five sets by feet and their names. The patch is a new
-   section, .zb96, with the start-up code that loads every set; the
+   section, .zb96, with the start-up code for loading every set; the
    loader's hook, which notes the set each group's file is loaded into
    (the group's source), and drops a source when another file is loaded
    over it; the lookup, which gives the group's set for the Zoombini's feet
    where the set read is a group's source and the feet are 1 to 5; the
-   draw's sites and the frame limit, each a jump to code that calls the
+   draw's sites and the frame limit, each a jump to a call of the
    lookup; and the names, the groups' entries, the names' addresses, the
    groups' tables and the sets. A walk's set has the 1996 time a frame and
    limit, and the others retain the program's, since the places count their
@@ -598,7 +597,7 @@ function mrModExe(exe, groups) {
   const M = MR_MOD_EXE, L = mrModPe(exe), view = new DataView(exe.buffer, exe.byteOffset, exe.byteLength);
   const expect = (va, hex) => {
     const o = mrModFileOffset(L, va), have = [...exe.subarray(o, o + hex.length / 2)].map(x => x.toString(16).padStart(2, '0')).join('');
-    if (have !== hex) throw new Error(`zoombini2.exe has ${have} at ${va.toString(16)} where this build has ${hex}`);
+    if (have !== hex) throw new Error(`zoombini2.exe: ${have} at ${va.toString(16)}, expected ${hex}`);
     return o;
   };
   if (L.sections.some(s => s.name === '.zb96')) throw new Error('zoombini2.exe is patched already');
@@ -706,8 +705,8 @@ function mrModExe(exe, groups) {
     dv.setUint32(at(entryAt(i)) + 8, g.walk ? 3 : 1, true);
     g.sets.forEach((_, j) => dv.setUint32(at(tableAt(i)) + 4 * j, setAt(k++), true));
   });
-  // a whole group's file loaded by its new name, where the program pushes
-  // the old one
+  // a whole group's file is loaded by its new name, where the old one was
+  // pushed in the program
   whole.forEach((g, i) => {
     const nameAt = namesAt + 0x40 * (all.length + i);
     out.set(enc.encode(wholeNames[i]), at(nameAt));
@@ -739,9 +738,8 @@ function mrModExe(exe, groups) {
 /* The places patched in the Mac program, Zoombinis2 (the 2001 disc's
    Classic installer, a PEF container for PowerPC with CarbonLib), by code
    offset, each with the word expected there, and the names of the
-   functions they are in, which the code's traceback tables give. The
-   program draws a Zoombini in DrawZomb__6CZombiFii as the Windows one
-   does in FUN_0045d580, with the set at +0x44, the slots 12 bytes, the
+   functions they are in, from the code's traceback tables. A Zoombini
+   is drawn in DrawZomb__6CZombiFii as in the Windows FUN_0045d580, with the set at +0x44, the slots 12 bytes, the
    time a frame at +36000 and the walk's set's address in the TOC at
    -0x7ae8 (r2), which is the data section's 0xad47c (the workbench's
    tools/mountain/mr_pef.py reads the TOC). Game__Fv loads the walk's set (ReadCompressGfxZomb at
@@ -804,14 +802,14 @@ function mrModPefSections(b) {
    and the new code to the end of the code section, with the five names
    after it. The sets are 64 kB apart, so a Zoombini's set is the walk's
    set + (the sets' start - the walk's set) + (feet - 1) × 64 kB, with no
-   table to relocate. The data section after the code moves by as much as
-   the code grows. */
+   table to relocate. The data section after the code is moved by as much as
+   the code is longer. */
 function mrModMac(pef, sets, names, walkOffset = MR_MOD_MAC.walkSet) {
   const M = MR_MOD_MAC, secs = mrModPefSections(pef), dv0 = new DataView(pef.buffer, pef.byteOffset, pef.byteLength);
   const code = secs.find(s => s.kind === 0), data = secs.find(s => s.kind === 1 || s.kind === 2);
   if (code.total !== code.packed || code.offset + code.packed > data.offset) throw new Error('the code section is not plain, or not before the data');
   const word = at => dv0.getUint32(code.offset + at);
-  const expect = (at, w) => { if (word(at) !== w) throw new Error(`Zoombinis2 has ${word(at).toString(16)} at ${at.toString(16)} where this build has ${w.toString(16)}`); };
+  const expect = (at, w) => { if (word(at) !== w) throw new Error(`Zoombinis2: ${word(at).toString(16)} at ${at.toString(16)}, expected ${w.toString(16)}`); };
   expect(M.load.at, M.load.word); expect(M.load.at - 4, M.load.before);
   for (const s of M.sites) expect(s.at, s.word);
   expect(M.limit.at, M.limit.word);

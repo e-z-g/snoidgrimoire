@@ -4,7 +4,7 @@
 //   - the tables: the twelve tattoos' families, values and numbers, the
 //     routes a band needs, the rows and columns that may be cut, the
 //     demonstration swaps, the maps' route numbers and the pools, are
-//     ScummVM's, read from its text; as the program stores them, a word
+//     ScummVM's, read from its text; in the program's form, a word
 //     each, they are in ZOOMBINI.EXE (the toads' copy of the tattoos just
 //     before "Lilly.MHK");
 //   - the three route maps are read from LILLY's REGS 15000-15002, the
@@ -79,7 +79,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   scummMatch(/rs\.completedCrossingCount \+= 1;[\s\S]{0,80}if \(rs\.completedCrossingCount == 2\)/, cpp, 'a toad\'s two crossings');
   for (const re of [/temp\[col\]\[11 - row\] = grid\[row\]\[col\];/, /temp\[11 - row\]\[11 - col\] = grid\[row\]\[col\];/, /temp\[11 - col\]\[row\] = grid\[row\]\[col\];/,
     /temp\[row\]\[11 - col\] = grid\[row\]\[col\];/, /temp\[11 - row\]\[col\] = grid\[row\]\[col\];/]) scummMatch(re, cpp, 'rotateGrid and flipGrid');
-  // The port's turns and mirrors, as those five lines place a cell.
+  // The port's turns and mirrors, with a cell's place as in those five lines.
   const grid = [...Array(12)].map((_, r) => [...Array(12)].map((_, c) => r * 12 + c));
   const moved = [S.zbLillyTurn(grid, 0), S.zbLillyTurn(grid, 1), S.zbLillyTurn(grid, 2), S.zbLillyMirror(grid, 0), S.zbLillyMirror(grid, 1)];
   const where = [(r, c) => [c, 11 - r], (r, c) => [11 - r, 11 - c], (r, c) => [11 - c, r], (r, c) => [r, 11 - c], (r, c) => [11 - r, c]];
@@ -152,7 +152,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
         for (let m = 0; m < 3; m++) if (!s.authoredPathGrids[m][r][c]) fills.push([0, [2, 3, 4][m]]);
       }
       const body = log.slice(i, log.length - 24);
-      if (!same(body.filter(p => !same(p, [0, 100])), fills)) bad(`level ${level}: the pads' random values are not drawn as the maps leave them`);
+      if (!same(body.filter(p => !same(p, [0, 100])), fills)) bad(`level ${level}: the pads' random values are not drawn as they are in the maps`);
       if (body.filter(p => same(p, [0, 100])).length < s.patternPlacedCount) bad(`level ${level}: fewer cuts tried than made`);
       const tail = log.slice(-24);
       if (tail.some((p, k) => !same(p, k % 2 ? [3, 6] : [0, 11 - k / 2]))) bad(`level ${level}: the toads do not draw a deck card and a 3-6 each`);
@@ -248,7 +248,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
       if (!refused({ tattoos: [v.tattoos[3], ...v.tattoos.slice(1, 3), v.tattoos[0], ...v.tattoos.slice(4)] })) { wbad(`level ${level}: a shape's tattoo on a pattern's route is taken`); break; }
       if (!refused({ transform: 'sideways' })) { wbad(`level ${level}: a transform the program has not is taken`); break; }
       if (level === 1 && !refused({ spared: [1] }) && S.ZB_LILLY_ROUTES_REQUIRED[n] !== 1) { wbad('level 1: the wrong number of routes left whole is taken'); break; }
-      if (level >= 3 && n > 14 && !refused({ family: 3 })) { wbad(`level ${level}: a turned family the program would not choose for ${n} is taken`); break; }
+      if (level >= 3 && n > 14 && !refused({ family: 3 })) { wbad(`level ${level}: a turned family outside the program's choices for ${n} is taken`); break; }
       trips++;
 
       const t0 = Date.now(), sol = P.solve(level, band, st, arc, { budget: 600 }), ms = Date.now() - t0;

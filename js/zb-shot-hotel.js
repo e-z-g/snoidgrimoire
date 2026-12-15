@@ -15,7 +15,7 @@
 
    A Zoombini in a room stands in the doorway at full size, cut off at the
    doorway's edges, which at level 4 leaves a strip 20 pixels wide. So
-   zbShotHotelInRoom reads each open room at the places a Zoombini can
+   each open room is read (zbShotHotelInRoom) at the places a Zoombini can
    stand there, counting only what the doorway shows. At levels 1 to 3
    each later Zoombini in a room stands a little to the side and a pixel
    lower, in front of those already there. The front one's place gives how
@@ -23,8 +23,8 @@
    past it. At level 4 the second stands right behind the first. At
    levels 1 to 3 the clock's hands show the counter's step. Level 4 has no
    clock, and only the darkness shows the count. Zoombinis turned away land
-   below the rooms in a heap, and zbShotHotelHalfHidden reads one there
-   whose body and hair another hides.
+   below the rooms in a heap, and one there whose body and hair another
+   hides is read too (zbShotHotelHalfHidden).
 
    Zoombinis that share a floor, a trunk or a door must be alike in its
    trait, and Zoombinis on two of them must differ. zbShotHotelFitting
@@ -58,12 +58,12 @@
    Screenshots taken in the game (zoombini-reference/screenshots/hotel-*)
    match all of it to the pixel, the darkening after one, two and more
    Zoombinis turned away included, except in two places. At level 4 a
-   Zoombini in a room stands 2 pixels lower than placeZoombiniInRoom puts
-   it, and the second into a room stands where the first does. A third in
+   Zoombini in a room stands 2 pixels lower than its place in
+   placeZoombiniInRoom, and the second into a room stands where the first does. A third in
    a level 4 room was not seen.
 */
 
-/* Where each room's script puts a Zoombini, as x and y pairs: the 25
+/* A Zoombini's place in each room's script, as x and y pairs: the 25
    rooms of levels 1 to 3, slot = 5 x trunk + floor, and the 125 of level
    4, slot = 25 x trunk + 5 x floor + door (ScummVM's kRoomPositions25 and
    kRoomPositions125). */
@@ -100,8 +100,8 @@ const ZB_SHOT_HOTEL_NEAR = [504, 458, 467, 453, 428, 453, 384, 454, 344, 451, 29
 const ZB_SHOT_HOTEL_SHADE = [88, 92, 90, 92];
 
 /* The hotel's sprite sheets, scripts and REGS, read once an archive:
-   { sheet(id), ticks(id), regs(id), boards }. `ticks` is a SCRB's as
-   zbFeatureTicks gives them, and `boards` has the empty hotels drawn so
+   { sheet(id), ticks(id), regs(id), boards }. `ticks` is a SCRB's, as in
+   zbFeatureTicks, and `boards` has the empty hotels drawn so
    far (zbShotHotelBoard). */
 const ZB_SHOT_HOTEL_CACHE = new WeakMap();
 function zbShotHotelParts(arc) {
@@ -143,7 +143,7 @@ function zbShotHotelPieces(arc, level, slot, kind, tick) {
 
 /* The empty hotel of a level's near view, as 640 x 480 indices: the
    picture with every door closed, the mask over the doors, and every
-   platform out, in the order registerDisplayScrbs loads them. Levels 2
+   platform out, in the order of registerDisplayScrbs. Levels 2
    and 3 are alike. */
 function zbShotHotelBoard(arc, level) {
   const P = zbShotHotelParts(arc), key = level === 3 ? 2 : level;
@@ -333,8 +333,8 @@ function zbShotHotelInRoom(frame, fg, sheet, level, slot) {
    two. Here two or more parts of different kinds, each matching at least
    40 pixels, that give one origin within 2 pixels and stand more than 8
    from every Zoombini in `zoombinis` make one. zbShotInferHidden then
-   reads its other traits where enough of them shows. Returns them as
-   zbShotGroup does. */
+   reads its other traits where enough of them shows. Returns them in
+   zbShotGroup's form. */
 function zbShotHotelHalfHidden(frame, fg, sheet, zoombinis) {
   const parts = zbShotFindParts(frame.keys, fg, sheet, frame.palKeys)
     .filter(p => p.matched >= 40 && p.oy >= 400 && !zoombinis.some(z => Math.abs(z.x - p.ox) <= 8 && Math.abs(z.y - p.oy) <= 8))
@@ -485,7 +485,7 @@ function zbShotHotelWords(list) { return zbWordsOr(list, 'and'); }
    as they show. `count` is null at level 4 and where no Zoombini was read
    in the room, and `front` is null there too.
    `waiting` are the Zoombinis below the rooms from the left, `moving`
-   any other, and `fitting` the traits zbShotHotelFitting gives, in the
+   any other, and `fitting` the traits from zbShotHotelFitting, in the
    order of the level's places. A Zoombini is its four digits, with ? for
    a trait unread. A part that the frame's edge cuts is left unread. */
 function zbShotHotel(frame, read) {
@@ -499,7 +499,7 @@ function zbShotHotel(frame, read) {
     const band = zbShotHotelFarBand(frame).sort((a, b) => a.x - b.x || a.y - b.y);
     for (const z of band) z.where = 'waiting, far off';
     lines.push('The screenshot shows the hotel from far off, before the band is at its doors.');
-    if (level == null) lines.push('The page could not read the level from the marks on the trunks.');
+    if (level == null) lines.push('Level: unread. The marks on the trunks are unclear.');
     else if (level === 2) lines.push('The trunks show five floors of rooms and no board, so the level is 2.');
     else if (level === 3) lines.push(`The trunks show five floors of rooms, and ${boarded.length === 1 ? 'one room is' : `${boarded.length} rooms are`} boarded up, so the level is 3. Counting trunks from the left and floors from the top, the boarded-up rooms are ${zbShotHotelWords(boarded.map(zbShotHotelBoardWords))}.`);
     else lines.push(level === 1 ? 'The trunks show one row of rooms, so the level is 1.' : 'The trunks show five doors on every floor, so the level is 4.');
@@ -517,7 +517,7 @@ function zbShotHotel(frame, read) {
   }
   if (!frame.look) {
     for (const z of zoombinis) z.where = '';
-    lines.push('The page could not match the hotel to one of its levels, so it reads no rooms. The picture may be changing as the hotel grows darker.');
+    lines.push('The hotel matches none of its levels, so the rooms are unread. The picture may be changing as the hotel grows darker.');
     return { zoombinis, level: null, state: { view: 'near', level: null }, lines, link: null };
   }
   let level = frame.look.level;
@@ -591,7 +591,7 @@ function zbShotHotel(frame, read) {
     if (behind + hidden > 0) lines.push('The last Zoombini let into a room stands in front, and its place gives how many the room has.'
       + (behind ? ` ${behind === 1 ? 'One Zoombini stands' : `${behind} Zoombinis stand`} behind another, and the page reads only the parts that show past the ones in front.` : ` ${hidden === 1 ? 'One Zoombini is' : `${hidden} Zoombinis are`} behind another and unread.`));
   }
-  if (unreadRooms) lines.push(`${unreadRooms === 1 ? 'One open room has' : `${unreadRooms} open rooms have`} no Zoombini the page could read.`);
+  if (unreadRooms) lines.push(`${unreadRooms === 1 ? 'One open room has' : `${unreadRooms} open rooms have`} no readable Zoombini.`);
   if (moving.length) lines.push(`${moving.length === 1 ? 'One Zoombini is' : `${moving.length} Zoombinis are`} on the way to a room or back from one.`);
   if (doorsMoving) lines.push(`${doorsMoving === 1 ? 'One door is' : `${doorsMoving} doors are`} opening or closing.`);
   const left = chances - turnedAway;

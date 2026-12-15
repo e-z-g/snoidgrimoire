@@ -1,13 +1,13 @@
 // Fleens! (js/zb-puzzle-fleens.js) against ScummVM's puzzle_fleens.cpp and
 // .h, the 1996 program and the disc:
 //
-//   - the dealing, as ScummVM's buildZmbTraitSetup writes it: the three
+//   - the dealing, as it is in ScummVM's buildZmbTraitSetup: the three
 //     places drawn from 1 to the band's size, each different, and the
 //     count already lured for one or two Zoombinis; the levels that draw
 //     the values' turns (1-5) and the traits' mixing (2-4 for hair, then
 //     the non-repeating draw), and the levels that clear the mixing; the
 //     Fleen value (turn + v - 2) mod 5 + 1;
-//   - the table 1, 2, 3, 4 that the program draws the mixing through is in
+//   - the table 1, 2, 3, 4 for the program's draw of the mixing is in
 //     ZOOMBINI.EXE before "Fleens.MHK"; the beehive's places are FLEENS
 //     REGS 5000's three, and the other branches' (REGS 5001) are enough
 //     for the rest of a band of 16;
@@ -88,7 +88,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
     const lists = [...fs.readFileSync(spritesJs, 'utf8').matchAll(/"names":(\{[^}]*\})/g)].map(m => JSON.parse(m[1]));
     const fleen = lists.find(l => l.hair && l.hair.includes('Mohawk'));
     const siteNames = Object.fromEntries(KINDS.map(k => [k, S.ZB_FLEENS_TRAIT_SHORT[k].map(n => k === 'nose' ? n + ' nose' : n)]));
-    // The maker's list has a Fleen's five first, then extras it can wear (Captain Cajun's feet, ...).
+    // In the maker's list a Fleen's five are first, then extras it can wear (Captain Cajun's feet, ...).
     if (!fleen || !same(KINDS.map(k => fleen[k].slice(0, 5)), KINDS.map(k => siteNames[k]))) fail(`the Fleen names are not the maker's (${JSON.stringify(fleen)})`);
     makerChecked = true;
     KINDS.forEach(k => S.ZB_FLEENS_TRAIT_WITH[k].forEach((w, v) => { if (!w.toLowerCase().includes(S.ZB_FLEENS_TRAIT_SHORT[k][v].toLowerCase())) fail(`Fleen ${k} ${v + 1} reads "${w}" after "with"`); }));
@@ -262,5 +262,5 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   const pct = n => `${Math.round(100 * n / (keepsLike[0] + keepsLike[1] + keepsLike[2]))}%`;
   print(`${trips} forms given back and solved. ${stratCount} strategies played against every hidden part that fits what is seen (${played} plays, the port's answer the check's at all ${agreed} moves, ${amb} strategies with more than one, at most  sent, all across and played against the dealt Fleens), ${walked} branches walked, slowest ${slowest} ms; `
     + `dealing as ScummVM's, table in ZOOMBINI.EXE at 0x${(tableAt[0] || 0).toString(16)}, beehive REGS 5000's ${hivePlaces}${makerChecked ? ', the maker\'s names' : ''}. ${dealt} deals of the level's form, `
-    + `${visits} visits storing what the program stores. At levels 3 and 4 no trait stays the same in ${pct(keepsLike[0])}, one in ${pct(keepsLike[1])}, two in ${pct(keepsLike[2])}`);
+    + `${visits} visits, each with the program's stored state. At levels 3 and 4 no trait stays the same in ${pct(keepsLike[0])}, one in ${pct(keepsLike[1])}, two in ${pct(keepsLike[2])}`);
 }

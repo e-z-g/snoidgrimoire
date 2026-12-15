@@ -13,8 +13,8 @@
    from its sprites (remakeTraitNames), and seven of them are other words
    for the 1996 value (doc/REMAKE.md, "Names"), in ZB_REMAKE_WORDS.
 
- In a screenshot drawn in the 1996 game, the band stands where the 1996
-   program puts a band coming to the place (ZB_WAITING), in the order the
+ In a screenshot drawn in the 1996 game, the band stands at the 1996
+   program's spots for a band coming to the place (ZB_WAITING), in the order the
    reading lists it, and where the place has no such table, at its share
    of the frame. In one drawn in the remake, each Zoombini stands at its
    share of the frame stretched over the whole 16:9 scene, since no table
@@ -42,8 +42,8 @@ function zbSceneOfPlace(key) {
 }
 function zbPlaceOfScene(n) { return ZB_PLACES.find(p => zbSceneOfPlace(p.key) === n) || null; }
 
-/* The game a view shows: Scenario and Components show the one picked,
-   the remake's Data shows the remake, and everything else is 1996's. */
+/* The game in a view is the one picked for Scenario and Components, the
+   remake for the remake's Data, and 1996's for everything else. */
 function zbEditionShown() {
   const top = topTabOfHash();
   if (top === 'scenario' && tabOfHash()) return zbEdition();
@@ -142,7 +142,7 @@ async function zbCompareTab(view, t) {
     let item = t.item;
     if (item != null && e !== from) {
       item = e === '2015' ? zbSceneOfPlace(item) : (zbPlaceOfScene(+item) || {}).key;
-      if (item == null) { col.innerHTML = label + `<p class="note">The ${e === '1996' ? '1996 game has no place' : 'remake has no scene'} named as this one is.</p>`; return; }
+      if (item == null) { col.innerHTML = label + `<p class="note">There is no ${e === '1996' ? 'place in the 1996 game' : 'scene in the remake'} named as this one is.</p>`; return; }
       item = String(item);
     }
     const body = document.createElement('div');
@@ -237,7 +237,7 @@ function zbRemakeDrawZoombini(g, parts, pose, t, x, y, k, flip) {
 async function zbShotIn1996(r) {
   await remakeCatalog();
   const place = zbPlaceOfScene(r.best.n);
-  if (!place) throw new Error(`the 1996 game has no place named as ${remakeSceneTitle(r.best.n)} is`);
+  if (!place) throw new Error(`there is no place in the 1996 game named as ${remakeSceneTitle(r.best.n)} is`);
   const home = ARCHIVES.get(place.key), z = ARCHIVES.get('ZOOMBINI');
   if (!home || !z) throw new Error(`the 1996 picture needs ${place.key.toLowerCase()}.mhk and zoombini.mhk, and they are not both open`);
   for (const e of [home, z]) if (!e.bytes) await ensureBytes(e);
@@ -259,7 +259,7 @@ async function zbShotIn1996(r) {
     g.drawImage(indexedCanvas(im, pal, true), Math.round(w.x - im.ox), Math.round(w.y - im.oy));
   }
   return { canvas: c, title: place.name, link: `#scenario/places/${place.key}`, left: 0,
-    waiting: waiting ? 'The band stands where the 1996 program puts a band coming here.' : null };
+    waiting: waiting ? 'The band stands at the 1996 program’s spots for a band coming here.' : null };
 }
 
 /* The button under a reading, where the other game is open too. */
@@ -274,12 +274,12 @@ function zbShotOtherButton(out, r, from) {
     box.innerHTML = '<p class="note">Drawing…</p>';
     try {
       const d = await (to === '2015' ? zbShotIn2015(r) : zbShotIn1996(r));
-      box.innerHTML = `<p>The page draws the Zoombinis as read in <a href="${d.link}">${esc(d.title)}</a>.${d.left ? ` It leaves out ${plural(d.left, 'Zoombini')} whose traits are not all read.` : ''} ${d.waiting || 'Each one stands at the same share of the frame. The other game lays out its picture differently. Each place is only close to the right spot.'}</p>`;
+      box.innerHTML = `<p>The Zoombinis here are as read in <a href="${d.link}">${esc(d.title)}</a>.${d.left ? ` It leaves out ${plural(d.left, 'Zoombini')} whose traits are not all read.` : ''} ${d.waiting || 'Each one stands at the same share of the frame. The other game lays out its picture differently. Each place is only close to the right spot.'}</p>`;
       d.canvas.style.maxWidth = '100%';
       d.canvas.className = 'scene';
       box.appendChild(d.canvas);
     } catch (e) {
-      box.innerHTML = `<p class="bad">The page could not draw it (${esc(e.message)}).</p>`;
+      box.innerHTML = `<p class="bad">There was an error in drawing it (${esc(e.message)}).</p>`;
       console.error(e);
     }
   });

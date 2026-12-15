@@ -1,4 +1,4 @@
-// The 2015 remake's files read by zb-unity.js, against UnityPy
+// The 2015 remake's files in zb-unity.js's reading, against UnityPy
 // (remake_oracle.py), and opened in the page in headless Chrome.
 //
 //   ZB_REMAKE=<the Data folder> node utilities/remake_check.mjs
@@ -10,11 +10,11 @@
 // in zoombini-reference/remake-android. That folder has the APKs in apk/,
 // and their files unzipped and joined by zoombini-workbench
 // tools/remake/android.sh (Data/, and the libraries in unzipped/lib). The
-// check also opens the APKs with zb-apk.js and compares every file out of
-// them with the files joined there, from the files and again from an
+// check is also a comparison of every file out of the APKs, opened with
+// zb-apk.js, with the files joined there, from the files and again from an
 // address, a piece at a time (zb-range.js). ZB_REMAKE_PY
 // defaults to the venv in zoombini-reference/remake. Without a build or
-// UnityPy, the check skips. It compares every file's object counts
+// UnityPy, the check is a SKIP. It is a comparison of every file's object counts
 // by class, every text asset's bytes, every sound's rate, channels and
 // length, and every texture (plain, ASTC or PVRTC) pixel for pixel. It
 // builds the scripts' field layouts from the build's global-metadata.dat and
@@ -241,7 +241,7 @@ console.log(`${monoRead.toLocaleString()} of ${monos.length.toLocaleString()} Mo
 
 // Scenario's reading of the remake: every .swf read to its last byte, with
 // every clip's first frame and its atlases found by their Resources paths;
-// every scene's sprites and clips, as zbRemakeScene has them, found
+// every scene's sprites and clips, as they are in zbRemakeScene, found
 // in the files; the town's four backdrops; and the trait names that the
 // Snoids pane reads from Bubblewonder Abyss, against REMAKE.md's table.
 const objAt = (name, id) => {
@@ -302,7 +302,7 @@ for (const [p, list] of byPath) {
     } catch (e) { fail(`${p} ${name}: ${e.message}`); }
   }
 }
-console.log(`${swfCount} uniSWF files read to their last byte (${swfBytes.toLocaleString()} bytes), the first frames of ${clipCount.toLocaleString()} clips with their atlases`);
+console.log(`${swfCount} uniSWF files, each read to its last byte (${swfBytes.toLocaleString()} bytes), the first frames of ${clipCount.toLocaleString()} clips with their atlases`);
 let sceneSprites = 0, sceneClips = 0, scenesRead = 0;
 const sceneFiles = new Map();   // a scene with sprites -> the files its sprites and textures are in
 for (let i = 0; i < sceneList.length; i++) {
@@ -379,8 +379,8 @@ const files = http.createServer((req, res) => {
 await new Promise(r => files.listen(0, '127.0.0.1', r));
 const filesBase = `http://127.0.0.1:${files.address().port}/`;
 const names = fs.readdirSync(DATA).filter(n => fs.statSync(path.join(DATA, n)).isFile());
-// Each view comes from the smallest file that has one, counted with its
-// side files, so that the page is handed as little as it can be.
+// Each view is from the smallest file with one, counted with its
+// side files, so that the files handed to the page are as few as possible.
 const weight = n => names.filter(m => m === n || m.startsWith(n + '.')).reduce((t, m) => t + fs.statSync(path.join(DATA, m)).size, 0);
 const byWeight = [...names].sort((a, b) => weight(a) - weight(b));
 const pick = (cls, pred) => {
@@ -399,13 +399,13 @@ const views = [
   vorbis.length ? pick(83, (n, o) => vorbis.some(v => v.name === n && v.id === String(o.pathId))) : null,
 ].filter(Boolean);
 const vorbisView = vorbis.length ? views[views.length - 1].join('/') : null;
-// The page receives the views' files, not the whole folder, since a
+// The files handed to the page are the views' files, not the whole folder, since a
 // headless page has limited room for blobs. The texture and the sprite
 // read their pixels from the .resS beside their file, and the sounds from
 // resources.resource. In the Android build each file named by a hex id
 // has its pixels and sounds in the .resource beside it. The MonoBehaviour's scripts are in
-// globalgamemanagers.assets, and its fields need the metadata and the
-// binary, as from the app folder.
+// globalgamemanagers.assets, and for its fields the metadata and the
+// binary are handed over too, as from the app folder.
 const pixelFiles = [textureView, spriteView].filter(Boolean).map(([f]) => f + '.resS');
 // The scene drawn in the page is the one whose sprites' files weigh least.
 const sceneWeight = files => [...files].reduce((t, f) => t + weight(f), 0);
@@ -438,7 +438,7 @@ for (const device of [null, { width: 390, height: 844, scale: 2, mobile: true }]
       }
       out.push({ layoutMs: await evaluate('(async () => { await remakeLayouts(); return REMAKE_IL2CPP.ms; })()') });
       const shown = await evaluate(`[!!document.querySelector('#view canvas, #view audio, #view pre')]`);
-      out.push(...(shown[0] ? [] : ['the last view shows nothing']));
+      out.push(...(shown[0] ? [] : ['the last view is empty']));
       // The remake in Scenario, Components and the Resources list, from the
       // catalog in globalgamemanagers.
       const shows = async (hash, test, what) => {
@@ -452,18 +452,18 @@ for (const device of [null, { width: 390, height: 844, scale: 2, mobile: true }]
       if (sceneShown != null) await shows(`#scenario/places/${sceneShown}`, `(() => { const c = document.querySelector('#view canvas.scene'); if (!c) return false; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] !== 0x33 || d[i + 1] !== 0x33 || d[i + 2] !== 0x44) n++; return n > 1000 && document.querySelectorAll('#view tr').length > 1; })()`, 'the scene is not drawn');
       await shows('#components/sounds', `document.querySelectorAll('#view button.play').length >= 1`, 'the sounds are not in the gallery');
       await evaluate(`(() => { window.Audio = function () { return { play() {} }; }; const b = document.querySelector('#view button.play'); b.closest('details').open = true; b.click(); })()`);
-      if (!await wait(`/Hz/.test(document.querySelector('#view td.note').textContent)`)) out.push('a sound in the gallery did not play');
+      if (!await wait(`/Hz/.test(document.querySelector('#view td.note').textContent)`)) out.push('no sound in the gallery was heard');
       return out;
     },
   });
   for (const e of pageErrors(r.console)) fail(`page${device ? ' (phone)' : ''}: ${e.text}`);
-  if (!r.met) fail('the page did not load');
+  if (!r.met) fail('the page is not loaded');
   for (const m of r.more || []) {
-    if (m && m.layoutMs !== undefined) console.log(`the page built the layouts in ${Math.round(m.layoutMs)} ms${device ? ' (phone)' : ''}`);
+    if (m && m.layoutMs !== undefined) console.log(`the layouts' build time in the page is ${Math.round(m.layoutMs)} ms${device ? ' (phone)' : ''}`);
     else fail(`page${device ? ' (phone)' : ''}: ${m}`);
   }
 }
-// The build opened in the page from an address, as from Cloudflare R2,
+// The build in the page from an address, as from Cloudflare R2,
 // read a piece at a time (zb-range.js): with an index of the folder
 // (snoidgrimoire-index.bin), and for the Android build without one too,
 // from the three APKs alone. Each time a MonoBehaviour of level0 shows its
@@ -472,8 +472,8 @@ const indexBytes = await S.zbAddressIndexBuild(await Promise.all(servedPaths.map
 console.log(`the index of ${servedPaths.length} files, ${(indexBytes.length / 1e6).toFixed(2)} MB`);
 for (const withIndex of ANDROID ? [false, true] : [true]) {
   const how = withIndex ? 'with its index' : 'from the APKs alone';
-  // The Windows build opens from an index of builds above it, which has
-  // its soundtrack as a shared file, as the bucket's top folder has it.
+  // The Windows build is from an index of builds above it, with
+  // its soundtrack as a shared file, as in the bucket's top folder.
   const top = WINDOWS && withIndex ? {
     path: 'windows/',
     index: S.zbAddressIndexWrite(servedPaths.filter(p => S.ZB_SOUNDTRACK_FILE.test(p)).map(p => ['windows/' + p, fs.statSync(path.join(SERVED, p)).size]), [], [['Another build', 'other/'], ['Windows', 'windows/']]),
@@ -516,14 +516,14 @@ for (const withIndex of ANDROID ? [false, true] : [true]) {
     },
   });
   for (const e of pageErrors(r.console)) if (withIndex || !/snoidgrimoire-index\.bin|404/.test(e.text)) fail(`page at an address ${how}, ${e.text}`);
-  if (!r.met) fail(`the page did not load (at an address, ${how})`);
+  if (!r.met) fail(`the page is not loaded (at an address, ${how})`);
   for (const m of r.more || []) {
     if (m && m.took) {
       const [n, binary, fmod, metadata, saved, soundtrack, build] = m.took;
       if (top && (build !== top.path || soundtrack !== servedPaths.filter(p => S.ZB_SOUNDTRACK_FILE.test(p)).length)) fail(`page at an address ${how}, build ${build} with ${soundtrack} soundtrack files`);
       if (!n || !binary || !fmod || !metadata) fail(`page at an address ${how}, ${n} files, binary ${binary}, FMOD ${fmod}, metadata ${metadata}`);
       else if (saved !== remote.base) fail(`page at an address ${how}, the address saved is ${saved}`);
-      else console.log(`the page opened the build at an address ${how}, ${n} Unity files with the metadata and the code, in ${m.opened.requests} requests and ${(m.opened.bytes / 1e6).toFixed(1)} MB`);
+      else console.log(`the build at an address ${how} is open in the page, ${n} Unity files with the metadata and the code, in ${m.opened.requests} requests and ${(m.opened.bytes / 1e6).toFixed(1)} MB`);
     } else if (m && m.tunes) console.log(`  the page named the ${m.tunes} tunes from the soundtrack at the address as the oracle does`);
     else if (m && m.after) console.log(`  with level0's MonoBehaviour and scene ${sceneShown} shown, ${m.after.requests} requests and ${(m.after.bytes / 1e6).toFixed(1)} MB in all`);
     else fail(`page at an address ${how}, ${m}`);
@@ -532,6 +532,6 @@ for (const withIndex of ANDROID ? [false, true] : [true]) {
 }
 srv.close();
 files.close();
-console.log(`the page opened the files and showed ${views.length} objects, at a desktop's and a phone's width`);
+console.log(`the files are open in the page, with ${views.length} objects shown, at a desktop's and a phone's width`);
 if (problems.length) { console.log('FAIL\n' + problems.join('\n')); process.exit(1); }
 console.log('OK');

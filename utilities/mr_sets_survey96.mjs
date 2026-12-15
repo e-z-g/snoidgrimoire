@@ -1,6 +1,6 @@
 // The 1996 scripts proposed as matches for Mountain Rescue's non-walk sets:
-// each one's ticks, layout, the feet it fits, and how far its origin-relative
-// records reach. A survey for page-mountain.js mountainLookView.
+// each one's ticks, layout, the feet it fits, and the extent of its origin-relative
+// records. A survey for page-mountain.js mountainLookView.
 import { site, archiveBytes } from './load.mjs';
 const S = site();
 const arcs = {};

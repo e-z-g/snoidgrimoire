@@ -3,13 +3,12 @@
    =========================================================================
    Needs zb-shot.js and zb-puzzle-lilly.js.
 
-   The pond. The program draws the 144 pads every frame from LILLY tBMP
-   13000: the pad's shape as shape 1-4 and its mark as shape 5 + 3 x color
+   The pond. In every frame the 144 pads are from LILLY tBMP 13000: the pad's shape as shape 1-4 and its mark as shape 5 + 3 x color
    + pattern, each at the pad's place minus the shape's registration point
    (REGS 200 and 201). A pad's place is 35 x its column + its row's x (REGS
    100), and its column's drop + its row's y (REGS 101), the drops 2, 2, 4,
-   4, 6, 6, 8, 8, 10, 10, 12, 12 by column. zbShotLillyPads draws all 60
-   looks of a pad and reads at each place the one that fits. A pad mostly
+   4, 6, 6, 8, 8, 10, 10, 12, 12 by column. In zbShotLillyPads are all 60
+   looks of a pad, and the one read at each place is the one that fits. A pad mostly
    under a toad, a crab, a Zoombini or the pointer is unread.
 
    The toads. A toad waiting on the bank is the first tick of SCRB 10043 +
@@ -137,7 +136,7 @@ function zbShotLilly(frame) {
   for (const t of toads) t.rows = zbLillyReach(pond.pads, t.type, t.value).rows;
   const lines = [];
   if (pond.unread > 100) {
-    return { pond, toads, wand, zoombinis: [], state: { pads: null }, lines: ['The page could not read the pond’s pads, so it gives no rows for the toads.'], link: null };
+    return { pond, toads, wand, zoombinis: [], state: { pads: null }, lines: ['The pond’s pads are unread, so there are no rows for the toads.'], link: null };
   }
   lines.push(pond.unread ? `The page read ${144 - pond.unread} of the pond’s 144 pads. Something covers the other ${pond.unread}, and a covered pad counts as no match below.`
     : 'The page read all 144 of the pond’s pads.');
@@ -148,7 +147,7 @@ function zbShotLilly(frame) {
     const name = `The toad with ${zbLillyWords(t.type, t.value)}${t.type === 3 ? ' mark' : t.type === 2 ? ' pad' : ''}`;
     lines.push(t.rows.length ? `${name} crosses from ${rowWords(t.rows)}.` : `${name} crosses from no row as the pond stands.`);
   }
-  lines.push('The page does not read the Zoombinis at the pond, which are drawn small and whose traits play no part there.');
+  lines.push('The Zoombinis at the pond are unread. They are small there, and their traits are of no use there.');
   const text = k => pond.pads[k].map(r => r.map(v => (v == null ? '-' : v)).join(''));
   return { pond, toads, wand, zoombinis: [],
     state: { shapes: text('shape'), colors: text('color'), patterns: text('pattern'), wand,

@@ -1,4 +1,4 @@
-// Mountain Rescue's Zoombinis as the 1996 game draws them, in headless
+// Mountain Rescue's Zoombinis as they are in the 1996 game, in headless
 // Chrome: both discs open, then each .anm in the preview's menu
 // (page-mountain.js mountainLookView), counting the pairs it plays and any
 // error, and then the mod's button (mountainModView), whose zip is caught. SHOTS=<dir> saves a screenshot of each. Exits 1 on an error or a
@@ -44,7 +44,7 @@ const r = await loadPage(srv.base + 'index.html?src=reference/disc/ZOOMBINI.ISO'
       out.push([f, !state.bad && state.cells > 0, `${state.cells} pairs ${state.bad || ''}\n    ${state.note}\n    ${state.labels.slice(0, 8).join(' | ')}${state.missing.length ? '\n    ' + state.missing.join(' | ') : ''}`]);
       if (shots) await p.evaluate(`${menu}.scrollIntoView(); true`), await p.shot(path.join(shots, f.replace(/[/.]+/g, '-') + '.png'));
     }
-    // the mod for the game (mountainModView): the button saves a zip of
+    // the mod for the game (mountainModView): the button's file is a zip of
     // zoombini2.exe and the 76 sets, caught here in place of the download
     await p.evaluate("window.dlBlob = (blob, name) => { window.modSaved = { size: blob.size, name }; }; document.querySelector('[data-make-mod]').click(); true");
     let saved = null, note = '';
@@ -58,7 +58,7 @@ const r = await loadPage(srv.base + 'index.html?src=reference/disc/ZOOMBINI.ISO'
   },
 });
 for (const e of pageErrors(r.console)) { bad++; console.log(`FAIL ${e.text} ${e.where || ''}`); }
-if (!r.more) { bad++; console.log('FAIL: the page did not load'); }
+if (!r.more) { bad++; console.log('FAIL: the page is not loaded'); }
 else for (const [what, ok, extra] of r.more) { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what} ${extra ?? ''}`); }
 srv.close(); disc.close();
 process.exit(bad ? 1 : 0);

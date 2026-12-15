@@ -7,7 +7,7 @@
 //     writes it, evaluated here for every draw and every count of values a
 //     band can show, which must match the port's shorter statement;
 //   - ScummVM's TraitAxis numbers the traits feet, nose, eyes, hair and the
-//     program hair, eyes, nose, feet: the check reads ScummVM's enum to see
+//     program hair, eyes, nose, feet: ScummVM's enum is read here to see
 //     that this is still so, and the port must have the program's order;
 //   - the 25 rooms' and the 125 rooms' positions are ScummVM's and in
 //     ZOOMBINI.EXE, and in the 25 a slot is 5 x trunk + floor, trunks left
@@ -20,12 +20,12 @@
 //     out here) must let every one in, around the boarded rooms at level 3,
 //     with Zoombinis sharing a mark sharing a room;
 //   - the workbench: the form gives back what is put in and throws on what
-//     the program could not set; every solution is placed room by room
+//     is impossible in the program; every solution is placed room by room
 //     through ScummVM's judging, which lets in those it lists, most is the best
 //     of them, and on small bands no way of placing does better (a search
 //     over every room for every Zoombini) and the ways are the room
 //     assignments that place them all; the strategy's hypotheses are the
-//     traits ScummVM's test allows (at level 3 those the band fits round
+//     traits within ScummVM's test (at level 3 those the band fits round
 //     the boards), it is walked down every branch on small bands and
 //     played against the dealt traits on large ones, the feedback being
 //     ScummVM's judging, which the puzzle's answer must match at every

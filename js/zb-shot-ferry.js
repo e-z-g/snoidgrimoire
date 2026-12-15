@@ -8,8 +8,8 @@
    second the cargo, each record a shape of tBMP 1500 with its top left
    corner at the record's x and y. The two frames have one record for each
    layer, and a layer is a seat or a piece of cargo, with shape 0 in the
-   other frame. zbShotFerry draws each raft that way, compares it with the
-   frame where no Zoombini covers it, and reads the raft that fits best.
+   other frame. In zbShotFerry each raft is drawn that way and compared with
+   the frame where no Zoombini covers it. The raft read is the best fit.
    The raft gives the level.
 
    A seated Zoombini stands with its origin at its seat's drop point, 22
@@ -33,8 +33,8 @@ const ZB_SHOT_FERRY = { first: 1510, count: 20, dropX: 22, dropY: -7 };
 
 /* The raft that fits the frame best where `skip` leaves it in view:
    { script, fit, pieces }, `fit` zbShotDrawingFit's and `pieces` the
-   raft's seats and cargo in zbShotDrawing's form, or null where the
-   archive has no raft. */
+   raft's seats and cargo in zbShotDrawing's form, or null where no
+   raft is in the archive. */
 function zbShotFerryRaft(env, skip) {
   const arc = env.arc, sprites = decodeBitmapResource(arc.get('tBMP', ZB_FERRY_SEAT.sheet)).frames;
   let best = null;
@@ -87,7 +87,7 @@ function zbShotFerry(frame, zoombinis) {
   if (!best || best.fit.fit < 0.5) {
     for (const z of zoombinis) z.where = '';
     return { script: null, zoombinis, state: { raft: null },
-      lines: ['The page could not match the raft to one of the game’s rafts, so it shows no seats.'], link: null };
+      lines: ['The raft matches none of the game’s rafts. So the seats are unknown.'], link: null };
   }
   const script = best.script, level = Math.floor((script - ZB_SHOT_FERRY.first) / 5) + 1;
   const seats = zbFerryRaft(arc, script), places = zbFerrySeatPlaces(seats), neighbors = zbFerryNeighbors(seats, level);

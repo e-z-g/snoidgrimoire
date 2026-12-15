@@ -1,9 +1,9 @@
-// The site's classic scripts, run in one node:vm context the way a page runs
-// them in one global scope, in the order index.html loads them. And the
+// The site's classic scripts, run in one node:vm context as they are in a
+// page's one global scope, in their order in index.html. And the
 // disc's archives, read from reference/.
 //
 //   import { site, archiveNames, archiveBytes } from './load.mjs';
-//   const S = site();                              // every js/ file the page loads
+//   const S = site();                              // every js/ file of the page
 //   const arc = S.openMohawk(archiveBytes('FLEENS'));
 import fs from 'node:fs';
 import path from 'node:path';

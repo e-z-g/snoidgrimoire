@@ -1,8 +1,8 @@
 /* page-remake-shot.js -- Scenario's "Screenshot" pane for the 2015 remake:
    a screenshot of the remake, given by the visitor, read back by
-   js/zb-shot-remake.js. The page finds the scene and each Zoombini's
-   traits, and draws the scene with the Zoombinis as it read them beside the
-   screenshot.
+   js/zb-shot-remake.js. The reading is the scene and each Zoombini's
+   traits. Beside the screenshot is the scene drawn with the Zoombinis as
+   read.
    =========================================================================
 
    The reader compares the screenshot with every scene as Places draws it,
@@ -25,7 +25,7 @@ REMAKE_SCENARIO_PANES.screenshot = function remakeShotPane(view) {
     + '<p class="sub">Give the page a screenshot of the remake. It shows the scene and each Zoombini’s traits.</p>'
     + '<div class="shotdrop" id="shotDrop"><label class="btn">Choose a screenshot<input type="file" accept="image/*" id="shotFile" hidden></label>'
     + ' <span class="note">or drop one here or paste one.</span></div>'
-    + '<p class="note">The page reads a screenshot from a phone, a tablet, or a computer at any size. It also reads a picture cut from one. '
+    + '<p class="note">The screenshot can be from a phone, a tablet, or a computer at any size. A picture cut from one is fine too.'
     + 'The first reading draws every scene. From an address it reads some hundreds of MB of pictures and lasts a minute or more. '
     + 'A Zoombini mostly hidden behind others may go unread or read wrong. So may one in the middle of a move.</p>'
     + '<div id="shotOut"></div>';
@@ -78,7 +78,7 @@ async function remakeShotScenes(note) {
 async function remakeShotParts() {
   if (REMAKE_SHOT_PARTS) return REMAKE_SHOT_PARTS;
   const path = 'swf/zoombinis/zmb_characterlibrary.swf', swf = await remakeSwf(path);
-  if (!swf || !swf.byClass.zmb_feet_0) throw new Error('the character library ZMB_CharacterLibrary.swf is not among the files open');
+  if (!swf || !swf.byClass.zmb_feet_0) throw new Error('the character library ZMB_CharacterLibrary.swf is not among the open files');
   const st = Object.fromEntries(remakeClipStretches(swf.byClass.zmb_feet_0).map(s => [s.name, s]));
   const frames = [];
   const add = f => { if (f != null && !frames.includes(f)) frames.push(f); };
@@ -121,7 +121,7 @@ async function remakeShotTake(file) {
     c.getContext('2d').drawImage(bitmap, 0, 0);
     const img = remakeShotPixels(c);
     const scenes = await remakeShotScenes(note);
-    if (!scenes.length) throw new Error('no scene could be drawn from the files open');
+    if (!scenes.length) throw new Error('no scene in the open files is drawable');
     note('Finding the scene…');
     await new Promise(r => setTimeout(r, 30));
     const t = performance.now();
@@ -175,14 +175,14 @@ async function remakeShotShow() {
   const out = $('shotOut');
   if (!out || !REMAKE_SHOT_LAST) return;
   const L = REMAKE_SHOT_LAST;
-  if (L.error) { out.innerHTML = `<p class="bad">The page could not read ${esc(L.name)} (${esc(L.error)}).</p>`; return; }
+  if (L.error) { out.innerHTML = `<p class="bad">${esc(L.name)} is unreadable (${esc(L.error)}).</p>`; return; }
   const r = L.read, b = r.best, next = r.place.ranked[1];
   const names = await remakeTraitNames();
   const T = r.place.trim, trimmed = T.width !== L.width || T.height !== L.height;
   let html = `<h2>${esc(L.name)}</h2><p>The screenshot is ${L.width} × ${L.height}${trimmed ? `, ${T.width} × ${T.height} without its plain bars` : ''}.`
     + ` The scene is <a href="#scenario/places/${b.n}">${esc(remakeSceneTitle(b.n))}</a> with a match of ${b.score.toFixed(2)}.${next && next.score != null ? ` The next best is ${esc(remakeSceneTitle(next.n))} at ${next.score.toFixed(2)}.` : ''}`
     + ` The screenshot shows ${Math.round(100 * Math.min(1, T.width * b.scale / (REMAKE_SHOT_SMALL * 16 / 9)))}% of the scene’s width.`
-    + ` ${r.zoombinis.length ? `The page found ${plural(r.zoombinis.length, 'Zoombini')}.` : 'The page found no Zoombinis.'}`
+    + ` ${r.zoombinis.length ? `The reading has ${plural(r.zoombinis.length, 'Zoombini')}.` : 'No Zoombinis are in the reading.'}`
     + ` <span class="note">${L.seconds.toFixed(1)} s</span></p>`;
   html += '<div class="wide" id="shotFrame"></div>';
   const word = (t, v) => (names[t] && names[t][v]) ? names[t][v].replace(/_/g, ' ') : `${t} ${v}`;
@@ -192,7 +192,7 @@ async function remakeShotShow() {
       + ['hair', 'eyes', 'nose', 'feet'].map(t => `<td>${esc(word(t, z.traits[t]))}</td>`).join('')
       + `<td>${z.flip ? 'left' : 'right'}</td></tr>`;
   });
-  html += '</table></div><p class="note">Beside the screenshot the page draws the scene with each Zoombini as read. The numbers mark the Zoombinis in the table.</p>';
+  html += '</table></div><p class="note">Beside the screenshot is the scene with each Zoombini as read. The numbers mark the Zoombinis in the table.</p>';
   out.innerHTML = html;
   const frame = $('shotFrame'), drawing = remakeShotDrawing(r), g = drawing.getContext('2d');
   g.font = `bold ${Math.max(12, Math.round(r.shot.height / 40))}px sans-serif`;

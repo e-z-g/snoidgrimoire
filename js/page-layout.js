@@ -1,7 +1,7 @@
 /* page-layout.js -- a puzzle's layout, edited on the solve page's stage
    (The layout, &stage=layout): Bubblewonder Abyss's squares and launchers
    (MAZE2 REGS 16600-16609) and the toads' route maps (LILLY REGS
-   15000-15002), the layouts the program reads from its archives.
+   15000-15002), the layouts stored as resources in the archives.
    =========================================================================
    An edit here is an edit like any other (page-edit.js): the archive is
    rebuilt and read back, so the deal, the solver and the scene read the
@@ -14,7 +14,7 @@
    The page's script: DOM here. LOAD ORDER: after page-edit.js and
    page-solve.js, whose SVIEW, SDEALT, solveOpen and solveRoute it uses. */
 
-/* The tool picked in each editor, kept while the page is open. */
+/* The visitor's tool in each editor, kept while the page is open. */
 const LAYOUT_TOOL = {
   maze: { type: 3, dir: 1, group: 1, turns: false, ways: [true, true, true, true] },
   pond: { map: 0, route: 1 },
@@ -27,7 +27,7 @@ const LAYOUT_ROUTE_INK = ['#e0483c', '#3ec6d6', '#eed23a', '#9058d4', '#52c04c']
 
 function layoutEditor(key) { return key === 'MAZE2' || key === 'LILLY' ? key : null; }
 
-/* The REGS a deal's layout is, and its words as the archive has them now. */
+/* The REGS a deal's layout is, and its words as they are in the archive now. */
 function layoutRegs(key) {
   const st = SDEALT && (SDEALT.edited || SDEALT.state);
   if (key === 'MAZE2') return st ? [st.mazeLayoutRegsId] : [];
@@ -73,7 +73,7 @@ function layoutMaze() {
   html += svg.replace(/<\/svg>$/, `<g class="lhits">${hits.join('')}</g></svg>`);
   $('sdiagram').innerHTML = html;
   $('scaption').textContent = `This deal uses the layout in MAZE2 REGS ${id}${edited ? '. It has been edited. “Changes” can save it as MAZE2.MHK' : ''}. Click a square to place the tool there. Click it again to turn it.`
-    + (arrows > dealt ? ` The layout has ${arrows} feature arrows. The program deals only ${dealt} features at this level. The rest are shown empty here because what the game puts on them is unknown.` : '');
+    + (arrows > dealt ? ` The layout has ${arrows} feature arrows. The program deals only ${dealt} features at this level. The rest are shown empty here because their features in the game are unknown.` : '');
 }
 
 function layoutMazeClick(row, col) {

@@ -1,6 +1,6 @@
-// Every scene of a remake build drawn as the page draws it (#scenario/places/n),
+// Every scene of a remake build, drawn as in the page (#scenario/places/n),
 // each saved as a PNG, for the screenshot reader to be fitted against. The
-// build is served as an address (range_server.mjs), as the page reads it.
+// build is served as an address (range_server.mjs), as for the page.
 //
 //   node utilities/remake_scenes.mjs APP OUT [n ...]
 //

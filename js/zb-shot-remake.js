@@ -190,7 +190,7 @@ function zbRemakeShotSkin(part) {
    with a Zoombini over it and counting the difference over a box around it:
    the side it faces, its size, its pose and each trait in turn, its feet with
    its height, and a nudge of its place, four times over. A Zoombini that
-   explains enough of its box is drawn into the scene, and the search goes on
+   explains enough of its box is drawn into the scene, and the search is then
    over what is left, the largest first, since a small fit can explain part
    of a large Zoombini. Then each is fitted again with those behind it drawn.
    Returns [{ x, y, k, flip, pose, traits: { hair, eyes, nose, feet },

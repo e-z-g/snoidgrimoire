@@ -11,7 +11,7 @@
 
    The seed here is the generator's state as the puzzle itself starts to
    deal (zbDealOne), not a band's and a route's as the page's other deals
-   are (zbDealAt): that is the number a reseeded program needs. What one
+   are (zbDealAt): that is the number for a reseeded program. What one
    puzzle leaves the next in a session (zb-puzzle.js's journey) is set as
    at the start of a session.
 
@@ -48,7 +48,7 @@ function zbDealOne(key, level, seed, band, open = () => null, journey = {}) {
 }
 
 /* A deal judged: { all, most, crossed, spent, guaranteed, ways, steps, exact }, or null
-   for one the program would not accept. */
+   for one that is not valid in the program. */
 function zbHardestScore(key, band, deal, open = () => null, each = 400) {
   const P = ZB_PUZZLES.get(key), level = ZB_HARDEST_LEVEL, state = deal.state;
   if (!state || state.stuck) return null;

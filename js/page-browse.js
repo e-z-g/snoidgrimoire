@@ -31,7 +31,7 @@ function parseHash() {
   return { archive: (archive || '').toUpperCase(), tag: tag ? tagFromLabel(tag) : null, id: id != null && id !== '' ? +id : null };
 }
 
-/* The first view: the map, when the files have one, else the archives. */
+/* The first view: the map, when one is among the files, else the archives. */
 function browseStart(first) {
   $('start').hidden = true;
   $('views').hidden = false;
@@ -97,7 +97,7 @@ async function render() {
   }
   renderSide(entry, h);
   // Pictures need the colors every scene shares; in archive.org's copy
-  // they come from the map, the smallest archive that has them.
+  // they are in the map, the smallest archive with them.
   if (!sharedColors() && entry.remote && ARCHIVES.has('RODMAP') && !ARCHIVES.get('RODMAP').bytes && !ARCHIVES.get('RODMAP').error
       && (h.tag === 'tBMP' || h.tag === 'NODE' || h.tag === 'PATH' || !h.tag)) {
     await ensureBytes(ARCHIVES.get('RODMAP'));
@@ -169,7 +169,7 @@ function renderSide(entry, h) {
 
 /* Indices 10-45: the Zoombinis' own colors, the same in every palette on
    the disc (tools/README.md), and the only colors ZOOMBINI's art uses.
-   They come from whichever open archive has a palette covering them. */
+   They are from the first open archive with a palette covering them. */
 function sharedColors() {
   if (SHARED_COLORS) return SHARED_COLORS;
   for (const e of sortedArchives()) {
@@ -216,7 +216,7 @@ function paletteFor(entry, arc, bitmapId) {
 
 function paletteControl(entry, pf) {
   if (!pf.choices.length) {
-    return `<span class="note">This archive has no palette. ${pf.shared ? `The shared colors are from ${esc(pf.shared.from)}` : '<span class="warn">Open another archive for its colors</span>'}.</span> ${colorsControl()}`;
+    return `<span class="note">This archive is without a palette. ${pf.shared ? `The shared colors are from ${esc(pf.shared.from)}` : '<span class="warn">Open another archive for its colors</span>'}.</span> ${colorsControl()}`;
   }
   const opts = pf.choices.map(c => `<option value="${esc(c.key)}"${pf.chosen && c.key === pf.chosen.key ? ' selected' : ''}>${esc(c.key)}${c.full ? '' : ' (one color)'}</option>`);
   return `<label>Palette <select id="palPick">${opts.join('')}</select></label> ${colorsControl()}`;
@@ -230,9 +230,9 @@ function wirePaletteControl(entry) {
 
 /* ---- drawing ---------------------------------------------------------------- */
 
-/* Which colors the page draws in: the Windows game's, brightened
-   (zbWindowsPalette), or the stored ones, which the Mac game shows. The
-   visitor's choice is kept in the browser. Files saved from the page keep
+/* The colors for drawing: the Windows game's, brightened
+   (zbWindowsPalette), or the stored ones, as on a Mac. The
+   visitor's choice is kept in the browser. The page's saved files are in
    the stored colors. */
 const COLORS_KEY = 'snoidgrimoire-colors';
 const COLORS_STORED = (() => { try { return localStorage.getItem(COLORS_KEY) === 'stored'; } catch (e) { return false; } })();
@@ -248,8 +248,8 @@ function colorsControl() {
 }
 function colorsNote() {
   return COLORS_STORED
-    ? '<p class="note">The colors are as the archive stores them. The Mac game shows them this way. The Windows game brightens them.</p>'
-    : '<p class="note">The page shows the colors brightened the way the Windows game shows them. Each part c of a color becomes c + 31 − c/8. The artists drew the art on Macs. The brighter colors suit a PC’s darker screen. The Mac game shows the colors as stored. The “Colors” menu switches between the two. Saved PNGs have the stored colors.</p>';
+    ? '<p class="note">The colors are the stored ones. They look this way on a Mac. On Windows they are brighter.</p>'
+    : '<p class="note">The colors here are brightened as on Windows. Each part c of a color becomes c + 31 − c/8. The artists drew the art on Macs. The brighter colors suit a PC’s darker screen. On a Mac the colors are as stored. The “Colors” menu switches between the two. Saved PNGs have the stored colors.</p>';
 }
 // The page draws again from the start, as the map, the town and the diagrams keep what they drew.
 function wireColorsControl() {
@@ -286,7 +286,7 @@ function wireZoom(key) {
   if (sel) sel.addEventListener('change', () => { ZOOM_PICK.set(key, +sel.value); render(); });
 }
 
-/* An archive's room: the picture its place's page opens on (zb-journey.js),
+/* An archive's room: the first picture on its place's page (zb-journey.js),
    or else the first full-screen picture in it. */
 function roomPicture(arc, name) {
   const p = ZB_PLACE_BY_KEY.get(name);
@@ -495,7 +495,7 @@ function showMidi(entry, id, bytes, body) {
   const m = parseMohawkMidi(bytes);
   body.innerHTML = `<p class="sub">A standard MIDI file (format ${m.header.format}) with ${plural(m.header.tracks, 'track')} and ${m.header.division} ticks per beat. Its chunks are ${zbWordsOr(m.chunks.map(esc), 'and')}.</p>`
     + `<div class="tools"><button id="save">Save as .mid</button></div><div id="tune" class="tools"></div>`
-    + `<p class="note">On a Mac the game played its music through QuickTime’s instruments. On Windows it used the computer’s MIDI device. “Play” here uses QuickTime 3’s instruments. QuickTime 3 has more of them than a Mac had in 1996.</p>`
+    + `<p class="note">On a Mac the music was in QuickTime’s instruments. On Windows it was on the computer’s MIDI device. “Play” here uses QuickTime 3’s instruments. QuickTime 3 has more of them than a Mac had in 1996.</p>`
     + (m.programs ? `<p class="note">Its Prg# chunk is <code>${[...m.programs].map(b => b.toString(16).padStart(2, '0')).join(' ')}</code>. The MIDI standard has no such chunk.</p>` : '')
     + `<p class="note">ScummVM’s branch reads it as written for ${entry.name === 'MIDIMAC' ? 'the Mac and QuickTime' : 'Windows'}.</p>`;
   $('save').addEventListener('click', () => downloadBlob(m.file, `${entry.name.toLowerCase()}-tmid-${id}.mid`));
@@ -590,7 +590,7 @@ function showWalks(entry, arc, id, body) {
   walker(entry, arc, id, nodes, paths, c, $('walker'));
 }
 
-/* A Zoombini walked over the waypoints, as the program walks one
+/* A Zoombini walked over the waypoints, as in the program
    (zbWalk): along a path picked, or to where the room is clicked. */
 const WALK_PICK = { z: { hair: 1, eyes: 1, nose: 1, feet: 1 }, path: 0 };
 function walker(entry, arc, id, nodes, paths, c, box) {

@@ -129,8 +129,8 @@ def snoidticks():
 
 
 def write(spec_path):
-    """An archive written as tools/mohawk_write.py writes it, from a spec
-    the check makes: {archive, sheets: [{id, raw: {frame: [w, h, base64]}}],
+    """An archive written as tools/mohawk_write.py writes it, from the
+    check's spec: {archive, sheets: [{id, raw: {frame: [w, h, base64]}}],
     regs: [{id, values: {index: value}}]}. Gives each rebuilt resource's and
     the whole archive's SHA-1."""
     import base64, struct

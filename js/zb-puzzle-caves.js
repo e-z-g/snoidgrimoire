@@ -44,7 +44,7 @@
    treats the wall as unseen. With the wall every band is guaranteed to cross
    whole at levels 1 to 3; at level 4, with nothing on the wall and seven
    mistakes, bands of up to nine were in every trial, and larger ones
-   mostly one to four short, as far as the search can show in its budget.
+   mostly one to four short, as far as is known within the search's budget.
 
    WHERE IT CAME FROM
    ScummVM's Zoombinis branch, zoombini_pages/puzzle_caves.cpp and .h
@@ -71,7 +71,7 @@ const ZB_CAVES_MISTAKES = [4, 5, 6, 7];
 const ZB_CAVES_SEATS = 20;
 const ZB_CAVES_HIDDEN = 4;
 
-/* The trait and the orders, as initEntranceTraitPattern draws them: both
+/* The trait and the orders, drawn as in initEntranceTraitPattern: both
    rows at every level. Returns { primary, secondary, orders: [[5], [5]] }. */
 function zbCavesPattern(rnd, first) {
   const kinds = ZB_TRAIT_KINDS.slice();
@@ -129,7 +129,7 @@ function zbCavesSeats(band, rule, two) {
   return { seatP, seatS, count };
 }
 
-/* The clues, as distributeEntranceTraits picks them: visible[1-10]. */
+/* The clues, picked as in distributeEntranceTraits: visible[1-10]. */
 function zbCavesClues(level, rnd) {
   const visible = new Array(11).fill(0);
   const pick = offset => {
@@ -157,8 +157,8 @@ ZB_PUZZLES.set('CAVES', {
     { rule: 'One trait is picked at random, and its five values are shuffled. The band must stand along the path in groups by that trait, in that order. So each Zoombini has a run of stones, one stone for each Zoombini like it. The wall shows all five values, in order.',
       chances: 'Four mistakes. A Zoombini put on a wrong stone is moved to a right one and still goes on, but it counts as a mistake. After the fourth mistake, no one else can be placed, and the rest stay behind.',
       notes: [
-        'The first Lion’s Lair after the program starts always sorts by nose, at any level. The program picks a trait and then switches it to nose, but only that first time. ScummVM does the same.',
-        'A band of fewer than sixteen stands on the last stones of the path, and the stones before them fit no one. The program only accepts a Zoombini on the band’s stones. In ScummVM, a Zoombini put on an earlier stone is moved along and counted as a mistake.',
+        'In the first Lion’s Lair of a session the sort is always by nose, at any level. A trait is picked and then switched to nose, but only that first time. ScummVM does the same.',
+        'A band of fewer than sixteen stands on the last stones of the path, and the stones before them fit no one. A Zoombini is accepted only on the band’s stones. In ScummVM, a Zoombini put on an earlier stone is moved along and counted as a mistake.',
       ] },
     { rule: 'As at level 1, but the wall shows only two of the five values, picked at random, each in its place in the order. The others have worn away.',
       chances: 'Five mistakes, counted as at level 1.',
@@ -174,7 +174,7 @@ ZB_PUZZLES.set('CAVES', {
       chances: 'Seven mistakes, counted as at level 1.',
       notes: [
         'As at level 1, the first Lion’s Lair after the program starts has the nose as its first trait.',
-        'The program plays no music here at level 4, even though the disc has a tune for it (tMID 30028, in both MIDIMPC and MIDIMAC). ScummVM plays it unless its option “Fix ‘The Lion’s Lair’ missing Level 4 background MIDI bug” is turned off.',
+        'Level 4 here is silent, even though the disc has a tune for it (tMID 30028, in both MIDIMPC and MIDIMAC). ScummVM plays it unless its option “Fix ‘The Lion’s Lair’ missing Level 4 background MIDI bug” is turned off.',
       ] },
   ],
   deal(level, band, rnd, journey = {}) {
@@ -206,8 +206,8 @@ ZB_PUZZLES.set('CAVES', {
   solve(level, band, state) { return zbCavesSolve(level, band, state); },
   strategy(level, band, arc, opts = {}) { return zbCavesStrategy(level, band, opts); },
   /* It stays when the stone it is put on is in its run. Otherwise it is walked
-     to a free stone of its run (findMatchingSeatNumber). The
-     game draws that stone at random; here it is the first, nearest the
+     to a free stone of its run (findMatchingSeatNumber). In the
+     game that stone is a random draw; here it is the first, nearest the
      top of the path. */
   answer(level, band, state, node) {
     const z = band[node.zoombini];
@@ -315,7 +315,7 @@ function zbCavesEdit(level, band, state, values) {
   let secondary = base.secondary;
   if (two) {
     secondary = kind(values.secondary);
-    if (secondary === primary) throw new Error('The two traits must differ. The program draws the second from the other three.');
+    if (secondary === primary) throw new Error('The two traits must differ. The second is one of the other three.');
     orders[1] = order(values.order2, 'The second order');
   } else if (secondary === primary) {
     /* Unused at this level, but drawn from the other three all the same. */
@@ -400,7 +400,7 @@ function zbCavesDiagram(level, band, { state = null, reveal = false, seatOf = ne
    fits, a run of them, so rules alike in that are one hypothesis, weighed
    by how many rules each one stands for in all. A move puts a waiting Zoombini on a
    free stone: it stays, or it is walked to a free stone of its run,
-   one the game draws at random and here the worst for the player, and a
+   one at random in the game and here the worst for the player, and a
    mistake is counted; after the last mistake allowed no one else may be
    placed. A Zoombini every hypothesis left puts on some free stone is
    placed there first, at no cost. A move that might go either way rules
@@ -444,7 +444,7 @@ function zbCavesStrategy(level, band, opts = {}) {
   /* The hypotheses: for each, the first and last stone (0 to n - 1) each
      band member fits, LO[h * n + i] and HI[h * n + i]. A rule is its
      groups' order; each group is written as its first member's letter,
-     once a stone, and rules that write the same are one. */
+     once a stone, and rules whose text is the same are one. */
   const pairs = [];
   for (const kP of primaries) {
     for (const kS of two ? (below.length ? [state.secondaryRuleTraitKind] : ZB_TRAIT_KINDS.filter(k => k !== kP)) : [null]) {
@@ -667,7 +667,7 @@ function zbCavesStrategy(level, band, opts = {}) {
       `${state ? zbCavesWallWords(level, state) : 'The wall is not given, so this treats it as unknown.'} ${hyp} of the rules the program could deal fit the wall, and ${H0.length} of them are different for this band.`,
       'A player who knows only the level’s form has the same hypotheses, because the program picks every trait and order equally. (The first Lion’s Lair after the program starts sorts by nose, which a player could know. This page does not assume it.)',
       'Each placement goes on even when it is a mistake, so the band is guaranteed as many placements as there are mistakes allowed. The question is how many more can be made without a mistake.',
-      'A Zoombini that goes on a free stone under every hypothesis left is placed first, since that costs nothing. Otherwise the move is the one that still places the most in the worst case. The game picks a mistake’s stone at random, so this assumes the worst stone.',
+      'A Zoombini that goes on a free stone under every hypothesis left is placed first, since that costs nothing. Otherwise the move is the one that still places the most in the worst case. A mistake’s stone is random in the game, so here it is the worst stone.',
       exact ? 'The search is complete, so no way of playing guarantees more.' : 'The search stopped early (it ran out of time, or followed only the rule of thumb because there were many hypotheses). So at least this many are guaranteed, and maybe more could be.',
     ],
   };

@@ -1,8 +1,8 @@
-/* page-room.js -- a place as its archive has it (Scenario, Places, the
-   place): the room's picture, the paths walked over it, where each feature
-   script draws, the snoid scripts, the sounds and what cues them, the help.
-   A view of what the files hold, each thing a link to its resource in Data;
-   nothing here is the game played.
+/* page-room.js -- a place as it is in its archive (Scenario, Places, the
+   place): the room's picture, the paths walked over it, each feature
+   script's place on the room, the snoid scripts, the sounds and their cues,
+   the help. A view of what is in the files, each thing a link to its
+   resource in Data; nothing here is the game in play.
    =========================================================================
    The page's script: DOM here. LOAD ORDER: after page-feature.js and
    page-tabs.js. */

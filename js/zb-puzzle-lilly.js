@@ -45,8 +45,8 @@
    animation swaps them back. The pond the band plays is the one dealt.
 
    On the workbench nothing is hidden from the player, who sees every pad
-   and tattoo, so there is no strategy to find. The form offers what the
-   program chooses: the family turned for the crabs, the maps' turn or
+   and tattoo, so there is no strategy to find. The form offers the
+   program's choices: the family turned for the crabs, the maps' turn or
    mirrors, the routes left whole at level 1 and the routes' tattoos; the
    pond is dealt again from the same numbers with those put in. solve
    gives the most that can cross, two to a toad, and the fewest wand
@@ -94,7 +94,7 @@
    ScummVM's.
 
    Not checked against the program: how far a toad goes when the way is
-   shut. The program walks it by a greedy search (ScummVM's
+   shut. In the program the walk is a greedy search (ScummVM's
    computeShortestPath and traversePathBFS); here a row counts as crossing
    when matching pads join it to the far side, as in ScummVM's
    isAnswerEntryRowCrossable.
@@ -188,7 +188,7 @@ function zbLillyRouteRuns(words, map) {
   return out;
 }
 
-/* A map turned: 0 a quarter clockwise, 1 a half, 2 a quarter the other
+/* A map's turn: 0 a quarter clockwise, 1 a half, 2 a quarter the other
    way (ScummVM's rotateGrid); mirrored: 0 left to right, 1 top to bottom
    (flipGrid). */
 function zbLillyTurn(map, how) {
@@ -249,10 +249,10 @@ function zbLillyFamilies(level, n) {
    over, for the workbench, puts the program's choices another way:
    { family, transform, mirrors, spared (routes kept whole at level 1),
    tattoos (route 1-12's, at 1-12) }; each is drawn for all the same, as
-   the program would draw for that choice, and then replaced. */
+   in the program's draws for that choice, and then replaced. */
 function zbLillyPond(level, n, rnd, routeMaps, over = {}) {
   const maps = routeMaps.map(m => m.map(r => r.slice()));
-  /* By route 1-12 (0 unused, and a fourteenth word the program clears):
+  /* By route 1-12 (0 unused, and a fourteenth word, cleared in the program):
      0 where the route may be cut, the route's number where it is spared. */
   const markers = [...Array(13).keys(), 0], shuffle = [...Array(13).keys(), 0];
   const routesKept = ZB_LILLY_ROUTES_REQUIRED[Math.min(n, 20)];
@@ -272,7 +272,7 @@ function zbLillyPond(level, n, rnd, routeMaps, over = {}) {
   if (over.family != null) family = over.family;
   if (family) maps[family - 3] = zbLillyTurn(maps[family - 3], 0);
 
-  /* All three maps turned a half, or each mirrored one way or the other,
+  /* All three maps are turned a half, or each is mirrored one way or the other,
      or left alone. */
   let transform = rnd.range(0, 2);
   if (over.transform != null) transform = over.transform;
@@ -532,8 +532,8 @@ function zbLillyPath(pads, type, value, row) {
   return null;
 }
 
-/* The most of a band of n that can cross, with the fewest wand swaps the
-   search finds: { pads (after the swaps), swaps: [[row, col], [row, col]],
+/* The most of a band of n that can cross, with the fewest wand swaps in the
+   search's result: { pads (after the swaps), swaps: [[row, col], [row, col]],
    crossers: [{ slot, row, path }], plain (toads crossing with no swap),
    gaveUp }. Half the band, rounded up, of toads is enough, two riders
    each. One toad at a time, the cheapest: for each toad still to go, the
@@ -742,7 +742,7 @@ ZB_PUZZLES.set('LILLY', {
       chances: 'There is no wand and no count of mistakes. Each toad carries two Zoombinis at most. A toad sent from a row it cannot cross stays in the pond with its rider, and the rider is left behind when the band moves on.' },
     { rule: 'The same pond, but every one of the twelve routes may be cut, at one or two pads. A route that is still whole where it meets the bottom row is cut there. The cuts are fixed with a wand that swaps two pads.',
       chances: 'The wand has six times (cuts + 5) / 6 swaps, rounded up, which is at least five more than the pads cut. Then it is used up. A toad that cannot cross waits in the pond with its rider until a swap opens its way. Each toad carries two at most.',
-      notes: ['Before play, the game shows the wand at work. It swaps two pairs of pads and then swaps them back.'] },
+      notes: ['Before play, the wand is at work for a moment. It swaps two pairs of pads and then swaps them back.'] },
     { rule: 'As at level 2, but one family’s map is first rotated a quarter turn, so its routes run from the top row to the bottom. Crabs walk down them from two places on the top row and get in the toads’ way, and that family’s toads have no route of their own. The family is the shapes, or, with 14 Zoombinis or fewer, the patterns, shapes or colors at random.',
       chances: 'A wand of six times (cuts + 5) / 6 swaps, rounded up, as at level 2. Each toad carries two at most.' },
     { rule: 'As level 3, with crabs from three places on the top row. The rotated family is the shapes, or, with 14 Zoombinis or fewer, the shapes or colors at random.',
@@ -788,7 +788,7 @@ ZB_PUZZLES.set('LILLY', {
     if (level === 1 && values.spared != null) {
       const sp = [...new Set([].concat(values.spared).map(Number))];
       if (sp.some(k => !(k >= 1 && k <= 12))) throw new Error('There are twelve routes.');
-      if (sp.length !== routesKept) throw new Error(`With ${n} Zoombinis the program leaves ${routesKept} route${routesKept === 1 ? '' : 's'} whole, one for every two Zoombinis.`);
+      if (sp.length !== routesKept) throw new Error(`With ${n} Zoombinis, ${routesKept} route${routesKept === 1 ? ' is' : 's are'} left whole, one for every two Zoombinis.`);
       over.spared = sp;
     }
     if (values.tattoos != null) {
@@ -834,8 +834,8 @@ ZB_PUZZLES.set('LILLY', {
         'A toad counts as crossing when pads of its tattoo join its row to the far bank. In the game a toad finds its path with a greedy search, and the crabs at levels 3 and 4 only slow it down.',
         'The Zoombinis’ own traits play no part, so which of them rides which toad, and in what order, makes no difference. Ways that differ only in that count as one, so the ways are not counted.',
         level === 1 ? 'At level 1 there is no wand, so the most is exactly two for each toad with a way across.'
-          : `The simplest solution uses the fewest wand swaps, of the ${state.swapWandUses} the wand allows. The toads that cross as dealt go first. Then, one toad at a time, it uses the fewest swaps that let another toad across without blocking one that is already across. That is the fewest the search found, and it may not be the fewest possible.`,
-        ...(exact ? [] : [plan.gaveUp ? 'The search ran out of time.' : `The search found no more toads to let across within the wand’s ${state.swapWandUses} swaps, so more may be possible.`]),
+          : `The simplest solution uses the fewest wand swaps, of the ${state.swapWandUses} the wand allows. The toads that cross as dealt go first. Then, one toad at a time, it uses the fewest swaps that let another toad across without blocking one that is already across. That is the fewest in the search’s result. It may not be the fewest possible.`,
+        ...(exact ? [] : [plan.gaveUp ? 'The search is incomplete. Its time was up.' : `The search is over, with no more toads across within the wand’s ${state.swapWandUses} swaps. More may be possible.`]),
       ],
     };
   },

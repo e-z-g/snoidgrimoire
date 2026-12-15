@@ -1,6 +1,6 @@
 /* page-unity.js -- the 2015 remake's files under Data (#remake), read by
-   zb-unity.js. The visitor opens the remake's Data folder. The files stay
-   as picked, and the page reads a piece at a time, since the iPhone
+   zb-unity.js. The visitor opens the remake's Data folder. The files are
+   as picked, and each read is of one piece at a time, since the iPhone
    build's folder is about 600 MB.
    Read:
    #remake has the files, with their objects counted by class.
@@ -56,7 +56,7 @@ async function remakeTake(files, heads = null) {
   const apks = files.filter(f => /\.apk$/i.test(f.name));
   if (apks.length) files = files.filter(f => !apks.includes(f)).concat(await zbApkFiles(apks));
   // Only the files directly in Data are Unity's, from a picked or dropped
-  // folder. A .resS or .resource file has no header.
+  // folder. A .resS or .resource file is without a header.
   const inData = f => { const parts = (f.remakePath || f.webkitRelativePath || '').split('/'); return parts.length < 2 || /^(.+_)?Data$/.test(parts[parts.length - 2]); };
   const code = /^(global-metadata\.dat|UnityFramework|GameAssembly\.(dylib|dll)|UnityPlayer\.(dylib|dll)|libil2cpp\.so|libunity\.so)$/;
   // Every file's header is read together, since each read of a file at an
@@ -139,7 +139,7 @@ async function remakeObject(entry, obj) {
 /* Side data: { path, offset, size } in a file beside this one. */
 async function remakeSide(path, offset, size) {
   const side = REMAKE_FILES.get(zbUnitySideName(path));
-  if (!side) throw new Error(`${zbUnitySideName(path)} is not among the files opened`);
+  if (!side) throw new Error(`${zbUnitySideName(path)} is not among the open files`);
   return remakeSlice(side.file, offset, offset + size);
 }
 
@@ -246,7 +246,7 @@ async function renderRemake() {
     try { localStorage.removeItem(REMAKE_ADDRESS_KEY); localStorage.removeItem(REMAKE_BUILD_KEY); } catch (e) { /* nothing saved */ }
     REMAKE_ADDRESS = null;
     clear.parentNode.remove();
-    setStatus(`The page cleared the address. On the next visit it opens the remake only from files the visitor chooses.`);
+    setStatus(`The address is gone. Choose the remake's files on the next visit to open it.`);
   });
   const entry = h.file && REMAKE_FILES.get(h.file);
   try {
@@ -269,7 +269,7 @@ async function renderRemake() {
 
 function remakeHomeHtml() {
   const files = [...REMAKE_FILES.values()].filter(e => e.sf);
-  let html = '<h1>The 2015 remake</h1><p class="sub">FableVision and TERC remade the game in Unity in 2015. The page reads its files here. Nothing leaves the page. Open or drop its <code>Zoombinis.app</code>. The iPhone app on a Mac is <code>/Applications/Zoombinis.app</code>. Steam\'s Mac copy is in <code>~/Library/Application Support/Steam/steamapps/common/Zoombinis</code>. The Android app opens as its three APKs. Copy them off the phone with <code>adb</code>. The command <code>adb shell pm path edu.terc.zoombinis.f2p</code> prints their paths. The <code>Data</code> folder also opens alone. The scripts\' fields then stay unread.</p>'
+  let html = '<h1>The 2015 remake</h1><p class="sub">FableVision and TERC remade the game in Unity in 2015. Its files are read here. Nothing leaves the page. Open or drop its <code>Zoombinis.app</code>. The iPhone app on a Mac is <code>/Applications/Zoombinis.app</code>. Steam\'s Mac copy is in <code>~/Library/Application Support/Steam/steamapps/common/Zoombinis</code>. The Android app opens as its three APKs. Copy them off the phone with <code>adb</code>. The command <code>adb shell pm path edu.terc.zoombinis.f2p</code> prints their paths. The <code>Data</code> folder also opens alone. The scripts\' fields then stay unread.</p>'
     + '<div class="tools"><label class="btn">Folder…<input type="file" id="remakePick" webkitdirectory hidden></label></div>';
   if (!files.length) return html + '<p class="note">No remake files are open.</p>';
   const byClass = new Map();
@@ -363,14 +363,14 @@ async function renderRemakeObject(entry, id, view, seq) {
     body.innerHTML = `<p>${v.m_Width} × ${v.m_Height}, ${esc(fmt)}.</p>`;
     if (!v.m_Width || !v.m_Height) body.insertAdjacentHTML('beforeend', '<p class="note">The texture has no pixels.</p>');
     else if (img) body.appendChild(remakeCanvas(img));
-    else body.insertAdjacentHTML('beforeend', `<p class="note">The page does not decode ${esc(fmt)} so far.</p>`);
+    else body.insertAdjacentHTML('beforeend', `<p class="note">${esc(fmt)} is not decoded here so far.</p>`);
   } else if (obj.classId === 213) {
     const r = v.m_RD.textureRect, texObj = remakeLocal(entry, v.m_RD.texture);
     body.innerHTML = `<p>${Math.round(r.width)} × ${Math.round(r.height)} at (${Math.round(r.x)}, ${Math.round(r.y)}) on ${texObj ? `<a href="${remakeLink(entry.name, texObj.pathId)}">its texture</a>` : 'a texture in another file'}.</p>`;
     if (texObj) {
       const tex = await remakeObject(entry, texObj), img = await remakeTextureImage(tex);
       if (img) body.appendChild(remakeCanvas(img, [Math.round(r.x), Math.round(tex.m_Height - r.y - r.height), Math.round(r.width), Math.round(r.height)]));
-      else body.insertAdjacentHTML('beforeend', `<p class="note">The page does not decode ${esc(ZB_UNITY_TEXTURE_FORMATS[tex.m_TextureFormat] || 'its format')} so far.</p>`);
+      else body.insertAdjacentHTML('beforeend', `<p class="note">${esc(ZB_UNITY_TEXTURE_FORMATS[tex.m_TextureFormat] || 'Its format')} is not decoded here so far.</p>`);
     }
   } else if (obj.classId === 49 && /\.swf$/i.test(v.m_Name)) {
     await remakeSwfView(body, entry, obj, v);
@@ -403,7 +403,7 @@ async function remakeSound(v) {
   const s = bank.samples[0], wav = s && zbFsbWav(bank, s);
   const about = s ? `${(s.count / s.rate).toFixed(2)} s of ${bank.codecName} at ${s.rate.toLocaleString()} Hz in ${s.channels === 1 ? 'mono' : s.channels + ' channels'}` : `${bank.codecName} with no samples`;
   if (wav) return { about, bytes: wav, type: 'audio/wav', ext: '.wav' };
-  if (bank.codec !== 15 || !s) return { about, note: `The page does not decode ${bank.codecName} so far.` };
+  if (bank.codec !== 15 || !s) return { about, note: `${bank.codecName} is not decoded here so far.` };
   const setup = await remakeVorbisSetup(s.setupCrc);
   if (!setup) return { about, note: REMAKE_IL2CPP.fmod ? `The app’s ${REMAKE_IL2CPP.fmod.name} has no Vorbis setup header with this sound’s CRC-32.` : 'A Vorbis sound needs its setup header, which is in the app’s UnityFramework, in UnityPlayer.dylib or UnityPlayer.dll in Steam’s copies, or in libunity.so in the Android APKs. Open the whole app folder or the APKs to play it.' };
   return { about, bytes: zbFsbOgg(s, setup), type: 'audio/ogg', ext: '.ogg' };
@@ -471,8 +471,8 @@ async function remakeOpen(files, stay = false, heads = null) {
   $('start').hidden = true;
   $('views').hidden = false;
   $('find').hidden = false;
-  // Opened on arrival, the remake leaves the address as it is, and redraws
-  // a view that may show it.
+  // Opened on arrival, the remake is without a change to the address, and
+  // a view that may be of it is drawn again.
   if (location.hash === '#remake') route();
   else if (stay && location.hash) { if (/^#(remake|scenario|components)/.test(location.hash)) route(); }
   else if (!stay || !ARCHIVES.size) location.hash = '#remake';
@@ -484,7 +484,7 @@ async function remakeOpen(files, stay = false, heads = null) {
    browser, and the next visit opens it again. */
 const REMAKE_ADDRESS_KEY = 'snoidgrimoire-remake-address', REMAKE_BUILD_KEY = 'snoidgrimoire-remake-build';
 let REMAKE_ADDRESS = null;
-// The builds that an address's index has, as [name, path], and the one open.
+// The builds in an address's index, as [name, path], and the open one.
 let REMAKE_BUILDS = { list: [], open: '' };
 async function remakeOpenAddress(base, stay = false, build = null) {
   base = base.trim();
@@ -521,7 +521,7 @@ async function remakeOpenAddress(base, stay = false, build = null) {
     }
     else files = await Promise.all(ZB_APK_NAMES.map(n => zbRangeOpen(base + n, n)));
   } catch (err) {
-    const why = err instanceof TypeError ? 'The server sent nothing this page can read. Its CORS rules may leave this site out.' : err.message;
+    const why = err instanceof TypeError ? 'Nothing from the server is readable here. This site may be outside its CORS rules.' : err.message;
     setStatus(`The remake at ${base} could not be read. ${why}`, true);
     return;
   }
@@ -533,7 +533,7 @@ async function remakeOpenAddress(base, stay = false, build = null) {
   if (REMAKE_FILES.size) setStatus(`The remake is open from the address saved in this browser.`);
 }
 
-/* Every file of the remake closed, before another build opens. */
+/* Every file of the remake closed, before the next build is open. */
 function remakeClose() {
   REMAKE_FILES.clear();
   REMAKE_SOUNDTRACK.length = 0;

@@ -19,7 +19,7 @@
    mohawk_script.py over every script on the disc, record for record.
 */
 
-/* SCRS header word 2: which layer each of a section's five records draws, in
+/* SCRS header word 2: the layer of each of a section's five records, in
    drawing order (ScummVM's TraitLayout). 0xffff marks a table of positions
    rather than an animation. */
 const ZB_LAYER_ORDERS = {

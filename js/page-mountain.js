@@ -4,12 +4,12 @@
    =========================================================================
    The visitor drops or picks the disc's image (.iso), the disc's folder or
    its Data folder, or opens archive.org's copy. An image stays as picked,
-   and the page reads the files it needs out of it. From archive.org the
-   page reads the disc's listing (view_archive.php, through /cors/, which
-   lets any page read it) and then fetches each file the views need, one
-   at a time. The browser saves the choice of archive.org's copy as
-   snoidgrimoire-mountain, and the next visit opens it again. Files picked
-   are not stored.
+   and only the files in use are read out of it. From archive.org the
+   source is the disc's listing (view_archive.php, through /cors/, which
+   is open to any page) and then each file in use, fetched one at a
+   time. The browser saves the choice of archive.org's copy as
+   snoidgrimoire-mountain, and the next visit opens it again. Files the
+   visitor picks are not stored.
    Read:
    #mountain has the folders.
    #mountain/<folder> has a folder's files, and #mountain/<file> shows a
@@ -61,7 +61,7 @@ function mountainBytes(key) {
   return p;
 }
 
-/* The picture a file has: one picture, or an animation's first frame, or
+/* The picture in a file: one picture, or an animation's first frame, or
    an .anm's first view put together. */
 async function mountainPicture(key) {
   const b = await mountainBytes(key), ext = key.split('.').pop();
@@ -301,7 +301,7 @@ async function mountainFileView(view, key, seq) {
   } else if (kind === 'text') {
     view.insertAdjacentHTML('beforeend', `<pre>${esc(new TextDecoder('windows-1252').decode(b))}</pre>`);
   } else if (kind === 'movie') {
-    view.insertAdjacentHTML('beforeend', '<p class="note">A Bink video. The page does not play Bink.</p>');
+    view.insertAdjacentHTML('beforeend', '<p class="note">A Bink video. Bink is not playable here.</p>');
   }
 }
 
@@ -346,7 +346,7 @@ function mountainVoices() {
   return MOUNTAIN_VOICES;
 }
 /* A canvas that plays frame(i) for i = 0 to n - 1 over and over, with a
-   button to stop it. ms is the time a frame as the program gives it, and
+   button to stop it. ms is the program's time for a frame, and
    without it the player shows 12 frames a second, an estimate. steps, when
    given, is the program's timeline instead, [[frame, ms]] in order. */
 function mountainPlayer(view, frame, n, scale = 2, ms = 0, steps = null) {
@@ -357,7 +357,7 @@ function mountainPlayer(view, frame, n, scale = 2, ms = 0, steps = null) {
   const box = document.createElement('div');
   box.className = 'tools';
   const total = steps ? steps.reduce((a, s) => a + (s[1] || 0), 0) : 0;
-  box.innerHTML = '<button>Stop</button> <span class="note">' + (steps ? `The game plays ${plural(steps.length, 'step')} over ${(total / 1000).toLocaleString()} s.` : ms ? `The game shows each frame for ${ms} ms.` : 'The page estimates 12 frames a second.') + '</span>';
+  box.innerHTML = '<button>Stop</button> <span class="note">' + (steps ? `In the game it is ${plural(steps.length, 'step')} over ${(total / 1000).toLocaleString()} s.` : ms ? `In the game each frame is ${ms} ms long.` : 'The page estimates 12 frames a second.') + '</span>';
   const wait = ms || 1000 / 12;
   if (steps) n = steps.length;
   view.appendChild(c);
@@ -387,7 +387,7 @@ function mountainPlayer(view, frame, n, scale = 2, ms = 0, steps = null) {
 /* An .anm: its views, each part's values, and the parts put together. */
 function mountainPartsView(view, b, key) {
   const slots = mrAnmSlots(b), views = mrAnmViews(slots), list = [...views.keys()];
-  view.insertAdjacentHTML('beforeend', `<p>${plural(list.length, 'view')} (${list.join(', ')}). Each view has ${MR_PARTS.slice(1).join(', ')} values over its body. A slot is view × 30 + part × 6 + value. The parts stack as the game stacks them. The body is at the bottom and the eyes are on top.</p>`);
+  view.insertAdjacentHTML('beforeend', `<p>${plural(list.length, 'view')} (${list.join(', ')}). In each view there are ${MR_PARTS.slice(1).join(', ')} values over its body. A slot is view × 30 + part × 6 + value. The parts stack as the game stacks them. The body is at the bottom and the eyes are on top.</p>`);
   const form = document.createElement('div');
   form.className = 'tools';
   const sel = (name, opts) => `<label>${name} <select data-k="${name}">${opts.map(o => `<option value="${o}">${o}</option>`).join('')}</select></label> `;
@@ -463,7 +463,7 @@ const MOUNTAIN_SCENARIO_PANES = {
     }
   },
   snoids(view) {
-    view.innerHTML = '<h1>Snoids</h1><p class="sub">The Zoombinis and Fleens are put together from parts. Each <code>.anm</code> file has up to 100 views, and each view a body and five values of each of four parts. The views of <code>zombis/littlezomb.anm</code> turn a Zoombini a full circle.</p>';
+    view.innerHTML = '<h1>Snoids</h1><p class="sub">The Zoombinis and Fleens are put together from parts. In each <code>.anm</code> file there are up to 100 views, and in each view a body and five values of each of four parts. The views of <code>zombis/littlezomb.anm</code> turn a Zoombini a full circle.</p>';
     if (!mountainIsOpen()) { view.insertAdjacentHTML('beforeend', MOUNTAIN_NOT_OPEN); return; }
     const anms = mountainKeys(k => /\.anm$/.test(k));
     view.insertAdjacentHTML('beforeend', '<table class="plain">' + anms.map(k => `<tr><td><a href="${mountainLink(k)}">${esc(k)}</a></td><td class="note">${MOUNTAIN.files.get(k).size.toLocaleString()} bytes</td></tr>`).join('') + '</table>');
@@ -485,11 +485,11 @@ const MOUNTAIN_SCENARIO_PANES = {
 /* ---- the mod --------------------------------------------------------------- */
 
 /* The mod written for the game (zb-mountain-mod.js): every Zoombini set
-   redone as the 1996 game draws it and zoombini2.exe patched to load them,
+   redone in the 1996 game's look and zoombini2.exe patched to load them,
    saved as a zip to lay over the installed game and the disc's Data. It
    needs the 1996 game's ZOOMBINI, BRIDGE, MAZE2 and PICKER archives. */
 function mountainModView(box) {
-  box.innerHTML = '<h2 class="h">The mod for the game</h2><p>This mod draws every Zoombini in Mountain Rescue as the 1996 game draws it. It works in the game itself. The page makes it from the files open here. The zip has a patched <code>zoombini2.exe</code> that loads the new sets. It goes in the installed game’s folder. The zip also has <code>Data/Bmp/ZOMBIS</code> with the new sets in 76 files. That folder goes in the folder the game reads as its disc. The mod runs on Windows or under Wine with cnc-ddraw. Zoombiniville’s opening is a movie and stays as it is.</p>';
+  box.innerHTML = '<h2 class="h">The mod for the game</h2><p>With this mod every Zoombini in Mountain Rescue has the 1996 game’s look in the game itself. It is made here from the files you opened. In the zip is a patched <code>zoombini2.exe</code> for the new sets. Put it in the installed game’s folder. Also in the zip is <code>Data/Bmp/ZOMBIS</code> (the new sets in 76 files). Put that folder in the game’s disc folder. The mod is for Windows or Wine with cnc-ddraw. Zoombiniville’s opening is a movie and is unchanged.</p>';
   const need = ['ZOOMBINI', 'BRIDGE', 'MAZE2', 'PICKER'], missing = need.filter(n => !ARCHIVES.get(n));
   if (missing.length) { box.insertAdjacentHTML('beforeend', `<p class="note">This also needs the 1996 game’s ${missing.map(n => n + '.MHK').join(', ')}. Open the 1996 game’s files or archive.org’s copy from <a href="#" data-start>the start page</a>. Mountain Rescue stays open.</p>`); return; }
   const tools = document.createElement('div');
@@ -525,13 +525,13 @@ function mountainModView(box) {
   });
 }
 
-/* ---- as the 1996 game draws them -------------------------------------------- */
+/* ---- in the 1996 game's look ------------------------------------------------ */
 
 /* Each view of an .anm beside the 1996 Zoombini that zb-mountain-look.js
    picks for it, both playing, the 1996 one scaled to the same height. A
    preview of a mod, which nobody has written so far. */
 function mountainLookView(box, anms, first) {
-  box.innerHTML = '<h2 class="h">As the 1996 game draws them</h2><p>A preview of a mod that would draw Mountain Rescue’s Zoombinis as the 1996 game draws them. In a walk each view is beside the 1996 walk that the 1996 program would pick for a move at that view’s angle. Each other set is beside the 1996 scripts proposed for it. The carried pose goes with <code>PRIS.ANM</code> and the bubble ride with <code>FLOTTE.ANM</code>. Their bodies stay in one place because Mountain Rescue draws a set in one place and moves it. The cannon’s views are beside the tumble’s pose whose head points the same way. Each plays at the 1996 game’s pace. The page scales each to the same height. Traits go by name. Each nose has a 1996 shape in Mountain Rescue’s colors. So Mountain Rescue’s trait signs still match. White noses get the purple nose’s shape. Pink noses get the red nose’s shape. The preview writes nothing to the game’s files.</p>';
+  box.innerHTML = '<h2 class="h">In the 1996 game’s look</h2><p>A preview of a mod for Mountain Rescue’s Zoombinis in the 1996 game’s look. In a walk each view is beside the 1996 game’s walk for a move at that view’s angle. Each other set is beside the 1996 scripts proposed for it. The carried pose goes with <code>PRIS.ANM</code> and the bubble ride with <code>FLOTTE.ANM</code>. Their bodies stay in one place because Mountain Rescue draws a set in one place and moves it. The cannon’s views are beside the tumble’s pose whose head points the same way. Each plays at the 1996 game’s pace. The page scales each to the same height. Traits go by name. Each nose has a 1996 shape in Mountain Rescue’s colors. So Mountain Rescue’s trait signs still match. White noses get the purple nose’s shape. Pink noses get the red nose’s shape. The preview writes nothing to the game’s files.</p>';
   const z = ARCHIVES.get('ZOOMBINI');
   if (!z) { box.insertAdjacentHTML('beforeend', '<p class="note">This also needs the 1996 game’s ZOOMBINI.MHK. Open the 1996 game’s files or archive.org’s copy from <a href="#" data-start>the start page</a>. Mountain Rescue stays open.</p>'); return; }
   const form = document.createElement('div');
@@ -555,7 +555,7 @@ function mountainLookView(box, anms, first) {
       const old = {}, notes = [];
       ['feet', 'nose', 'hair', 'eyes'].forEach((p, i) => { const t = mrLookTrait(p, mr[i]); old[p] = t.value; if (t.stand) notes.push(`the ${MR_LOOK_NAMES[p][mr[i] - 1].toLowerCase()} nose has the 1996 ${ZB_TRAIT_SHORT[p][t.value - 1].toLowerCase()} nose’s shape`); });
       const pal = shownPalette(paletteFor(entry, arc, 1 << 30).pal);
-      // the Mountain Rescue nose's pixels, from the view that shows the most
+      // the Mountain Rescue nose's pixels, from the view with the most
       // of it, and each 1996 sheet's nose in those colors, its shades
       // counted over its block
       let mrNose = [];
@@ -579,7 +579,7 @@ function mountainLookView(box, anms, first) {
         return noses.get(sheet);
       };
       const set = mrLookSet(key), ms = times.get(key) || 50;
-      stage.innerHTML = `<p class="note">${set ? esc(set.what) + '. ' : ''}The game shows each frame of this file for ${ms} ms.${notes.length ? ' Here ' + notes.join(', ') + '.' : ''}${set && set.note ? ' ' + esc(set.note) : ''}</p>`;
+      stage.innerHTML = `<p class="note">${set ? esc(set.what) + '. ' : ''}In the game each frame of this file is ${ms} ms long.${notes.length ? ' Here ' + notes.join(', ') + '.' : ''}${set && set.note ? ' ' + esc(set.note) : ''}</p>`;
       const grid = document.createElement('div');
       grid.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px';
       stage.appendChild(grid);
@@ -742,17 +742,17 @@ const MOUNTAIN_GALLERIES = {
   },
   sheets(view) {
     const keys = mountainKeys(k => mrKind(k) === 'animation' || mrKind(k) === 'parts');
-    mountainGalleryHead(view, 'Animations', `The gallery lists ${plural(keys.length, 'animation')} on the disc by folder. An <code>.an</code> file is a run of frames. An <code>.anm</code> file has a snoid\'s parts in up to 100 views. Each card shows the first frame. A file\'s view in Data plays it.`);
+    mountainGalleryHead(view, 'Animations', `The gallery lists ${plural(keys.length, 'animation')} on the disc by folder. An <code>.an</code> file is a run of frames. In an <code>.anm</code> file are a snoid\'s parts in up to 100 views. Each card shows the first frame. A file\'s view in Data plays it.`);
     mountainFolds(view, keys, mountainCards);
   },
   sounds(view) {
     const keys = mountainKeys(k => mrKind(k) === 'sound' && !isMountainMusic(k));
-    mountainGalleryHead(view, 'Sounds', `The gallery lists ${plural(keys.length, 'sound')} on the disc by folder. The music is not among them. Each is a plain WAV file. An effect's name in FX starts with its place's number. A tune's name does too. A voice's name starts with letters for its place. The program plays a voice by its name or by a pattern such as <code>blw22.%d</code>. So the program never plays a voice that it never names.`);
+    mountainGalleryHead(view, 'Sounds', `The gallery lists ${plural(keys.length, 'sound')} on the disc by folder. The music is not among them. Each is a plain WAV file. An effect's name in FX starts with its place's number. A tune's name does too. A voice's name starts with letters for its place. In the program a voice is called by its name or by a pattern such as <code>blw22.%d</code>. So a voice whose name is never in the program is never heard.`);
     mountainFolds(view, keys, mountainSoundRows);
   },
   music(view) {
     const keys = mountainKeys(k => mrKind(k) === 'sound' && isMountainMusic(k));
-    mountainGalleryHead(view, 'Music', `${plural(keys.length, 'tune')}, recordings that the installer copies to the disk from <code>INSTALL/HD/sounds/music</code>. A tune's name starts with its place's number, in the designers' order, and the program plays it there.`);
+    mountainGalleryHead(view, 'Music', `${plural(keys.length, 'tune')}, recordings that the installer copies to the disk from <code>INSTALL/HD/sounds/music</code>. A tune's name starts with its place's number, in the designers' order, and that place is where the player hears it.`);
     mountainFolds(view, keys, mountainSoundRows);
   },
   text(view) {

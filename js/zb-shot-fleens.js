@@ -6,8 +6,8 @@
    A Fleen is five sprites of FLEENS tBMP 4000, one a part, as a Zoombini
    is five of ZOOMBINI tBMP 3000 (zb-snoid.js, the 'fleen' sheet). A Fleen
    standing still is the first frame of SCRS 4000: the body and each
-   trait's part, placed from the Fleen's anchor. The game gives a Fleen a
-   seat when the puzzle opens. REGS 5000 has the three seats of the
+   trait's part, placed from the Fleen's anchor. Each Fleen is on a seat
+   from the puzzle's start. REGS 5000 has the three seats of the
    beehive branch, and REGS 5001 the 17 seats of the other branches, of
    which a band of 16 fills 13. Each kind of seat fills in band order.
 
@@ -20,7 +20,7 @@
    Six pairs fit, and a seventh sends the oldest Zoombini back with its
    Fleen behind it.
 
-   zbShotFleens tries each seat and each place under the tree. At each it
+   zbShotFleens is a search of each seat and each place under the tree. At each it
    fits every value of every part, facing either way, a pixel or two up or
    down as the Fleen bobs. Fleens stand close and cover each other. So a
    second pass leaves out the pixels that another Fleen's drawing
@@ -34,7 +34,7 @@
 
    What follows is the hidden pairing (zb-puzzle-fleens.js): the Fleen
    trait each Zoombini trait becomes and a rotation of its five values.
-   zbShotFleensPairings tries all of them. A pairing fits when each pair
+   zbShotFleensPairings is a search of all of them. A pairing fits when each pair
    at the tree matches under it and, when every Zoombini is read whole
    and each has a Fleen standing in view, the Zoombinis not sent yet
    become the Fleens on the branches. A Fleen with a part unread may be
@@ -51,8 +51,8 @@
    (214, 207)). The places are the last frames of the scripts: SCRS
    7000-7004 leave a Zoombini at (199, 120) and SCRS 7016-7020 move it
    20 to the left, SCRS 4031-4035 leave a Fleen at (214, 207) and SCRS
-   4041-4045 move it 21 to the left. The game played on 15 November 2026
-   stood each pair at those places.
+   4041-4045 move it 21 to the left. In the game on 15 November 2026,
+   each pair stood at those places.
 */
 
 /* The seats' REGS, the script of a Fleen standing, the eyes' poses a
@@ -109,7 +109,7 @@ function zbShotFleensDrawings(env, sheet, script, tick = 0, eyes = null) {
    leaves it, one script for each kind of feet, its first record at the
    place. Zoombinis on the branch sit 20 pixels apart, closer than
    zbShotCovered's boxes, so the fit leaves no pixel out. A trait is read
-   as zbShotFleensRead reads a Fleen's. */
+   as a Fleen's is in zbShotFleensRead. */
 function zbShotFleensSitting(env, zoombinis) {
   const K = ZB_SHOT_FLEENS, zarc = env.archives && env.archives.get('ZOOMBINI');
   if (!zarc) return [];
@@ -244,8 +244,8 @@ function zbShotFleensAre(branch, looks) {
    branches, a part unread null, or both null when the screenshot does not
    show the whole of both. Returns [{ slots, kinds, rotations }], `slots`
    and `kinds` in zbFleensKinds's form and `rotations` a turn for each
-   Zoombini trait. The list has no pairing with hair as hair and another
-   trait moved, since the program deals none at any level. */
+   Zoombini trait. In the list there is no pairing with hair as hair and another
+   trait moved, since no level's deal is like that. */
 function zbShotFleensPairings(pairs, unsent, branch) {
   const out = [];
   for (const slots of zbFleensMixings(3, 'form')) {
@@ -308,7 +308,7 @@ function zbShotFleens(frame, zoombinis) {
   };
   if (!fleens) {
     lines.push(zoombinis.length ? 'No Fleen stands on a branch or under the tree. After the third beehive Fleen is lured off, the bees chase every Fleen away, and the Zoombinis may go on.'
-      : 'The page found no Fleen and no Zoombini.');
+      : 'There is no Fleen and no Zoombini in the reading.');
     if (inTree.length) lines.push(`${count(inTree.length, 'Zoombini is', 'Zoombinis are')} on the tree’s branch and ${waiting.length + away.length} ${waiting.length + away.length === 1 ? 'is' : 'are'} on the ground.`);
     lines.push('The screen does not show the level.');
     return { hive, others, ground, tree, waiting, away, pairings: null, zoombinis: [...waiting, ...away, ...inTree], state, lines, link: null };
@@ -325,7 +325,7 @@ function zbShotFleens(frame, zoombinis) {
     + (away.length ? ` ${count(away.length, 'Zoombini is', 'Zoombinis are')} away from the others, in the player’s hand or on the run.` : ''));
   if (inTree.length) lines.push('The branch has room for six. A Zoombini sent after the sixth sends the one farthest from the trunk back to Shelter Rock.');
   const moving = fleens !== zoombinis.length;
-  if (moving) lines.push(`The page read ${zoombinis.length} Zoombinis and ${fleens} standing Fleens. Each Zoombini has a Fleen, so some are hidden or on the move, and the page leaves a Fleen on the move unread.`);
+  if (moving) lines.push(`The page read ${zoombinis.length} Zoombinis and ${fleens} standing Fleens. Each Zoombini has a Fleen, so some are hidden or on the move. A Fleen on the move is unread.`);
   const unread = [...onBranches, ...onGround].filter(f => !whole(f.traits)).length;
   if (unread) lines.push(`${count(unread, 'Fleen has', 'Fleens have')} a part hidden behind another Fleen, which the page leaves unread.`);
 

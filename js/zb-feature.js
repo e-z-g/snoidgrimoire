@@ -4,8 +4,8 @@
    Needs zb-script.js, zb-bitmap.js. No DOM.
 
    A SCRB's records are a shape, x and y, a tick to a frame (zb-script.js).
-   The file has nothing on which sheet the shapes number: the program's
-   code for the place sets it. What the disc shows instead is a rule of the
+   Nothing in the file is a link to the sheet that the shapes number: that
+   link is in the program's code for the place. What the disc shows instead is a rule of the
    numbering, which the extraction project's animate.py draws by
    (render_scrb: the sheet is the script's number with its last two digits
    dropped) and which this widens: THE SHEET IS THE LAST ONE NUMBERED AT OR
@@ -16,8 +16,8 @@
    sheet lies between the hundred and the script, numbered as the first of
    them and plainly theirs: CAVES SCRB 9025-9028 use shapes 4, 3, 2 and
    1 of tBMP 9025's four, FERRY SCRB 1450-1452 shapes 2, 3 and 1 of tBMP
-   1450's three, where animate.py's rule gives them tBMP 9000 and 1400. No
-   script anywhere draws a shape its sheet lacks (HOTEL's 101xx reach shape
+   1450's three, where by animate.py's rule they are tBMP 9000 and 1400. No
+   script anywhere is for a shape outside its sheet (HOTEL's 101xx reach shape
    40 of 40), and every one's sprites land on the room. That is the
    evidence: nobody has read the rule out of the program, and
    utilities/feature_check.mjs checks it over the whole disc.
@@ -39,8 +39,8 @@ function zbFeatureSheets(arc) {
   }
   return ZB_FEATURE_SHEETS.get(arc);
 }
-/* The sheet a feature script draws from: { id, frames }, or null when it
-   draws nothing or no sheet at or below it has its highest shape. */
+/* The sheet of a feature script: { id, frames }, or null for a script that
+   is empty or whose highest shape is in no sheet at or below it. */
 function zbFeatureSheet(arc, scriptId, script) {
   let max = 0;
   for (const f of script.frames) for (const r of f.records) if (r.shape > max) max = r.shape;
@@ -53,12 +53,12 @@ function zbFeatureSheet(arc, scriptId, script) {
    and y the top left in the room, and the box round all of them
    ({ x0, y0, x1, y1 }, null when nothing is drawn). `frames` are the
    sheet's, `regs` its registration points ({ xs, ys }, one-based) or null. */
-/* The ticks as the program plays a feature script (zbtools' matching
+/* The ticks of a feature script as in the program (zbtools' matching
    decompilation of ZOOMBI32.EXE, runViewScript, features.cpp:463-510).
    Each tick it reads at most 24 records. A tick that begins on the
    frame's closing word draws nothing new and leaves the last picture up
-   (held), though the word's event and sound still come. A frame of
-   exactly 24 records leaves its closing word for the next tick, which is
+   (held), though the word's event and sound still come. In a frame of
+   exactly 24 records, the closing word is on the next tick, which is
    then such a tick; the tick count still wraps at the header's frame
    count, so the script falls a tick behind and its last frame never plays
    (FERRY SCRB 1517, 1518, 1519, 1523, 1524, 1527 and 1529 and LILLY
@@ -67,7 +67,7 @@ function zbFeatureSheet(arc, scriptId, script) {
 function zbFeatureTicks(script) {
   const out = [];
   for (const f of script.frames) {
-    if (f.records.length > 24) throw new Error(`a frame of ${f.records.length} records, more than the 24 the program reads`);
+    if (f.records.length > 24) throw new Error(`a frame of ${f.records.length} records, more than the program's limit of 24`);
     if (f.records.length === 24) {
       out.push({ records: f.records, event: 0, end: null, sound: null, held: false });
       out.push({ records: [], event: f.event, end: f.end, sound: f.sound, held: true });
@@ -79,8 +79,8 @@ function zbFeatureTicks(script) {
 /* Each tick's sprites as drawn ({ ticks, box, played }, played being
    zbFeatureTicks'): a held tick shows the last picture again. The program
    draws a tick's records only up to the first of shape 0 or past its
-   sheet (drawCels, features.cpp:196). The page skips those and draws the
-   rest, so that the ferry's rafts show: FERRY SCRB 1510-1529 begin with
+   sheet (drawCels, features.cpp:196). Here those are skipped and the
+   rest are drawn, so that the ferry's rafts show: FERRY SCRB 1510-1529 begin with
    shape 0, and the ferry reads them as data. */
 function zbFeaturePlaced(script, frames, regs) {
   let box = null, last = [];

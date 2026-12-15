@@ -13,10 +13,10 @@
                       ten bytes more at the end, the routes' perfect-crossing
                       counters and the town's develop level;
      48,430  v2.0TLC  the later release, small: two flag bytes and the Fleens
-                      tables moved, a byte or two of padding after each
+                      tables at other offsets, a byte or two of padding after each
                       Zoombini, the previous page in place of the last route;
      48,440  v2.0TLC  the same and the ten bytes.
-   The Mac programs write the same fields with every word big-endian and
+   The Mac programs' saves are the same fields with every word big-endian and
    the magic 0x006A, each pack's Zoombini a byte longer, a stored
    rectangle's sides in the other order, and a byte after twinGenStatus:
      44,678  Mac v1.0    the US, European and Japanese v1.0;
@@ -55,7 +55,7 @@
    level the map colors it at), rewards, page and lastPage. A pack's
    entries past its count, and a chunk's places with no traits, are kept:
    they are what the game left there, not Zoombinis. zbSaveOffsets(layout)
-   gives where each field begins, zbSaveRoster and zbSaveRosterWrite the
+   gives each field's offset, zbSaveRoster and zbSaveRosterWrite the
    roster.
 
    WHERE IT CAME FROM
@@ -64,16 +64,16 @@
    ZmbStateActivePack, ZmbStateActiveEntry, ZmbStateStoredChunk,
    ZmbStateStoredEntry, ZmbRosterFile, ZmbRosterEntry, ZmbDestPageKind,
    ZmbRouteId) and zoombini_state.cpp (each struct's sync, snoidId,
-   getPopulatedEntryCount, setRouteCompletionFlag); the level nibbles as
-   zoombini_pages/interactive_base.cpp routeNonOccupiedToRestingPack sets
-   them, the map's colors as interactive_rodmap.cpp buildPageRouteLevelMap
-   reads them, and which pack entries are live by the packs' skip flags
+   getPopulatedEntryCount, setRouteCompletionFlag); the level nibbles as they
+   are set in zoombini_pages/interactive_base.cpp routeNonOccupiedToRestingPack,
+   the map's colors as they are read in interactive_rodmap.cpp
+   buildPageRouteLevelMap, and which pack entries are live by the packs' skip flags
    (ZmbStateActivePack). The Mac layouts come from the branch's later
    commit a08d796, whose ZmbStateFile::sync, ZmbStateStoredEntry::sync,
    ZmbStateActiveEntry::sync, ZmbRosterFile::sync and getSaveFormat read
    Mac saves; that commit's header gives no Mac offsets. The field names
-   are those of the earlier commit fdaa2fb, which the checks read.
-   utilities/save_check.mjs reads and writes back a game saved in the 1996
+   are those of the earlier commit fdaa2fb, the commit in the checks.
+   utilities/save_check.mjs reads and writes back a save from the 1996
    US program, byte for byte, and checks that every Mac layout reads to its
    size. It also reads a save made by the US v1.1 Mac program, the Mac
    v1.1US layout, and writes it back. No save from the other Mac programs
@@ -108,7 +108,7 @@ const ZB_SAVE_PAGES = { 1: 'MAP', 3: 'PICKER', 4: 'BASECAMP', 5: 'BCTWO', 6: 'TO
 /* ---- the serializer: one description, read or written ----------------- */
 
 /* As Common::Serializer: each call reads o[k] from the bytes, or writes it.
-   s.offsets has where each of root's fields begins. */
+   s.offsets is the offset of each of root's fields. */
 function zbSaveSerializer(bytes, saving, root, mac = false) {
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), le = !mac;
   const s = { pos: 0, saving, offsets: {} };
@@ -220,9 +220,9 @@ function zbSaveSync(s, f, layout) {
     s.numbers(f, 'v1FleensTraitDestSlots', 4, s.u8);
   }
   s.numbers(f, 'bcOneMushroomColors', 5, s.u16le);
-  // ScummVM's names, which the check reads from its header. The two high
+  // ScummVM's names, as they are in its header. The two high
   // scores are the hidden mini-games' (zbtools picker.cpp:474,584), the
-  // catching game of scene 19, which a typed code opens from the Fleens' spot
+  // catching game of scene 19, which a player opens with a typed code from the Fleens' spot
   // on the map, and the targets of scene 20, opened from Stone Rise's.
   for (const k of ['townScrollCol', 'lessActionFlag', 'fleensHighScore', 'mudballHighScore', 'pickerWaveBoatAnimationState']) s.u16le(f, k);
   for (const [k] of ZB_SAVE_PAGE_FLAGS) s.u16le(f, k);
@@ -254,7 +254,7 @@ function zbSaveSync(s, f, layout) {
 /* The layout of a saved game's bytes: by its size, and by its magic where
    a Mac layout and a Windows one have the same size (TLC's two). The
    magic is read big-endian, so 0x006A is a Mac save; anything else is
-   read as Windows, as ScummVM's getSaveFormat does. */
+   read as Windows, as in ScummVM's getSaveFormat. */
 function zbSaveLayout(bytes) {
   const size = bytes.length, mac = size >= 2 && ((bytes[0] << 8) | bytes[1]) === ZB_SAVE_MAGIC.mac;
   const fits = ZB_SAVE_LAYOUTS.filter(l => l.size === size);
@@ -358,7 +358,7 @@ function zbSaveWrite(state) {
   return out;
 }
 
-/* Where each field begins in a layout ('v1.1US' ...), and its end. */
+/* Each field's offset in a layout ('v1.1US' ...), and its end. */
 function zbSaveOffsets(name) {
   const layout = ZB_SAVE_LAYOUTS.find(l => l.name === name);
   if (!layout) throw new Error(`no layout ${name}`);
@@ -387,7 +387,7 @@ function zbSaveRoster(bytes) {
   return Object.assign(used, { magic: head.magic006B, mac, next: head.nextSaveFileNameCounter, count: head.saveEntryCount, entries: head.entries });
 }
 
-/* A roster as zbSaveRoster reads it, back to its 1,606 bytes: the header
+/* A roster in zbSaveRoster's form, back to its 1,606 bytes: the header
    from the array's magic, next and count, each used entry's name and file
    put over its raw bytes (zeroed after the NUL only when they changed). */
 function zbSaveRosterWrite(roster) {

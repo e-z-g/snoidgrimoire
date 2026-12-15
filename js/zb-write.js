@@ -11,7 +11,7 @@
    - a replaced resource is appended after the archive's directory and only
      its file-table entry is repointed, with the two file-size fields in the
      header; every other byte stays where it was (zbWriteArchive);
-   - a sprite sheet has its outer header and LZ packing as before, its frames behind
+   - a sprite sheet's outer header and LZ packing are as before, its frames behind
      an LZ stream of literals only, a 0xff flags byte before every eight
      bytes, which any reader of the format decodes (zbSheetBytes); a changed
      frame is a raw 8-bit sub-image, rows padded to an even length as the
@@ -21,7 +21,7 @@
      Windows-1252 (zbStringListBytes), so every list on the disc writes back
      to the bytes it came from;
    - a REGS is its numbers, signed 16-bit big-endian, nothing else
-     (zbRegsBytes), as parseRegs reads it: a puzzle's layout (a maze's
+     (zbRegsBytes), the form for parseRegs: a puzzle's layout (a maze's
      squares, a pond's routes) is written in that form. */
 
 /* The archive's bytes with each of `changes`, [{ tag, id, bytes }], put in. */
@@ -34,7 +34,7 @@ function zbWriteArchive(bytes, changes) {
   let end = bytes.length;
   for (const c of changes) {
     const r = arc.find(c.tag, c.id);
-    if (!r) throw new Error(`the archive has no ${mohawkTagLabel(c.tag)} ${c.id}`);
+    if (!r) throw new Error(`no ${mohawkTagLabel(c.tag)} ${c.id} is in the archive`);
     if (c.bytes.length >= 1 << 24) throw new Error(`${mohawkTagLabel(c.tag)} ${c.id} is too big for its entry`);
     const e = table + 10 * (r.index - 1);
     dv.setUint32(e, end); dv.setUint16(e + 4, c.bytes.length & 0xffff); out[e + 6] = c.bytes.length >>> 16;
@@ -46,7 +46,7 @@ function zbWriteArchive(bytes, changes) {
   return out;
 }
 
-/* A sheet's frames, each as the bytes stored for it, with its 8-byte header. */
+/* A sheet's frames, each as its bytes in the file, with its 8-byte header. */
 function zbSheetFrames(tbmp) {
   const s = tbmpFrameOffsets(tbmp);
   if (!s) throw new Error('not a sprite sheet');
@@ -97,7 +97,7 @@ function zbStringListBytes(lines) {
   const out = new Uint8Array(1 + parts.reduce((n, p) => n + p.length + 1, 0));
   out[0] = lines.length;
   let p = 1;
-  for (const b of parts) { if (b.includes(0)) throw new Error('a NUL byte cannot go in a string'); out.set(b, p); p += b.length + 1; }
+  for (const b of parts) { if (b.includes(0)) throw new Error('a NUL byte is not allowed in a string'); out.set(b, p); p += b.length + 1; }
   return out;
 }
 
@@ -143,7 +143,7 @@ function zbQuantize(rgba, pal, allowed, clear = true) {
 }
 
 /* The palette an image to bring in was drawn in: the Windows colors
-   (zbWindowsPalette), which the page shows, if every pixel it reads is
+   (zbWindowsPalette), the ones on the page, if every pixel read is
    exactly one of those and not every one is a stored color; else the stored
    palette. So a picture taken off the page's screen comes back to the same
    indices. */

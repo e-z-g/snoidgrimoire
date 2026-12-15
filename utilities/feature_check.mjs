@@ -1,7 +1,7 @@
-// The feature scripts drawn (js/zb-feature.js): the rule that finds a
+// The feature scripts drawn (js/zb-feature.js): the rule for a
 // script's sheet, checked over the whole disc.
-//   - every SCRB that draws a shape has a sheet at or below its number, and
-//     draws no shape that sheet lacks;
+//   - every SCRB with a shape has a sheet at or below its number, and
+//     every shape in it is in that sheet;
 //   - where a sheet is numbered at the script's hundred (animate.py's
 //     render_scrb rule), it is that sheet, except for the seven with a sheet
 //     numbered between, which are numbered from it and use only its shapes;
@@ -12,12 +12,12 @@
 //     sprites of nearly every script fall on the 640 x 480 room (those that
 //     do not are counted and named), which a wrong sheet or a wrong reading
 //     of the points would not give;
-//   - a script drawn from an archive without its sheet has no sheet;
-//   - played as the program plays them (zbFeatureTicks), every script has
-//     its header's count of ticks, no frame has more than 24 records, and
+//   - for a script drawn from an archive without its sheet, the sheet is null;
+//   - played as in the program (zbFeatureTicks), every script's count of
+//     ticks is its header's, no frame has more than 24 records, and
 //     the frames of exactly 24, which put a script a tick behind, are the
-//     eight zb-feature.js names; a tick with no records shows the picture
-//     before it again.
+//     eight zb-feature.js names; for a tick with no records, the picture
+//     is the one before it.
 import fs from 'node:fs';
 import { site, archiveNames, archiveBytes, DATA } from './load.mjs';
 
@@ -39,7 +39,7 @@ for (const name of archiveNames()) {
     held += played.filter(t => t.held).length;
     const max = Math.max(0, ...script.frames.flatMap(f => f.records.map(r => r.shape)));
     const sheet = S.zbFeatureSheet(arc, id, script);
-    if (!max) { if (sheet) fail(`${name} SCRB ${id}: a sheet for a script that draws nothing`); continue; }
+    if (!max) { if (sheet) fail(`${name} SCRB ${id}: a sheet for a script with no shapes`); continue; }
     draws++;
     if (!sheet) { fail(`${name} SCRB ${id}: no sheet at or below it has shape ${max}`); continue; }
     const hundred = Math.floor(id / 100) * 100;
@@ -62,7 +62,7 @@ if (full.join() !== 'FERRY 1517,FERRY 1518,FERRY 1519,FERRY 1523,FERRY 1524,FERR
   // A held tick shows the picture before it.
   const script = { frameCount: 3, frames: [{ records: [{ shape: 1, x: 0, y: 0 }], event: 0, end: 0xff00, sound: null }, { records: [], event: 2, end: 0xff02, sound: null }, { records: [{ shape: 2, x: 5, y: 5 }], event: 0, end: 0xff00, sound: null }] };
   const p = S.zbFeaturePlaced(script, [{ width: 1, height: 1 }, { width: 1, height: 1 }], null);
-  if (p.ticks[1] !== p.ticks[0] || !p.played[1].held || p.played[1].event !== 2 || p.ticks[2][0].shape !== 2) fail('a tick with no records does not show the picture before it');
+  if (p.ticks[1] !== p.ticks[0] || !p.played[1].held || p.played[1].event !== 2 || p.ticks[2][0].shape !== 2) fail('for a tick with no records, the picture is not the one before it');
 }
 if (total !== 1796 || draws !== 1789 || noHundred !== 192) fail(`${total} scripts, ${draws} drawing, ${noHundred} with no sheet at their hundred, zb-feature.js has 1,796, 1,789 and 192`);
 if (onRoom < draws * 0.97) fail(`only ${onRoom} of ${draws} fall on the room`);

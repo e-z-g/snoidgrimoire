@@ -40,8 +40,8 @@ const arcs = { ZOOMBINI: S.openMohawk(archiveBytes('ZOOMBINI')), FLEENS: S.openM
 const REST = { zoombini: 2, fleen: 1 };               // export_web.py REST_POSE
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-// A script as the site plays it: per tick, from the first that draws, the
-// parts of the tick it shows, by name.
+// A script as it is played on the site: per tick, from the first with a
+// drawing, the parts of the tick on show, by name.
 function played(archive, id) {
   const s = S.parseScript(arcs[archive].get('SCRS', id), 'SCRS');
   const ticks = S.zbSnoidTicks(s, 0, archive), shown = S.zbSnoidShown(ticks);

@@ -4,35 +4,35 @@
    Needs zb-mohawk.js, zb-bitmap.js, zb-script.js, zb-feature.js,
    zb-journey.js, zb-snoid.js, zb-puzzle.js and the puzzles' files.
 
-   The game draws in 256 colors and copies sprites pixel for pixel. So a
+   The game is in 256 colors, with sprites copied pixel for pixel. So a
    screenshot of the screen (not a photo of one) has the exact colors of
-   the place's palette. The Windows programs show each color brightened
-   (zbWindowsPalette) and through a video card's 6 bits a component. The
-   Mac program shows the stored colors. So colors here are compared as 6
+   the place's palette. In the Windows programs each color is brightened
+   (zbWindowsPalette) and through a video card's 6 bits a component. In
+   the Mac program the colors are as stored. So colors here are compared as 6
    bits a component (zbShotKey), and each palette is tried both ways.
 
    A screenshot may be the frame enlarged, as an emulator or a browser
    shows it, by a factor that need not be whole, with each pixel copied and
    none blended. Then each line of the screenshot repeats one of the
-   frame's, and the lines that differ from the one before mark where a
-   frame line begins. zbShotUnscale fits the scale and the start of each
+   frame's, and the lines that differ from the one before mark the
+   start of a frame line. zbShotUnscale fits the scale and the start of each
    axis to those marks and reads the frame back.
 
    A Zoombini is five sprites of ZOOMBINI tBMP 3000, one a part (zb-snoid.js).
-   zbShotFindParts tries every pose of every part where the screenshot
-   differs from the place's picture. zbShotBestParts chooses the fits that
+   zbShotFindParts is a search of every pose of every part where the screenshot
+   differs from the place's picture. zbShotBestParts is the choice of the fits that
    explain the frame, and zbShotGroup groups them by where they put the
    Zoombini's origin. A sprite's registration point is where the origin
    falls when the Zoombini stands, and nearly so in its other poses.
 
    A screenshot enlarged or shrunk with smoothing, as a browser or a forum
    shows a picture, has colors between the palette's and no repeated lines
-   (zbShotSmoothed). zbShotSmoothRead compares it in color with each place's
+   (zbShotSmoothed). zbShotSmoothRead is a comparison of it in color with each place's
    picture at every scale and offset, coarse to fine (zbShotSmoothAlign),
    samples the frame back at each frame pixel (zbShotSmoothFrame), and
    fits the blur the smoothing left (zbShotBlurFit). A single part is too
    blurred to read there, so zbShotSmoothZoombinis draws whole Zoombinis
-   in the poses the scripts draw (zbShotPoses), blurred the same way, and
+   in the poses in the scripts (zbShotPoses), blurred the same way, and
    chooses the traits whose drawing fits.
 */
 
@@ -91,8 +91,8 @@ function zbShotFitAxis(differs) {
 
 /* The part of the frame a screenshot shows: `rgba` its pixels, `width` x
    `height`. Returns { width, height, keys, scaleX, scaleY, misses } with
-   `keys` the frame's colors as zbShotKey gives them, `width` x `height` of
-   them, and `misses` the lines that broke the fit (0 or nearly for a clean
+   `keys` the frame's colors in zbShotKey's form, `width` x `height` of
+   them, and `misses` the lines off the fit (0 or nearly for a clean
    enlargement). Where that part lies in the frame is zbShotAlign's to find. */
 function zbShotUnscale(rgba, width, height) {
   const key = i => zbShotKey(rgba[4 * i], rgba[4 * i + 1], rgba[4 * i + 2]);
@@ -366,7 +366,7 @@ const ZB_SHOT_PLACES = [...ZB_PLACES.map(p => ({ key: p.key, name: p.name })),
   { key: 'RODMAP', name: 'the map' }, { key: 'MAP', name: 'the map' }, { key: 'XFER', name: 'a passage between two places' }];
 const ZB_SHOT_PLACE_BY_KEY = new Map(ZB_SHOT_PLACES.map(p => [p.key, p]));
 
-/* The pictures an archive may show: [{ id, palette }], every tBMP that is
+/* The possible pictures of an archive: [{ id, palette }], every tBMP that is
    one 640 x 480 picture with a palette of the same id. Hotel Dimensia has
    one for each of three sizes of hotel and the Mudball Wall two.
    Zoombiniville's panorama is drawn from a sheet, so it has none. */
@@ -398,8 +398,8 @@ function zbShotSmoothed(rgba) {
   return false;
 }
 
-/* A palette's colors as the screen shows them, [r, g, b] each: brightened
-   and through 6 bits a component, as the Windows programs show them, or as
+/* A palette's colors as they are on the screen, [r, g, b] each: brightened
+   and through 6 bits a component, as in the Windows programs, or as
    stored. */
 function zbShotPaletteRgb(pal, windows) {
   return windows ? zbWindowsPalette(pal).map(c => [0, 1, 2].map(k => ((c[k] >> 2) << 2) | (c[k] >> 6)))
@@ -499,7 +499,7 @@ function zbShotSamplePoints(width, height, n, margin) {
 /* Where a smoothed screenshot lies on one place's picture, and at what
    scale: { sx, sy, dx, dy, error }, screenshot pixel (x, y) showing frame
    point (x / sx + dx, y / sy + dy), and `error` zbShotError's at full size.
-   The search runs at three sizes. On the picture shrunk 16 times, every
+   There are three sizes in the search. On the picture shrunk 16 times, every
    scale from the one that fits the screenshot in the frame up to 4, 3%
    apart, and every offset 8 frame pixels apart are tried, with the
    screenshot averaged over boxes of the same size. The best 24 go on to
@@ -690,7 +690,7 @@ function zbShotBlurred(img, rgb, blur, room = 0.13) {
 }
 
 /* Where the frame shows the place's picture: 1 where the frame is within
-   `tolerance` of the picture blurred as zbShotBlurFit found. */
+   `tolerance` of the picture with zbShotBlurFit's blur. */
 function zbShotBare(frame, pixels, rgb, blur, tolerance) {
   const abs = Math.abs;
   const bare = new Uint8Array(ZB_SHOT_W * ZB_SHOT_H);
@@ -1127,7 +1127,7 @@ function zbShotSmoothZoombinis(env, tolerance, margin = 4) {
    sets each Zoombini's place, `traits`, and `whole`, the difference by
    value for each trait. */
 /* A standing Zoombini's feet as [pose, x, y], x and y from the body's
-   record: the poses the waiting scripts draw (ZOOMBINI SCRS 101). */
+   record: the poses in the waiting scripts (ZOOMBINI SCRS 101). */
 const ZB_SHOT_STANDING_FEET = [[1, 0, 0], [2, 0, 0], [2, 0, 1], [2, 0, -1], [3, 0, 0], [3, 0, -1]];
 function zbShotWholeTraits(env, read, lead = 800, cap = 40, block = 16, weight = 2) {
   const { sheet, poses, grids } = env, { colors, pixels, rgb, dx, dy } = env.whole, W = ZB_SHOT_W, H = ZB_SHOT_H, abs = Math.abs, min = Math.min;
@@ -1350,12 +1350,12 @@ function zbShotCompressed(frame, pixels, rgb) {
    shrunk 4 times to smooth it too) are each searched (zbShotSmoothAlign),
    and the one with the least error is taken. Returns { shot, place,
    picture, windows, dx, dy, fit, keys, frame, tolerance, zoombinis } as
-   zbShotRead does, or null when no picture fits. `shot` has the part of
+   in zbShotRead, or null when no picture fits. `shot` has the part of
    the frame shown, the scales, `smoothed` and `blur`. `fit` is the share
    of the frame shown that is the bare picture, and `place` is null when
    it is under 30%. `frame` is zbShotSmoothFrame's colors, `keys` those
    colors as the nearest of the palette's, and `tolerance` six times the
-   spread zbShotBlurFit found, from 30 to 60. A compressed frame
+   spread from zbShotBlurFit, from 30 to 60. A compressed frame
    (zbShotCompressed) has `shot.compressed`, its `frame` and `rgb` are in
    zbShotLumaFirst's terms, `display` has the frame's colors as given, and a
    trait must beat the next by 10 pixels, not 4. */
@@ -1476,8 +1476,8 @@ function zbShotSmoothRead(rgba, width, height, archives) {
    picture fits worst. A capture brightened, darkened or tinted as a whole,
    as some recorders and pictures on the web are, shows the Zoombinis' blue
    as far from the palette's as the tolerance, though the picture still
-   fits. Unless the lines bring the middle error of the pixels shown
-   below 70% of what it is without them, the palette is given back as it
+   fits. Unless the middle error of the pixels shown is
+   below 70% of what it is without the lines, the palette is given back as it
    is, since what stands over a picture also moves the lines. */
 function zbShotTint(frame, pixels, rgb) {
   const n = ZB_SHOT_W * ZB_SHOT_H, keep = new Uint8Array(n).fill(1), line = [[1, 0], [1, 0], [1, 0]];
@@ -1591,7 +1591,7 @@ function zbShotSolve3(M, v) {
   return [0, 1, 2].map(k => d(M.map((row, r) => row.map((x, c) => c === k ? v[r] : x))) / D);
 }
 
-/* The other looks of a place. A place whose program draws over most of
+/* The other looks of a place. A place with drawings over most of
    the picture, or changes the palette as play goes on, sets
    ZB_SHOT_LOOKS[its archive] to a function of the archive, a picture's id
    and that picture's palette as the screen shows it at the start (256
@@ -1601,8 +1601,8 @@ function zbShotSolve3(M, v) {
    of the look, which the frame has as `look`. Hotel Dimensia covers its
    picture with doors, and it darkens with each Zoombini turned away. */
 const ZB_SHOT_LOOKS = {};
-/* Each of those looks for one picture, shown as the Windows program shows
-   colors or as stored: [{ pixels, pal, palKeys, rgb, about }], `palKeys`
+/* Each of those looks for one picture, in the Windows program's colors
+   or as stored: [{ pixels, pal, palKeys, rgb, about }], `palKeys`
    and `rgb` as zbShotPaletteKeys and zbShotPaletteRgb give them. */
 function zbShotOtherLooks(key, arc, picture, pal, windows) {
   if (!ZB_SHOT_LOOKS[key]) return [];
@@ -1709,8 +1709,8 @@ function zbShotRead(rgba, width, height, archives) {
 
 /* ---- the puzzles --------------------------------------------------------- */
 
-/* What a place's reader works with, from the frame zbShotRead or
-   zbShotSmoothRead found: { arc, archives, rgb, colors, blur, tolerance,
+/* What a place's reader works with, from the frame out of zbShotRead or
+   zbShotSmoothRead: { arc, archives, rgb, colors, blur, tolerance,
    smoothed }. `colors` is the frame's red, green and blue at each of its
    640 x 480 pixels, NaN where the screenshot leaves the pixel out. `rgb`
    is the place's palette as the screenshot shows it. `blur` is 0 and
@@ -1798,7 +1798,7 @@ function zbShotCovered(zoombinis) {
      zoombinis  all of them, in the order of the page's table, each with
                 `where`, a few words on where it is ("in seat 3");
      state      what a person could read off the screenshot by eye, as
-                plain JSON, which the check compares with the .json beside
+                plain JSON, for comparison in the check with the .json beside
                 a screenshot;
      lines      sentences for the page, in order;
      link       { hash, text }, a link to take the puzzle apart, or null. */
@@ -1832,7 +1832,7 @@ function zbShotBridge(frame, zoombinis) {
   upper.sort((a, b) => a.where.slot - b.where.slot);
   lower.sort((a, b) => a.where.slot - b.where.slot);
 
-  /* the gate: each stage's sprite where its script puts it */
+  /* the gate: each stage's sprite at its script's place */
   const sheet = decodeBitmapResource(arc.get('tBMP', 1200)).frames, regs = regsFor(arc, sheet.length);
   let pegsGone = null, gateFit = 0;
   for (let n = 0; n <= 6; n++) {
@@ -1868,7 +1868,7 @@ function zbShotBridge(frame, zoombinis) {
    zbTunnelsRulesFitting's rules with, where every trait is read and the
    whole band shows, `dealt`, the pairs of them the program could deal
    that band (zbTunnelsPairCandidates, or at level 1 the side rules
-   zbTunnelsL1Candidates stops at), and `zoombinis` all of them, by tunnel.
+   at the end of zbTunnelsL1Candidates), and `zoombinis` all of them, by tunnel.
    It sets `where` on each Zoombini. */
 function zbShotTunnels(frame, zoombinis) {
   const through = [[], [], [], []], waiting = [];
@@ -1901,8 +1901,8 @@ function zbShotTunnels(frame, zoombinis) {
 
 /* Bubblewonder Abyss. The grid is one of MAZE2's layouts (zbMaze2Layouts),
    each square drawn from tBMP 5100 at its place in REGS 16000, minus the
-   shape's registration point in REGS 18000 and 18001, as ScummVM's
-   renderGridCells draws it: a whirlpool is shape 2 + its frame; an arrow
+   shape's registration point in REGS 18000 and 18001, as in ScummVM's
+   renderGridCells: a whirlpool is shape 2 + its frame; an arrow
    its color's first shape, one more for each way it may point (+ 1 + way),
    its pointer (+ 5 + way) and, on a feature arrow, the feature (5 x the
    trait's number from 1 + the value + 5); a sticky square + 9 + its
@@ -2027,8 +2027,8 @@ const ZB_SHOT_PUZZLES = { BRIDGE: zbShotBridge, TUNNELS: zbShotTunnels, MAZE2: z
 
 /* Where a place's Zoombinis come to stand, as x and y pairs: the places a
    smoothed reading tries whether or not a part was found there, and reads
-   on less than elsewhere. A reader in a separate file gives its place's
-   as ZB_SHOT_STANDS[archive], a function of the opened archive. */
+   on less than elsewhere. For a reader in a separate file, its place's are
+   in ZB_SHOT_STANDS[archive], a function of the opened archive. */
 const ZB_SHOT_STANDS = {};
 /* A place's picture with its fixed pieces drawn on it, for a reading that
    draws the whole scene (zbShotWholeTraits): ZB_SHOT_SCENES[archive] is a

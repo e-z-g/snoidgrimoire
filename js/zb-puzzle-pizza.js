@@ -134,7 +134,7 @@ function zbPizzaDeal(level, rnd) {
       }
     }
   } while (remaining > 0);
-  // Never so: the rounds go on until the minimum is dealt. The program has it.
+  // Never so: the rounds go on until the minimum is dealt. That is the program's rule.
   if (nonePlaced) generated[rnd.number(3)] = true;
 
   const want = [0, 1, 2].map(() => new Array(8).fill(false)), count = [0, 0, 0];
@@ -341,7 +341,7 @@ function zbPizzaDiagram(level, band, { know, fed = [], meal = null, carrier = nu
    each after that loses the Zoombini carrying it; everyone left crosses
    once every troll has eaten. So the play is the one whose worst case
    wastes fewest meals, the same for any band: the wishes do not depend on
-   it. The search tests whether every troll can be fed wasting at most d,
+   it. The search's test is whether every troll can be fed wasting at most d,
    depth first, with the meals whose worst reaction leaves fewest
    hypotheses tried first and every answer remembered; buttons that no meal has
    yet distinguished are alike (the hypotheses are the same with them swapped),
@@ -356,7 +356,7 @@ function zbPizzaDiagram(level, band, { know, fed = [], meal = null, carrier = nu
    kept, a level, knows and pit each, so a second band is instant. */
 const ZB_PIZZA_PC = (() => { const t = new Uint8Array(256); for (let i = 1; i < 256; i++) t[i] = t[i >> 1] + (i & 1); return t; })();
 const ZB_PIZZA_ENGINES = new Map();
-const ZB_PIZZA_TIMEOUT = new Error('the pizza search ran out of time');
+const ZB_PIZZA_TIMEOUT = new Error('the pizza search: time is up');
 
 function zbPizzaEngine(level, knows, pit = null) {
   const key = `${level}:${knows}:${pit ? JSON.stringify(pit) : ''}`;
@@ -536,7 +536,7 @@ function zbPizzaSearch(e, idx, hungry, tried, d, deadline) {
   e.memo.set(key, cached);
   return found >= 0;
 }
-/* The rule of thumb, when the search runs out of time: the first meal of
+/* The rule of thumb, for when the search's time is up: the first meal of
    the order above, always; the most meals it may waste. */
 function zbPizzaGreedy(e, idx, hungry, tried) {
   ({ hungry, tried } = zbPizzaFeedKnown(e, idx, hungry, tried));
@@ -658,8 +658,8 @@ function zbPizzaStrategy(level, band, opts = {}) {
         : e.pit.length ? `${e.count} of the sets of wishes the program could deal at this level match the meals in the pit. The player knows this.`
           : `The program could deal ${e.count} sets of wishes at this level, whatever the band. The player knows this.`,
       'Each meal goes to the hungry trolls in turn (Arno, Willa, then Shyler), and the first troll whose wish it is eats it. The other trolls’ reactions (one topping hated, more than one hated, or none hated but some missing) are the clues. A troll whose wish is the same under every hypothesis left is served it right away, at no cost.',
-      `Played this way, the trolls waste at most ${e.best} meal${e.best === 1 ? '' : 's'}${e.minimal ? ', and no play guarantees fewer' : '. Fewer may be enough, but the search ran out of time before finding out'}. ${lose ? `${a} are forgiven, so ${lose} Zoombini${lose === 1 ? '' : 's'} may be lost${e.minimal ? '' : ' by this play'}.` : `${a} are forgiven, so no Zoombini has to be lost and every Zoombini in any band crosses.`}`,
-      `How it plays. First, the rule of thumb picks the meal whose worst reaction leaves the fewest hypotheses, every time. Then a search looks for a way to waste fewer meals, and it ${e.mode === 'search' ? 'found one' : 'found none in the time allowed'}.`,
+      `Played this way, the trolls waste at most ${e.best} meal${e.best === 1 ? '' : 's'}${e.minimal ? ', and no play guarantees fewer' : '. Fewer may be enough, but the search’s time was up before an answer'}. ${lose ? `${a} are forgiven, so ${lose} Zoombini${lose === 1 ? '' : 's'} may be lost${e.minimal ? '' : ' by this play'}.` : `${a} are forgiven, so no Zoombini has to be lost and every Zoombini in any band crosses.`}`,
+      `How it plays. First, by the rule of thumb, the meal is always the one whose worst reaction leaves the fewest hypotheses. Then comes a search for a way to waste fewer meals. ${e.mode === 'search' ? 'There is one' : 'None turned up in the time allowed'}.`,
       ...(level === 4 ? [e.pit.length
         ? `The four meals in the pit are read and treated as tried meals, never to be served again${knows === 'program' ? '. The program makes them from two toppings of the troll who wants the most, each paired with a topping of another troll' : ''}.`
         : 'The four meals in the pit are not known here. So the play never serves two toppings that could belong to two different trolls, one each, since that might be a pit meal the game would not judge. A player who reads the pit knows more and can guarantee more.'] : []),

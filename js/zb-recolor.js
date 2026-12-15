@@ -1,4 +1,4 @@
-/* zb-recolor.js -- a Zoombini part recolored wherever the game draws it:
+/* zb-recolor.js -- a Zoombini part recolored in every frame of it in the game:
    the generalising of the extraction project's tools/mod_red_shaggy.py,
    which turned Shaggy hair's purples into the red nose's reds.
    =========================================================================
@@ -77,7 +77,7 @@ function zbRecolorColors(zoombini, part, v) {
 }
 
 /* The recolored resources, by archive: { ZOOMBINI: [{ tag, id, bytes }],
-   PICKER: [...] }, each sheet built from the archive as it is now. */
+   PICKER: [...] }, each sheet is from the archive in its current state. */
 function zbRecolor(archives, part, v, map) {
   const out = { ZOOMBINI: [], PICKER: [] }, bySheet = new Map();
   for (const g of zbRecolorFrames(part, v)) {

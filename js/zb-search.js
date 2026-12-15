@@ -1,14 +1,14 @@
-/* zb-search.js -- search across what the site reads: the game's text,
+/* zb-search.js -- search across what is on the site: the game's text,
    the places and the puzzles, and every resource by its archive, type and
    id.
    =========================================================================
    Needs zb-mohawk.js, zb-journey.js and the puzzles (zb-puzzle-*.js).
 
    A document is { kind, title, text, href }. zbSearchDocs(archives) makes
-   them from the archives open (a Map of name -> opened archive): every
+   them from the archives the visitor opened (a Map of name -> opened archive): every
    string of every string list, one document a list, titled by whose help
    it is; every resource as 'FLEENS tBMP 4000', with its archive's place;
-   and from what the site reads, each place and each puzzle with its
+   and from what is on the site, each place and each puzzle with its
    rules. zbSearch(docs, query) finds the documents with every word of
    the query, ignoring case and accents, a title match first; each hit
    includes the line of text the first word is in. */

@@ -1,16 +1,17 @@
 // Cross-references and search (js/zb-xref.js, js/zb-search.js) over the
 // whole disc:
 //
-//   - every reference leads to a resource that is there, both ways: what a
-//     script cues, the sheet and points a snoid script draws with, a sheet's
+//   - every reference leads to a resource that is there, both ways: a
+//     script's cues, a snoid script's sheet and points, a sheet's
 //     REGS pair, a PATH's NODE, the pictures each palette colors;
-//   - every resource the site reads (zbSiteReads) is on the disc, bar the
+//   - every resource among the site's inputs (zbSiteReads) is on the disc, bar the
 //     European map's (MAP), which the 1996 disc has too;
 //   - the sheets paired with REGS by length match the snoids' pairs
 //     (ZB_SNOID_KINDS) and the town's clock (tBMP 6000, REGS 6000), and
 //     every pair is one-to-one;
-//   - search finds a place, a puzzle's rule, a line of help and a resource
-//     by name, and a query that matches nothing finds nothing.
+//   - a place, a puzzle's rule, a line of help and a resource are among
+//     the search results for their names, and a nonsense query's results are
+//     empty.
 import { site, archiveNames, archiveBytes, haveDisc } from './load.mjs';
 
 let fails = 0, bad = 0;
@@ -66,5 +67,5 @@ const help = S.zbSearch(docs, 'Arno');
 if (!help.hits.some(h => h.doc.kind === 'text' && /Pizza Pass/.test(h.doc.title))) fail('searching "Arno" does not find Pizza Pass’s help');
 if (S.zbSearch(docs, 'qqzzxx').total) fail('a word on no page found something');
 
-if (!fails) console.log(`${refs} references among ${archives.size} archives, every one there (${Object.entries(whys).map(([w, n]) => `${n} ${w}`).join(', ')}). ${reads.length} resources the site reads, all there. ${palettes} palettes coloring ${colored} pictures. ${pairs.size} of ${sheets} sheets paired with their REGS, the snoids' and the clock's as the site has them. ${docs.length} documents searched`);
+if (!fails) console.log(`${refs} references among ${archives.size} archives, every one there (${Object.entries(whys).map(([w, n]) => `${n} ${w}`).join(', ')}). ${reads.length} resources among the site's inputs, all there. ${palettes} palettes coloring ${colored} pictures. ${pairs.size} of ${sheets} sheets paired with their REGS, the snoids' and the clock's as in the site. ${docs.length} documents searched`);
 process.exit(fails ? 1 : 0);

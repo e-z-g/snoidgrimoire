@@ -5,9 +5,8 @@
    The visitor drops or picks the disc's image (.iso) or the disc's folder,
    or opens archive.org's copy, as for Mountain Rescue (page-mountain.js,
    whose ISO reader and listing reader it uses). The game's things are in
-   24 bundles of 1 to 21 MB, so the page reads a bundle whole the first
-   time a view needs one of its entries, and the last eight read stay in
-   memory. The browser saves the choice of archive.org's copy as
+   24 bundles of 1 to 21 MB. A bundle is read whole on the first view
+   of one of its entries. The last eight read stay in memory. The browser saves the choice of archive.org's copy as
    snoidgrimoire-odyssey, and the next visit opens it again.
    Read:
    #odyssey has the disc's folders, #odyssey/rsc/<bundle>.bul a bundle's
@@ -297,7 +296,7 @@ async function odysseyEntryView(view, key, name, seq) {
     let l;
     try { l = ioLips(bundle.b, e.start, e.end); } catch (err) { view.insertAdjacentHTML('beforeend', `<p class="note">This lip sync does not read (${esc(err.message)}).</p>`); return; }
     const voice = bundle.byName.get(e.name.toLowerCase().replace(/\.lips$/, '.wav'));
-    view.insertAdjacentHTML('beforeend', `<p>${plural(l.shapes.length, 'mouth shape')}${voice ? ` for the voice <a href="${odysseyLink(`${bundle.key}/${voice.name}`)}">${esc(voice.name)}</a>` : ''}. Each shape picks a step of the speaker's lips animation. The step is shape + 1 (RCharacter::playSpeechUsingParts in trinket.dll).</p><p class="ids">${l.shapes.join(' ')}</p><p class="note">Each record also has a 16.16 number that grows by ${l.shapes.length > 1 ? (l.marks[1] - l.marks[0]).toLocaleString() : 'one step'} a record. The header also has a word (${l.unread}). The program reads neither.</p>`);
+    view.insertAdjacentHTML('beforeend', `<p>${plural(l.shapes.length, 'mouth shape')}${voice ? ` for the voice <a href="${odysseyLink(`${bundle.key}/${voice.name}`)}">${esc(voice.name)}</a>` : ''}. Each shape picks a step of the speaker's lips animation. The step is shape + 1 (RCharacter::playSpeechUsingParts in trinket.dll).</p><p class="ids">${l.shapes.join(' ')}</p><p class="note">In each record is also a 16.16 number that grows by ${l.shapes.length > 1 ? (l.marks[1] - l.marks[0]).toLocaleString() : 'one step'} a record. The header also has a word (${l.unread}). The program reads neither.</p>`);
   }
 }
 
@@ -313,10 +312,10 @@ async function odysseyFileView(view, key, seq) {
     const b = await odysseyBytes(key);
     if (seq !== ODYSSEY_SEQ) return;
     let text;
-    try { text = ioScriptSource(ioScript(b)); } catch (e) { view.insertAdjacentHTML('beforeend', `<p class="note">This script does not read (${esc(e.message)}).</p>`); return; }
+    try { text = ioScriptSource(ioScript(b)); } catch (e) { view.insertAdjacentHTML('beforeend', `<p class="note">This script is unreadable (${esc(e.message)}).</p>`); return; }
     view.insertAdjacentHTML('beforeend', `<p class="note">A place's script, compiled for tcx.dll's interpreter and printed back as source. Each statement is its command and the source text of its words, with procedures, if, else and for rebuilt from the jumps, and the lists written name = [...] first.</p><pre>${esc(text)}</pre>`);
   }
-  else if (/\.bik$/.test(key)) view.insertAdjacentHTML('beforeend', '<p class="note">A Bink video. The page does not play Bink.</p>');
+  else if (/\.bik$/.test(key)) view.insertAdjacentHTML('beforeend', '<p class="note">A Bink video. Bink is not playable here.</p>');
 }
 
 /* ---- Scenario ---------------------------------------------------------------- */
@@ -348,7 +347,7 @@ function odysseyRulesHtml(key, script) {
   if (!p) return '';
   let html = p.rules.map(r => `<p>${esc(r)}</p>`).join('');
   if (!p.settings.length) return html;
-  if (!script) return html + '<p class="note">The page could not read the script. So the page shows no settings.</p>';
+  if (!script) return html + '<p class="note">The script is unreadable. So the settings are unknown.</p>';
   const lists = ioScriptLists(script);
   const cell = (v) => Array.isArray(v) ? v.join(', ') : esc(v);
   html += `<div class="wide"><table class="plain"><tr><th>setting</th>${IO_LEVELS.map(l => `<th>${esc(l)}</th>`).join('')}<th>list</th></tr>`;
@@ -357,7 +356,7 @@ function odysseyRulesHtml(key, script) {
     let items = lists.get(name);
     if (!items && lists.has(name + '.1')) { items = []; for (let i = 1; lists.has(`${name}.${i}`); i++) items.push(lists.get(`${name}.${i}`)); }
     if (!items) { html += `<tr><td>${esc(label)}</td><td colspan="${IO_LEVELS.length}" class="note">not in the script</td><td><code>${esc(name)}</code></td></tr>`; continue; }
-    /* A list of lists has a row for each inner list, its items by level. */
+    /* A list of lists: a row for each inner list, its items by level. */
     if (items.every(Array.isArray)) items.forEach((row, i) => { html += `<tr><td>${esc(label)}, ${i + 1}</td>${IO_LEVELS.map((l, j) => `<td>${cell(row[j] ?? '')}</td>`).join('')}<td><code>${esc(name)}.${i + 1}</code></td></tr>`; });
     else html += `<tr><td>${esc(label)}</td>${IO_LEVELS.map((l, j) => `<td>${cell(items[j] ?? '')}</td>`).join('')}<td><code>${esc(name)}</code></td></tr>`;
   }
@@ -377,7 +376,7 @@ const ODYSSEY_SCENARIO_PANES = {
   },
   snoids(view) { return odysseySnoids(view); },
   async puzzles(view) {
-    view.innerHTML = '<h1>Puzzles</h1><p class="sub">Each puzzle\'s rules, its settings by level, and its help at each level. The rules come from the program\'s code (<code>Zoombinis Island Odyssey.exe</code>). The settings come from the place\'s script on the disc. The help comes from the place\'s XML. Nobody has checked the rules against play.</p>';
+    view.innerHTML = '<h1>Puzzles</h1><p class="sub">Each puzzle\'s rules, its settings by level, and its help at each level. The rules are from the program\'s code (<code>Zoombinis Island Odyssey.exe</code>). The settings are from the place\'s script on the disc. The help is from the place\'s XML. Nobody has checked the rules against play.</p>';
     if (!odysseyIsOpen()) { view.insertAdjacentHTML('beforeend', ODYSSEY_NOT_OPEN); return; }
     const [xml, scripts] = await Promise.all([odysseyXml(), odysseyScripts()]);
     for (const p of IO_PLACES.filter(p => p.kind === 'puzzle')) {
@@ -407,7 +406,7 @@ async function odysseyCharacterNames(kinds) {
 /* A character walking, put together from z3common's parts as the program
    does (ioCharacterDraw), with its kind, facing and traits to pick. */
 async function odysseySnoids(view) {
-  view.innerHTML = '<h1>Snoids</h1><p class="sub">The program builds each character from its parts in <code>z3common</code>. Each trait has one animation. The program draws them in the order its table gives. The page reads the kinds, their traits, and the numbering of the parts from the program (<code>Zoombinis Island Odyssey.exe</code>). It reads the names from <code>main.mps</code>. A facing to the left is the facing to the right mirrored. A character stands in one of its poses. Now and then a fidget such as a blink plays over the parts it covers.</p>';
+  view.innerHTML = '<h1>Snoids</h1><p class="sub">Each character is made of its parts in <code>z3common</code>. Each trait has one animation. The parts are drawn in the order of a table in the program. The kinds, their traits, and the numbering of the parts are from the program (<code>Zoombinis Island Odyssey.exe</code>). The names are from <code>main.mps</code>. A facing to the left is the facing to the right mirrored. A character stands in one of its poses. Now and then a fidget such as a blink plays over the parts it covers.</p>';
   if (!odysseyIsOpen()) { view.insertAdjacentHTML('beforeend', ODYSSEY_NOT_OPEN); return; }
   const exeKey = 'win/zoombinis island odyssey.exe';
   if (!ODYSSEY.files.has(exeKey) || !ODYSSEY.files.has('rsc/z3common.bul')) { view.insertAdjacentHTML('beforeend', '<p class="note">This needs the program and z3common.bul. The files open here do not include them.</p>'); return; }
@@ -457,7 +456,7 @@ async function odysseySnoids(view) {
     }
     stage.innerHTML = '';
     if (!frames.length) { stage.innerHTML = '<p class="note">No part draws.</p>'; return; }
-    /* Every step on one canvas, placed where the program draws it. */
+    /* Every step on one canvas, at its place in the game. */
     const x0 = Math.min(...frames.map(d => d.left)), y0 = Math.min(...frames.map(d => d.top));
     const w = Math.max(...frames.map(d => d.left + d.width)) - x0, h = Math.max(...frames.map(d => d.top + d.height)) - y0;
     const frame = i => {
@@ -508,7 +507,7 @@ async function odysseyPlacePage(view, key) {
 /* ---- Components -------------------------------------------------------------- */
 
 /* A fold for each bundle, read and filled when opened, with the entries
-   test picks. */
+   that pass test. */
 function odysseyFolds(view, bundles, test, fill) {
   for (const k of bundles) {
     const d = document.createElement('details');
@@ -551,7 +550,7 @@ const odysseyBundlesOf = test => odysseyKeys(k => isOdysseyBundle(k) && test(k))
 const ODYSSEY_GALLERIES = {
   sheets(view) {
     const bundles = odysseyBundlesOf(k => !/z3music|z3bkgd/.test(k));
-    odysseyGalleryHead(view, 'Animations', `The animations and pictures (<code>.ao</code>) of ${plural(bundles.length, 'bundle')}. Each bundle has a fold. The page reads a bundle when the visitor opens its fold. Each card shows the first frame. An entry\'s view in Data plays it.`);
+    odysseyGalleryHead(view, 'Animations', `The animations and pictures (<code>.ao</code>) of ${plural(bundles.length, 'bundle')}. Each bundle has a fold. A bundle is read when the visitor opens its fold. Each card shows the first frame. An entry\'s view in Data plays it.`);
     odysseyFolds(view, bundles, n => /\.ao$/i.test(n), (d, bundle, list) => odysseyCards(d, bundle, list));
   },
   backgrounds(view) {
@@ -561,7 +560,7 @@ const ODYSSEY_GALLERIES = {
   },
   sounds(view) {
     const bundles = odysseyBundlesOf(k => !/z3music|z3bkgd/.test(k));
-    odysseyGalleryHead(view, 'Sounds', `The voices and sounds (<code>.wav</code>) of ${plural(bundles.length, 'bundle')}. Each bundle has a fold. An entry\'s number is the id that the places\' XML and scripts use.`);
+    odysseyGalleryHead(view, 'Sounds', `The voices and sounds (<code>.wav</code>) of ${plural(bundles.length, 'bundle')}. Each bundle has a fold. An entry\'s number is its id in the places\' XML and scripts.`);
     odysseyFolds(view, bundles, n => /\.wav$/i.test(n), odysseySoundRows);
   },
   music(view) {

@@ -31,15 +31,15 @@
    colors are from ScummVM's Zoombinis branch (ied206/scummvm-zoombini,
    zoombini_pages/interactive_rodmap.h and .cpp, the page classes'
    setBackgroundBitmap, zoombini_state.h ZmbRouteId). The names are the
-   1996 program's, the strings the map shows (ZOOMBINI.EXE, at the
-   offsets ScummVM's kV11US_NETextEntries gives), capitalised here; the
-   program writes them in lower case. utilities/journey_check.mjs compares
+   1996 program's, the strings on the map (ZOOMBINI.EXE, at the offsets
+   in ScummVM's kV11US_NETextEntries), capitalised here; in the program
+   they are in lower case. utilities/journey_check.mjs compares
    the names with the program's bytes, and the icons read from the scripts
    with the click points that ScummVM's page has separately.
 */
 
 /* The places, in the order a journey meets them. `shape` is the map icon;
-   `background` the picture its page opens on, and `hard` the one at levels
+   `background` the first picture on its page, and `hard` the one at levels
    3 and 4 where it differs; `help` the ZOOMBINI STRL of its help text,
    whose four levels are at +0, +20, +40 and +60. */
 const ZB_PLACES = [
@@ -92,9 +92,9 @@ function zbPlaceRoutes(key) {
    the map, its middle, and the sheet frames of the icon and of the lit
    icon. A road is { shape, route, from, to, x, y, frames }: frames[level
    - 1] is the sheet frame for that level, all four drawn at x, y.
-   It throws on anything the scripts put where this file does not expect it. */
+   A record in an unexpected place in the scripts is an error. */
 function zbJourneyMap(arc) {
-  const requireResource = (tag, id) => { if (!arc.has(tag, id)) throw new Error(`the map has no ${mohawkTagLabel(tag)} ${id}`); return arc.get(tag, id); };
+  const requireResource = (tag, id) => { if (!arc.has(tag, id)) throw new Error(`no ${mohawkTagLabel(tag)} ${id} in the map`); return arc.get(tag, id); };
   const bg = decodeBitmapResource(requireResource('tBMP', 300));
   if (bg.sheet) throw new Error('the map\'s tBMP 300 is a sprite sheet, not a picture');
   const palette = parsePaletteResource(requireResource('SHPL', 300), 'SHPL');
@@ -102,7 +102,7 @@ function zbJourneyMap(arc) {
   if (!sheet.sheet) throw new Error('the map\'s tBMP 1000 is not a sprite sheet');
   const frame = shape => {
     const f = sheet.frames[shape - 1];
-    if (!f) throw new Error(`the map's sprite sheet has no shape ${shape}`);
+    if (!f) throw new Error(`no shape ${shape} in the map's sprite sheet`);
     return f;
   };
   const oneFrame = id => {
@@ -132,7 +132,7 @@ function zbJourneyMap(arc) {
       w: frame(r.shape).width, h: frame(r.shape).height, frames });
   }
   const legend = [1004, 1003].find(id => arc.has('SCRB', id) && oneFrame(id).some(r => r.shape === 84));
-  if (!legend) throw new Error('the map has no legend drawing shapes 84-87');
+  if (!legend) throw new Error('no legend with shapes 84-87 in the map');
   const levels = [84, 85, 86, 87].map(shape => { frame(shape); return shape - 1; });
   return { background: bg.frames[0], palette, sheet: sheet.frames, places, roads, levels };
 }

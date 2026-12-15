@@ -378,7 +378,7 @@ function zbFleensStrategy(level, band, opts = {}) {
     root: node(all, [], 0, []),
     notes: [notesHead,
       `The Fleens you can see leave ${weight(all)} hypotheses (${list.length} that the player can tell apart). The Fleen that follows each Zoombini sent shows that Zoombini’s Fleen.`,
-      `Played this way, at most ${W} are sent${W > ZB_FLEENS_WAITING ? `. Six wait, so ${cost(W)} may be sent back to Shelter Rock and ${guaranteed} are guaranteed to cross` : ', and six may wait, so everyone crosses'}. ${exact ? 'The search is complete, so no play guarantees more.' : 'The search ran out of time and played the likeliest first, so a better play may exist.'}`,
+      `Played this way, at most ${W} are sent${W > ZB_FLEENS_WAITING ? `. Six wait, so ${cost(W)} may be sent back to Shelter Rock and ${guaranteed} are guaranteed to cross` : ', and six may wait, so everyone crosses'}. ${exact ? 'The search is complete, so no play guarantees more.' : 'The search is incomplete. Its time was up, and the likeliest plays were first in it. So a better play may exist.'}`,
       'Each move sends the Zoombini whose Fleen is the beehive’s under the most hypotheses left, unless sending another finishes sooner in the worst case.'],
   };
 }
@@ -447,7 +447,7 @@ ZB_PUZZLES.set('FLEENS', {
     if (level >= 3) {
       const to = ZB_TRAIT_KINDS.map(k => values[`to_${k}`]);
       if (to.some(t => !ZB_TRAIT_KINDS.includes(t)) || new Set(to).size !== 4) throw new Error('Each Zoombini trait must become a different Fleen trait.');
-      if (to[0] === 'hair') throw new Error('At this level hair never becomes the Fleen’s hair. The program sends it to eyes, nose or feet.');
+      if (to[0] === 'hair') throw new Error('At this level hair never becomes the Fleen’s hair. It becomes the eyes, nose or feet.');
       slots = to.map(t => ZB_TRAIT_KINDS.indexOf(t) + 1);
     }
     const kinds = zbFleensKinds(slots);

@@ -4,13 +4,13 @@
 //   - the density that raises the houses and the count of inhabitants, for
 //     every population from 0 to 625, are the formulas in shelter_town.cpp,
 //     evaluated with the numbers read out of its text;
-//   - each reward slot's name is in the plaque the program shows for it
+//   - each reward slot's name is in its plaque in the program
 //     (kTownMemorialCardTextTypeBySlot's plaque, at ScummVM's
 //     kV11US_NETextEntries offset in ZOOMBINI.EXE), and the clock's slot is
 //     the page's kTownClockTowerMemorialSlot;
-//   - the clock is where clockHands_preRenderShape puts it, in the world
+//   - the clock is at its place in clockHands_preRenderShape, in the world
 //     (within 2 pixels: 946 from one column, 947 from the next), and its
-//     hands take the time as ZOOMBINI.EXE's code does, read here from its
+//     hands are set by the time as in ZOOMBINI.EXE's code, read here from its
 //     bytes (ScummVM's updateClockHandTime swaps the hour and the minute);
 //   - the world: SCRB 1000 is six strips all round; every record of every
 //     frame of SCRB 1001-1003 is one of the things read, within 2 pixels;
@@ -101,7 +101,7 @@ const scummMatch = (re, text, what) => { const m = re.exec(text); if (!m) throw 
   }
   const table = [...scummMatch(/kInhabitantScrbTable\[16\]\{([\s\S]*?)\};/, hdr, 'kInhabitantScrbTable')[1].matchAll(/(\d+)/g)].map(m => +m[1]);
   const scripts = [...new Set(table)].sort((a, b) => a - b);
-  if (scripts.join() !== w.inhabitants.map(i => i.script).join()) fail(`the inhabitants are SCRB ${w.inhabitants.map(i => i.script).join(',')}. ScummVM's table has ${scripts.join(',')}`);
+  if (scripts.join() !== w.inhabitants.map(i => i.script).join()) fail(`the inhabitants are SCRB ${w.inhabitants.map(i => i.script).join(',')}. In ScummVM's table they are ${scripts.join(',')}`);
   // The sixteen slots: ScummVM's scripts in its order, the places as
   // ZOOMBINI.EXE has them (32 words, once), and each script's first record
   // moved onto its place.

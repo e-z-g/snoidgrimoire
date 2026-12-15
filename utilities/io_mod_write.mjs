@@ -1,6 +1,6 @@
 // Writes Island Odyssey's mod (js/zb-odyssey-mod.js): z3common.bul with
-// every Zoombini part drawn as the 1996 game draws it, and root.inx, the
-// index, with that bundle's records moved, into <out>, from the 1996 ZOOMBINI.MHK and PICKER.MHK in
+// every Zoombini part in the 1996 game's look, and root.inx, the
+// index, with that bundle's records at their new offsets, into <out>, from the 1996 ZOOMBINI.MHK and PICKER.MHK in
 // reference/disc and Island Odyssey's disc in reference/island-odyssey (or
 // $ZB_ODYSSEY).
 //   node utilities/io_mod_write.mjs <out>
@@ -24,7 +24,7 @@ const { parts, scale } = Z.ioModParts(bul, byName, kind, sheet, pal, id => Z.par
 const inx = new Uint8Array(fs.readFileSync(path.join(DISC, 'HD/rsc/root.inx')));
 const written = Z.ioModBundle(bul, inx, parts), modded = written.bul;
 // read back: the index's records tile the new bundle, and every new part
-// parses where its record puts it
+// parses at its record's offset
 const back = Z.ioModRecords(written.inx, modded);
 for (const r of back.records) if (parts.has(r.name)) Z.ioAo(modded, r.at + r.name.length + 1);
 fs.mkdirSync(out, { recursive: true });

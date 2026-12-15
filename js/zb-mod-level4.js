@@ -20,7 +20,7 @@
    the program's code, apart from the few unchanged bytes (up to seven)
    inside a run between two changes. A run already patched is left as it
    is. A run with
-   other bytes, as another release of the program has, stops the patch. */
+   other bytes, as in another release of the program, is an error, and the patch is not put in. */
 
 const ZB_LEVEL4_PATCHES = {
   cliffs: [
@@ -71,7 +71,7 @@ function zbLevel4State(exe) {
   return out;
 }
 
-/* A copy of the program with the named patches put in. Where a patch's
+/* A copy of the program with the named patches in it. Where a patch's
    bytes are neither the stock program's nor the patch's, the error gives
    that patch's name. */
 function zbLevel4Patch(exe, names) {

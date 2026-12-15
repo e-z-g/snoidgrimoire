@@ -4,7 +4,7 @@
 //   node utilities/check_all.mjs bitmap     # the ones whose names include a word
 //
 // A check whose inputs are missing skips and prints why; SKIP is not a
-// failure, and the table shows it.
+// failure, and it is in the table.
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { ROOT } from './load.mjs';

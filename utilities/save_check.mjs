@@ -1,5 +1,5 @@
 // A saved game and its roster (js/zb-save.js), read as ScummVM reads them,
-// against a game saved in the 1996 US program (reference/saves/test-2026-10-01:
+// against a save the maintainer made in the 1996 US program (reference/saves/test-2026-10-01:
 // a band of sixteen made on Zoombini Isle crossed the Allergic Cliffs, was
 // given up in the Stone Cold Caves by going to the map, and the game was saved
 // at the map as "Test"):
@@ -39,7 +39,7 @@ let offsetsChecked = 0;
 if (fs.existsSync(HDR)) {
   const h = fs.readFileSync(HDR, 'utf8');
   const body = h.slice(h.indexOf('struct ZmbStateFile {'), h.indexOf('struct ZmbRosterEntry {'));
-  // Each doc comment's "(release) 0xNNNN" lines describe the next member declared.
+  // In each doc comment, the "(release) 0xNNNN" lines are about the member declared next.
   const headerOffsets = {}, eof = {};
   let pending = null;
   for (const m of body.matchAll(/\/\*\*([\s\S]*?)\*\/|^\s*[\w:]+\s+_(\w+)\s*(?:\[\d+\])?\s*[=;]/gm)) {
@@ -69,7 +69,7 @@ if (fs.existsSync(HDR)) {
     }
     for (const k of Object.keys(offsets)) if (!(k in headerOffsets)) fail(`${k} is not a ZmbStateFile member with an offset`);
   }
-  if (Object.keys(headerOffsets).length < 60) fail(`only ${Object.keys(headerOffsets).length} fields found in the header`);
+  if (Object.keys(headerOffsets).length < 60) fail(`only ${Object.keys(headerOffsets).length} fields in the header`);
 } else console.log('SKIP the header offsets, no reference/scummvm-zoombini');
 
 let threw = 0;
@@ -88,8 +88,8 @@ eq([f.layout.name, f.magic006B, f.autoStickyDelay], ['v1.1US', 0x6b, 30], 'the l
 // The places visited: the isle, the cliffs, the caves, once each.
 eq(f.visits.filter(v => v.raw).map(v => [v.key, v.visits]), [['PICKER', 1], ['BRIDGE', 1], ['TUNNELS', 1]], 'the places visited');
 // The cliffs left at level 1 with every Zoombini across; the caves left at
-// level 1 too (given up: routeNonOccupiedToRestingPack marks the place left
-// whether the band crossed or not), and not with every one across.
+// level 1 too (given up: in routeNonOccupiedToRestingPack the place left is
+// marked whether the band crossed or not), and not with every one across.
 const bbh = f.routes[0], at = k => bbh.places.find(p => p.key === k);
 eq([at('BRIDGE').left, at('BRIDGE').perfect], [[1], [1]], 'the Allergic Cliffs');
 eq([at('TUNNELS').left, at('TUNNELS').perfect], [[1], []], 'the Stone Cold Caves');
@@ -154,7 +154,7 @@ for (const L of S.ZB_SAVE_LAYOUTS) {
   const r = S.zbSaveRead(b);
   if (r.layout.name !== L.name || !same(S.zbSaveWrite(r), b)) fail(`noise in the ${L.name} layout does not write back`);
 }
-// A field changed is that field's bytes changed: the cliffs at level 2 too.
+// A changed field is a change in that field's bytes only: the cliffs at level 2 too.
 const g = S.zbSaveRead(bytes); g.pageLevelFlags[3] |= 2;
 const w = S.zbSaveWrite(g), diff = [...w].map((v, i) => v !== bytes[i] ? i : -1).filter(i => i >= 0);
 eq(diff, [0x56], 'the bytes a level-flag change changes');

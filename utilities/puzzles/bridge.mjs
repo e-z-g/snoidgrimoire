@@ -9,12 +9,13 @@
 //   - each level lists as many rules as ScummVM's poolSize, all different;
 //   - the chances are debugGetChances' six;
 //   - the workbench: the form gives back what it was given; the solution
-//     sends every Zoombini over the bridge the rule gives it; and the
+//     is one where each Zoombini crosses its bridge under the rule; and the
 //     strategy, walked down every branch, never has fewer across than it
 //     guarantees, and reaches that number on some branch;
-//   - over bands of 16, 11 and 5 at each level, the rule dealt sends one
-//     way the first count the search tries (half the band, then +1, -2,
-//     +1, -2, ...: 8, 9, 7, 8, 6, 7, 5, ...) that some rule gives, and
+//   - over bands of 16, 11 and 5 at each level, the count one way under
+//     the rule dealt is the first in the search's order (half the band,
+//     then +1, -2, +1, -2, ...: 8, 9, 7, 8, 6, 7, 5, ...) that is the
+//     count under some rule, and
 //     the marks follow the rule and the coin.
 const KIND = { kTraitHair: 'hair', kTraitEyes: 'eyes', kTraitNose: 'nose', kTraitFeet: 'feet' };
 
@@ -65,7 +66,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
       const n = band.filter(z => S.zbBridgeMatches(z, rule)).length;
       const given = new Set(S.zbBridgeRules(level).map(r => band.filter(z => S.zbBridgeMatches(z, r)).length));
       const first = tries(band.length).find(t => t > 0 && t < 16 && given.has(t));
-      if (n !== matchCount || n !== first) { fail(`level ${level}: a rule sends ${n} one way, the deal gives ${matchCount}, the search stops at ${first}`); break; }
+      if (n !== matchCount || n !== first) { fail(`level ${level}: one way under a rule ${n}, under the deal ${matchCount}, at the search's end ${first}`); break; }
       if (rule.length !== [1, 1, 2, 3][level - 1] || rule.some(r => r.values.length !== (level === 2 ? 2 : 1))) { fail(`level ${level}: a rule of the wrong form, ${JSON.stringify(rule)}`); break; }
       if (d.marks.some((m, i) => m !== (S.zbBridgeMatches(band[i], rule) === up ? 'upper' : 'lower'))) { fail(`level ${level}: the marks do not follow the rule`); break; }
       dealt++;
@@ -121,7 +122,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   // refreshPegDisplay reloads the gate from this base, one script a peg gone.
   const gateBase = scummMatch(/reloadScrbAnimation\(_cliffGateFeatureId, (kResScrb\w+) \+ scrbStage\)/, cpp, 'refreshPegDisplay')[1];
   const gate = scummMatch(new RegExp(`${gateBase} = (\\d+)`), h, gateBase);
-  if (+gate[1] !== S.ZB_BRIDGE_GATE.script) fail(`the gate's scripts start at ${S.ZB_BRIDGE_GATE.script}, ScummVM's at ${gate[1]}`);
+  if (+gate[1] !== S.ZB_BRIDGE_GATE.script) fail(`the gate's first script is ${S.ZB_BRIDGE_GATE.script}, ScummVM's ${gate[1]}`);
 
   // A dealt rule is among the rules that split the band as it splits it,
   // and a trait unread lets a rule through either way.
@@ -147,5 +148,5 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   try { P.edit(3, bands(1, 5)[0].band, {}, { t1: 'hair:1', t2: 'hair:2', upper: 'with' }); } catch (e) { bad = e.message; }
   if (!bad) fail('the form accepts two values of one trait at level 3');
 
-  print(`${trips} forms given back, ${walked} strategies walked down every branch (${leaves} ends), none short of what it guarantees, ${played} played against the dealt rule. Tables as ScummVM's and in ZOOMBINI.EXE at 0x${(at[0] || 0).toString(16)}. 20, 40, 150 and 500 rules. ${dealt} deals split as the program's search does. The arrival places as ScummVM's and in ZOOMBINI.EXE, and ${fits} dealt rules among those that fit their splits`);
+  print(`${trips} forms given back, ${walked} strategies walked down every branch (${leaves} ends), none short of what it guarantees, ${played} played against the dealt rule. Tables as ScummVM's and in ZOOMBINI.EXE at 0x${(at[0] || 0).toString(16)}. 20, 40, 150 and 500 rules. ${dealt} deals split as in the program's search. The arrival places as ScummVM's and in ZOOMBINI.EXE, and ${fits} dealt rules among those that fit their splits`);
 }

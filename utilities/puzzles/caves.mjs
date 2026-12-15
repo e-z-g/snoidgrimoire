@@ -10,8 +10,8 @@
 //     right, in the port's order;
 //   - level 4's tune, tMID 30028, is in both MIDI archives, and ScummVM
 //     plays it only past its fix option;
-//   - over bands of 16 down to 1 at each level, a judge written here from
-//     findMatchingSeatNumber accepts each Zoombini on every stone its mark
+//   - over bands of 16 down to 1 at each level, under a judge written here from
+//     findMatchingSeatNumber, each Zoombini is accepted on every stone its mark
 //     names and on no other; the stones hold the band's groups in the
 //     order drawn, as many as each has; the clues are the orders' values
 //     at their places; and the one-shot changes the trait and nothing
@@ -213,7 +213,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
       for (const o of full ? node.outcomes : [node.outcomes[rnd.range(0, node.outcomes.length - 1)]]) {
         const w = /moved to stone (\d+)/.exec(o.label), T = w ? +w[1] - (17 - n) : j;
         const H2 = H.filter(h => w ? !(R[h][z][0] <= j && j <= R[h][z][1]) && R[h][z][0] <= T && T <= R[h][z][1] : R[h][z][0] <= j && j <= R[h][z][1]);
-        if (!H2.length || (w && occ >> T & 1)) { broken = `an outcome no rule gives (${o.label})`; return; }
+        if (!H2.length || (w && occ >> T & 1)) { broken = `an outcome under no rule (${o.label})`; return; }
         const t1 = Date.now(), nx = o.next();
         slowNext = Math.max(slowNext, Date.now() - t1);
         walk(nx, H2, occ | 1 << T, new Set([...placed, z]), mistakes + (w ? 1 : 0), depth + 1);
@@ -267,7 +267,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
         const kS = shown(1) ? d.state.secondaryRuleTraitKind : S.ZB_TRAIT_KINDS.find(k => k !== kP && k !== d.state.secondaryRuleTraitKind);
         const other = S.zbCavesState(level, band, { primary: kP, secondary: kS, orders: [hideRow(0), hideRow(1)] }, vis, false);
         const st2 = C.strategy(level, band, null, { state: other });
-        /* A search stopped by its budget may stop elsewhere; compare its
+        /* A search cut short by its budget may end elsewhere; compare its
            play only where both are complete. */
         if (st2.hypotheses !== st.hypotheses || (st.exact && st2.exact && (st2.guaranteed !== st.guaranteed || st2.root.move !== st.root.move))) { bad('the strategy reads more of the puzzle than the wall'); break; }
       }
@@ -288,8 +288,8 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
       if (worst < st.guaranteed) { bad(`the strategy guarantees ${st.guaranteed}, but one branch places only ${worst}`); break; }
       if (full && st.exact && worst !== st.guaranteed) { bad(`the strategy is exact at ${st.guaranteed}, and its worst branch places ${worst}`); break; }
       walks++;
-      // Played against the dealt rule: the judge gives what the game does
-      // with each move (it stays on a stone it fits, else is walked to a
+      // Played against the dealt rule: the judge's answer is the game's
+      // for each move (it stays on a stone it fits, else is walked to a
       // free stone it fits, every one of which must be an outcome, the
       // first of them taken), and the puzzle's answer must match it.
       {
@@ -305,7 +305,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
           const mv = /Put Zoombini (\d+) on stone (\d+)\./.exec(node.move), z = band[+mv[1] - 1], seat = sn(+mv[2]);
           const free = [...Array(n).keys()].map(j => 21 - n + j).filter(t => !used.has(t) && fits(z, t, d.state));
           const at = t => node.outcomes.findIndex(o => (/moved to stone (\d+)/.exec(o.label) || [0, mv[2]])[1] == t - 4);
-          if (!fits(z, seat, d.state) && free.some(t => at(t) < 0)) { wrong = `the game may walk ${node.move} to a stone no outcome names`; break; }
+          if (!fits(z, seat, d.state) && free.some(t => at(t) < 0)) { wrong = `${node.move} may walk to a stone in no outcome`; break; }
           const k = fits(z, seat, d.state) ? at(seat) : at(free[0]);
           if (k < 0) { wrong = `the game's answer to "${node.move}" is not among its outcomes`; break; }
           if (C.answer(level, band, d.state, node) !== k) { wrong = `the puzzle answers "${node.move}" with ${C.answer(level, band, d.state, node)}, the judge with ${k} (${node.outcomes[k].label})`; break; }

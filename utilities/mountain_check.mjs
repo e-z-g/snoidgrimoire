@@ -102,13 +102,13 @@ for (const p of unpacked) {
     + row('Data/Bmp/waterslide/pipes%20-%20blue/Pipe%20-%20hard%2001.rb', 7314) + row('Data/A&amp;B.wav', 2) + '</table>';
   const actual = S.mrArchiveListing(html, 'Zoombinis.iso');
   const expected = [['AUTORUN.INF', 157], ['Data/Bmp/waterslide/pipes - blue/Pipe - hard 01.rb', 7314], ['Data/A&B.wav', 2]];
-  if (JSON.stringify(actual.map(f => [f.path, f.size])) !== JSON.stringify(expected)) fail(`the listing reads ${JSON.stringify(actual)}`);
+  if (JSON.stringify(actual.map(f => [f.path, f.size])) !== JSON.stringify(expected)) fail(`the listing differs (${JSON.stringify(actual)})`);
 }
 
 // Each .anm's time a frame and each .an's timelines, read from the program's
 // machine code, against zoombini-workbench's tools/mountain/mr_rates.py and
 // mr_an_times.py, which read the decompile.
-// BigZomb.anm's time is pushed from a register, which the page leaves out.
+// BigZomb.anm's time is pushed from a register, so it is not in the page's list.
 let timesNote = '';
 {
   const exe = path.join(DISC, 'INSTALL', 'HD', 'zoombini2.exe');
@@ -174,7 +174,7 @@ let timesNote = '';
   const angles = views.map(v => L.mrLookAngle(v)).sort((a, b) => a - b);
   if (views.length !== 16 || angles.some((a, i) => a !== i * 22.5)) fail(`littlezomb's views are at ${angles.join(', ')} degrees, not every 22.5`);
   const dirs = new Set(views.map(v => L.mrLookWalk(v, 1).dir));
-  if (dirs.size !== 5) fail(`the views pick ${dirs.size} of the 1996 walk's 5 directions`);
+  if (dirs.size !== 5) fail(`the views' walks are ${dirs.size} of the 1996 walk's 5 directions`);
   for (const [v, dir, facing] of [[22, 0, 0], [88, 4, 0], [66, 2, 0], [44, 2, 1]]) {
     const w = L.mrLookWalk(v, 1);
     if (w.dir !== dir || w.facing !== facing) fail(`view ${v} walks ${w.dir} facing ${w.facing}, not ${dir} facing ${facing}`);
@@ -211,7 +211,7 @@ let timesNote = '';
   }
   for (const set of L.MR_LOOK_SETS) if (![...game.keys()].some(k => k.endsWith(set.file))) fail(`${set.file} is not on the disc`);
   if (haveDisc()) {
-    // each proposed 1996 script draws a Zoombini, near or tumbling, and fits
+    // in each proposed 1996 script there is a Zoombini, near or tumbling, and it fits
     // the feet it is proposed for; the body held still at the origin
     const arcs = {};
     const Z = site();
@@ -242,7 +242,7 @@ let timesNote = '';
       const best = Z.mrLookTumblePose(tumble, { feet, nose: 1, hair: 1, eyes: 1 }, Z.mrLookAngle(v));
       if (!best || best.off > 25) fail(`cannon view ${v}: the nearest tumble pose's head is ${best ? best.off.toFixed(0) : '?'} degrees off`);
     }
-    if (scripts < 40) fail(`only ${scripts} proposed scripts read`);
+    if (scripts < 40) fail(`only ${scripts} proposed scripts are readable`);
     // the mod (js/zb-mountain-mod.js): every set of MR_MOD_SETS written
     // and read back, with Mountain Rescue's views and, except for the walks,
     // its frame counts, every frame of a set the same size; the walk with
@@ -283,14 +283,14 @@ let timesNote = '';
     if (walkSets[2].dy < 20 || walkSets[4].dy < 20) fail(`the walk mod lifts the spring ${walkSets[2].dy} and the propeller ${walkSets[4].dy}, too little for their rise`);
     const exe = bytesOf('INSTALL/hd/zoombini2.exe'), patched = Z.mrModExe(exe, groups);
     const P = Z.mrModPe(patched), zb = P.sections.find(s => s.name === '.zb96'), dvp = new DataView(patched.buffer);
-    if (P.sections.length !== Z.mrModPe(exe).sections.length + 1 || !zb) fail('the patched program has no new section');
+    if (P.sections.length !== Z.mrModPe(exe).sections.length + 1 || !zb) fail('there is no new section in the patched program');
     for (const at of [Z.MR_MOD_EXE.loaderEntry.at, Z.MR_MOD_EXE.load.at, ...Z.MR_MOD_EXE.sites.map(s => s.at), Z.MR_MOD_EXE.limit.at, Z.MR_MOD_EXE.sprite.at]) {
       const o = Z.mrModFileOffset(P, at), to = at + 5 + dvp.getInt32(o + 1, true) - P.base;
-      if (patched[o] !== 0xe9 || !zb || to < zb.va || to >= zb.va + 0x1000) fail(`the patched program has no jump into the new code at ${at.toString(16)}`);
+      if (patched[o] !== 0xe9 || !zb || to < zb.va || to >= zb.va + 0x1000) fail(`there is no jump into the new code in the patched program at ${at.toString(16)}`);
     }
     for (const g of groups.filter(x => x.whole)) for (const p of Z.mrModNamePointers(exe).get(g.file)) {
       const to = dvp.getUint32(p.at, true) - P.base;
-      if (to < zb.va || to >= zb.va + zb.vsize) fail(`the patched program still loads ${g.file} by its name at ${p.at.toString(16)}`);
+      if (to < zb.va || to >= zb.va + zb.vsize) fail(`the load of ${g.file} in the patched program is still by its old name at ${p.at.toString(16)}`);
     }
     let twice = false;
     try { Z.mrModExe(patched, groups); } catch { twice = true; }
@@ -308,7 +308,7 @@ const look = spawnSync('node', [path.join(ROOT, 'utilities', 'mountain_look_page
 const lookOut = (look.stdout || '') + (look.stderr || '');
 if (look.status !== 0) { bad++; console.log(lookOut.split('\n').filter(l => /FAIL|Error/.test(l)).slice(0, 20).join('\n') || 'FAIL the look check'); }
 const lookNote = /^SKIP/m.test(lookOut) ? ' The preview was not opened (' + lookOut.trim() + ').' : look.status === 0 ? ` The preview plays all ${(lookOut.match(/^ok /gm) || []).length} files beside their 1996 matches.` : '';
-const pageNote = /^SKIP/m.test(pageOut) ? ' The page was not opened (' + pageOut.trim() + ').' : page.status === 0 ? ' The page opens it and shows every view, desktop and phone.' : '';
+const pageNote = /^SKIP/m.test(pageOut) ? ' The page was not opened (' + pageOut.trim() + ').' : page.status === 0 ? ' In the page it opens, with every view shown, desktop and phone.' : '';
 console.log(`${iso.length} files on the ISO in ${reads} reads (${sampled} compared byte for byte), ${game.size} of the game's. `
   + `${counts.bb} .bb, ${counts.rb} .rb, ${counts.an} .an and ${counts.anm} .anm, with ${counts.frames} frames, `
   + `${bad ? bad + ' wrong' : 'every one pixel for pixel as mr_bitmap.py'} (${counts.dropped} pixels past the width dropped). `

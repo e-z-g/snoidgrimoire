@@ -1,4 +1,4 @@
-// Both games open in headless Chrome: the 1996 CD image from reference/ and
+// Both games, open in headless Chrome: the 1996 CD image from reference/ and
 // a remake build served as an address. Tries the bar's picker, Both, and a
 // screenshot of each game drawn in the other, and prints what the page
 // shows. With OUT it saves a picture of each step.

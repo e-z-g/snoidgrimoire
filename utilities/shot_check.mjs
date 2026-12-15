@@ -1,16 +1,16 @@
 // The screenshot reader (js/zb-shot.js), two ways:
 //
-//   - screenshots made here: a band dealt at each place drawn where the
-//     program puts it to wait (ZB_WAITING), over the place's picture, in
+//   - screenshots made here: a band dealt at each place drawn at its
+//     waiting places in the program (ZB_WAITING), over the place's picture, in
 //     the Windows colors and the stored ones, enlarged by several factors
 //     with each pixel copied, and some cropped. The reader finds the place,
 //     the offset and every Zoombini, and reads no trait wrong. A Zoombini
-//     mostly behind others may go unread or have a trait inferred, and the
-//     check counts those;
+//     mostly behind others may go unread or have a trait inferred, and those
+//     are counted;
 //   - screenshots taken in the game, in reference/screenshots (or
 //     $ZB_SCREENSHOTS), each with a .json beside it of what a person read
 //     off it by eye: the place, each Zoombini's origin and traits (four
-//     digits, as zbBandCode writes them), for the cliffs the pegs gone
+//     digits, as in zbBandCode), for the cliffs the pegs gone
 //     and the rule, for the caves the guardians' rules, and for a reader
 //     in a separate file its `state`. With "smooth": 1.5 the check also
 //     reads the screenshot enlarged that much with smoothing. The reader
@@ -66,7 +66,7 @@ function scene(key, band, level = 1) {
   return { pixels, pal, placed, grid: key === 'MAZE2' ? abyss(arc, pixels, band, level) : null };
 }
 /* The Abyss's grid as dealt for the band, drawn under the band as
-   ScummVM's renderGridCells draws it. Returns the deal's state. */
+   in ScummVM's renderGridCells. Returns the deal's state. */
 function abyss(arc, pixels, band, level) {
   const d = S.ZB_PUZZLES.get('MAZE2').deal(level, band, S.zbRandom(31 + level), {}, arc), st = d.state;
   const layout = S.zbMaze2Layout(arc, st.mazeLayoutRegsId), cells = S.zbMaze2Grid(layout, st.selectedPathSlots, st.waveGroupShapeBase).cells;

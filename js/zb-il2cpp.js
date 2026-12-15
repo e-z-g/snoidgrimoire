@@ -39,13 +39,13 @@
    16-23) and byref (bit 29). A generic class is the generic type's pointer
    then its class inst, an inst a count and a pointer to its arguments.
    Pointers are LC_DYLD_CHAINED_FIXUPS rebases (formats 2 and 6) in the
-   iPhone build, with the target in the low 36 bits. Steam's build has
-   LC_DYLD_INFO_ONLY instead, and its pointers are the plain addresses. The
+   iPhone build, with the target in the low 36 bits. In Steam's build
+   they are LC_DYLD_INFO_ONLY instead, and its pointers are the plain addresses. The
    image base is 0 in both. A universal binary starts with 0xCAFEBABE (big
    endian), a count, and for each Mach-O in it 20 bytes: the CPU type, its
    subtype, the offset, the size and the alignment. Arm64 is CPU type
-   0x0100000C. Steam's Windows build has GameAssembly.dll, an x86-64 PE32+
-   file: "MZ", the PE header's offset at 0x3C, "PE\0\0", the machine
+   0x0100000C. In Steam's Windows build the code is GameAssembly.dll, an x86-64
+   PE32+ file: "MZ", the PE header's offset at 0x3C, "PE\0\0", the machine
    (0x8664), the section count, the optional header's size at +20, then the
    optional header (magic 0x20B, the image base at +24) and 40 bytes a
    section (name, virtual size, address, raw size, file offset). Its
@@ -62,8 +62,8 @@
    string, enum (by its value__ field's type), UnityEngine.Object (a PPtr),
    one of Unity's types in ZB_IL2CPP_BUILTIN, a UnityEvent, a
    [Serializable] class or struct outside System, or an array or list of
-   one of those. The layout key of a generic class includes the types of
-   its arguments.
+   one of those. The types of a generic class's arguments are part of
+   its layout key.
    WHERE IT CAME FROM
    Il2CppDumper (Il2Cpp/MetadataClass.cs, Il2CppClass.cs, the registration
    search in its Mach-O plugins), LibCpp2IL (Cpp2IL's metadata and Mach-O
@@ -233,7 +233,7 @@ async function zbIl2cppElf(read) {
     if (type === 1) loads.push({ ...seg, name: flags & 2 ? 'RW' : 'R', writable: !!(flags & 2) });
     else if (type === 2) dynamic = seg;
   }
-  if (!dynamic) throw new Error('This ELF file has no dynamic segment.');
+  if (!dynamic) throw new Error('This ELF file is without a dynamic segment.');
   const fileOf = addr => {
     const s = loads.find(l => addr >= l.vmaddr && addr < l.vmaddr + l.filesize);
     if (!s) throw new Error(`The address 0x${addr.toString(16)} is not in the file.`);
@@ -332,7 +332,7 @@ async function zbIl2cppBinary(readFile, typeDefCount) {
 }
 
 /* The layout table: every class derived from MonoBehaviour or
-   ScriptableObject, and every class their fields use. `read` is as for
+   ScriptableObject, and the class of each of their fields. `read` is as for
    zbIl2cppBinary. */
 async function zbIl2cppLayouts(metadataBytes, read) {
   const md = zbIl2cppMetadata(metadataBytes);

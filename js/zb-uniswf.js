@@ -11,13 +11,13 @@
    text, movie clip, frame, action, array and dictionary, 755 the header.
    The header section (755) has a string, a 32-digit hex hash. A string is
    an int32 count of characters and the characters in UTF-8 (none over
-   665535). The string table follows (int32 count, strings), then the
+   665535). Next is the string table (int32 count, strings), then the
    assets (int32 count). Each asset is an int32 kind (0 movie clip, 1
    bitmap, 2 bitmap font, 3 shape, 4 export settings), its class name
    (a string, empty for every bitmap in the remake) and its character id. Last
    comes one string, the shared assets' name (empty in the remake), where
-   the program stops. The remake's files have one more string after it,
-   16 zeros, which nothing reads.
+   the program's reading ends. In the remake's files is one more string
+   after it, 16 zeros, unread.
    A movie clip (section 107): uint32 flags (1 shared, 2 scale-9 grid),
    the labels (int32 count, each a string and an int32 frame number from
    1), then the frames (int32 count). A frame is its display list (int32
@@ -49,8 +49,8 @@
    The export settings are a dictionary (section 111): an int32 count, each
    key a string and each value a section of type 1, 2, 3, 110 or 111. An
    array (110) has an int32 count of values.
-   Out: zbUniSwfRead gives the file's assets, by class name and by id.
-   zbUniSwfFrame gives a frame of a clip as a list of bitmaps to draw, in
+   Out: the result of zbUniSwfRead is the file's assets, by class name and
+   by id. That of zbUniSwfFrame is a frame of a clip as a list of bitmaps to draw, in
    order, each with its atlas, the rectangle in it and a matrix to the
    clip's space, nested clips resolved.
    WHERE IT CAME FROM

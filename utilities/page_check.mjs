@@ -1,19 +1,19 @@
 // index.html as a browser has it.
 //
 // Without a browser: every <script src> is there, none is a module and no
-// js/ file imports or exports (the page must work from file://), and no
+// js/ file imports or exports (the page must be usable from file://), and no
 // top-level name is declared in two scripts -- they share one global scope,
 // so the later would take precedence with no error to show it.
 //
 // In headless Chrome (utilities/browser.mjs), served over HTTP:
-//   - the page loads with no console error or exception and shows its start;
-//   - with the CD image from reference/ opened through ?src=, the map comes
-//     up first with its sixteen places; a wheel step at a time onto Pizza
+//   - the page is loaded with no console error or exception, at its start;
+//   - with the CD image from reference/ opened through ?src=, the map is
+//     the first view, with its sixteen places; a wheel step at a time onto Pizza
 //     Pass brings the address to it (#place=PIZZA) with its picture drawn,
 //     and steps back out return it to the map; an address given while a
 //     flight is under way replaces it; the map's views by
 //     address come up, a dealt puzzle among them, and every puzzle's
-//     panel draws at every level with one dealt; all 22 archives are listed, and a view of every
+//     panel is drawn at every level with one dealt; all 22 archives are listed, and a view of every
 //     resource type comes up with what it should show and no error -- on a
 //     desktop window and a phone's;
 //   - with WebGL (SwiftShader), #town stands you in Zoombiniville with all
@@ -260,7 +260,7 @@ const VIEWS = [
   ['FLEENS/REGS/4000', "/registration points for a sheet of 740 frames/.test(document.getElementById('view').textContent)"],
   ['FLEENS/SCRS/4000', "document.querySelectorAll('.frames tr').length > 1 && /body, feet, nose, eyes, and hair/.test(document.getElementById('view').textContent)"],
   ['PICKER/SCRB/1000', "document.querySelectorAll('.frames tr').length > 1"],
-  // Snoid scripts played: a Zoombini walking, a Fleen running, a tumble, a walk over its room.
+  // Snoid scripts in play: a Zoombini walking, a Fleen running, a tumble, a walk over its room.
   ['ZOOMBINI/SCRS/112', "document.querySelector('#snoid canvas') && /tick [1-9]/.test(document.getElementById('snoidTick').textContent) && /made for Zoombinis with roller skates/.test(document.getElementById('snoid').textContent)"],
   ['FLEENS/SCRS/4028', "document.querySelector('#snoid canvas') && /A Fleen:/.test(document.getElementById('snoid').textContent) && !document.querySelector('#snoid .warn')"],
   ['FLEENS/SCRS/6000', "document.querySelector('#snoid canvas') && /tumbling/.test(document.getElementById('snoid').textContent) && !document.querySelector('#snoid .warn')"],
@@ -405,7 +405,7 @@ try {
               const s = SAVES[0], diff = []; for (let i = 0; i < s.bytes.length; i++) if (saveFile.bytes[i] !== s.bytes[i]) diff.push(i);
               const at = zbSaveOffsets(s.state.layout.name).offsets.routeLevels;
               const ok = saveFile.name === 'ZOOM0000.TXT' && saveFile.bytes.length === s.bytes.length && diff.join() === String(at) && saveFile.bytes[at] === 2 && /it was 1, 1, 1, 1/.test(document.getElementById('view').textContent) && /crossed with nobody lost/.test(document.getElementById('view').textContent) && /0 of 3/.test(document.getElementById('view').textContent) && document.querySelector('[data-save-level][data-route="0"]').value === '2';
-              return ok ? '' : 'bytes changed at ' + diff.join(',') + ', the levels at ' + at + ', saved as ' + saveFile.name;
+              return ok ? '' : 'changed bytes at ' + diff.join(',') + ', the levels at ' + at + ', saved as ' + saveFile.name;
             })()`);
           }
           results.push({ hash: 'saves, a route at level 3 and saved', met: !note, ms: Date.now() - t0, wide: false, note });
@@ -427,7 +427,7 @@ try {
       },
     });
     for (const e of pageErrors(r.console)) fail(`${dev.name} (${describe(e)})`);
-    if (!r.met) { fail(`${dev.name}: the map did not come up first from the CD image`); continue; }
+    if (!r.met) { fail(`${dev.name}: the map is not the first view from the CD image`); continue; }
     for (const v of r.more) {
       if (!v.met) fail(`${dev.name} #${v.hash}: did not come up${v.note ? ' (' + v.note + ')' : ''}`);
       if (v.wide) fail(`${dev.name} #${v.hash}: wider than the screen`);

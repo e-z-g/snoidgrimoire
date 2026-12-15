@@ -3,21 +3,21 @@
    =========================================================================
 
    The map is one picture, as StarGrimoire's universe and grimoire's World
-   tab are: RODMAP's painting, 640 x 480, with the icons and roads its
-   scripts draw over it (zbJourneyMap), and each place a window at its icon
-   in which the page draws the place's picture, the scene its page opens
-   on, scaled down to fit. A place is not somewhere you go but something
+   tab are: RODMAP's painting, 640 x 480, with the icons and roads of its
+   scripts over it (zbJourneyMap), and each place a window at its icon
+   with the place's picture in it, the first scene of its page, scaled
+   down to fit. A place is not somewhere you go but something
    that grows as you zoom in: its picture begins to replace its icon when
    its window is TUNE.fadeFrom pixels across and has replaced it at fadeTo.
-   The page reads which place you are in off the view (mapSettle): the one
+   The place you are in comes from the view (mapSettle): it is the one
    whose window covers the middle of the screen and fills a good part of
    it. The bar, the panel and the address follow. Going in is
    StarGrimoire's zoom onto a point (mapZoomVia); a long way across is van
    Wijk and Nuij's path (mapZoomPath). The address has where you are
    (#journey, #journey&place=PIZZA, #place=PIZZA, and &level=3 at a level
-   other than the first), so Back works and a place can be linked. A
-   puzzle's panel gives its rules at the level (zb-puzzle.js) and can deal
-   one, a band and the puzzle set for it, from a seed in the address
+   other than the first), so Back works and a place can be linked. In a
+   puzzle's panel are its rules at the level (zb-puzzle.js), and there
+   the visitor can deal one, a band and the puzzle set for it, from a seed in the address
    (&deal=, and &band= for a band of fewer than 16), so a dealt puzzle can
    be linked.
 
@@ -28,7 +28,7 @@
    to its nearest neighbor across, at most 60 map pixels, so no two meet;
    the land around the place you are in darkens as it fills the screen; the
    roads are drawn in one level's colors at a time, the level the tools
-   pick, where the game draws each in the level it was crossed at; the map
+   pick, where in the game each is in the level it was crossed at; the map
    is drawn pixel for pixel when magnified and smoothed when shrunk. From
    archive.org, a place's archive is fetched only when you are in it or
    pick it, and its icon stays until it has come.
@@ -61,7 +61,7 @@ function jOnMap(key) { return JMAP && JMAP.places.find(p => p.key === key); }
 function journeyAvailable() { return ARCHIVES.has('RODMAP') || ARCHIVES.has('MAP'); }
 function isJourneyHash() { return /^#(journey|place=)/.test(location.hash); }
 
-/* The map, read the first time a view needs it: RODMAP, or MAP where only
+/* The map, read for the first view that is on it: RODMAP, or MAP where only
    the European layout's archive is there. From archive.org, the page
    fetches it before reading it. */
 async function journeyLoad() {
@@ -342,7 +342,7 @@ function mapAnimate(ms, step) {
     requestAnimationFrame(f);
   });
 }
-/* grimoire's atlasZoomOnto, as StarGrimoire's zoomVia makes it general:
+/* grimoire's atlasZoomOnto, in the general form of StarGrimoire's zoomVia:
    the scale goes geometrically from where it is to `to`'s, while the map
    point (hx, hy) slides in a straight line from where it is on the screen
    to where `to` has it. */
@@ -353,8 +353,8 @@ function mapZoomVia(hx, hy, to, ms) {
     JCAM.s = s; JCAM.x = hx - (cx - JCW / 2) / s; JCAM.y = hy - (cy - JCH / 2) / s;
   });
 }
-/* van Wijk and Nuij's smooth zoom (2003), the path that d3's
-   interpolateZoom follows: out as far as the distance needs, across, and
+/* van Wijk and Nuij's smooth zoom (2003), the path of d3's
+   interpolateZoom: out as far as is right for the distance, across, and
    in again. A view is
    its middle and w, the shorter side in map pixels. As StarGrimoire's. */
 function mapZoomPath(a, b) {
@@ -390,8 +390,8 @@ async function mapFlyTo(to, quick) {
   Object.assign(JCAM, to);
   return true;
 }
-// A move, and what is so at its end, before mapSettle reads the view
-// again and writes the address. A second move during the first (Back
+// A move, and what is so at its end, before the next mapSettle of the
+// view and the address. A second move during the first (Back
 // pressed twice, a link followed mid-flight) starts from wherever the
 // first has reached.
 async function mapGo(to, instant, arrive) {

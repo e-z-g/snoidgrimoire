@@ -22,7 +22,7 @@
    level, REGS 16600-16609 in MAZE2, the program taking each level's two
    in turn over a session, the first first; at level 4 a third layout
    serves a band of fewer than five. The layouts are read from the
-   archive the deal is given, as the program reads them; the 2001
+   archive the deal is given, as in the program; the 2001
    release's maze2.mhk is expected to hold the same, and a layout missing
    from it throws an Error rather than being made up.
 
@@ -41,9 +41,9 @@
    layout's records.
 
    Before the features, seven draws give the color groups 2-8 each one of
-   seven colors, all different; group 1 is white. After them, the
-   program draws a frame interval (20-25) for each square, which only
-   paces the animation and is left out here.
+   seven colors, all different; group 1 is white. After them is a
+   draw of a frame interval (20-25) for each square, which is only for
+   the animation's pace and is left out here.
 
    WHERE IT CAME FROM
    ScummVM's Zoombinis branch, zoombini_pages/puzzle_maze.cpp and .h
@@ -73,10 +73,10 @@
    (0x4af5aa), so it is often 0 and the next fallback is taken. The Mac
    build matches where it was read: SETLEVELTWOKEYANDNONKEYGROUPS (the
    twin of 0x43356d) and PROCESSFEATUREDIVERTER.
-   The program and ScummVM differ in two lines, followed here as the
-   program has them: in the last pair of 0x43356d (level 3's first
+   The program and ScummVM differ in two lines, followed here as in the
+   program: in the last pair of 0x43356d (level 3's first
    layout) and of 0x4339fc, when the rest of the band shows four features
-   or fewer, the program looks for the commonest feature excluding none
+   or fewer, the program's search is for the commonest feature excluding none
    (0x4339b6 and 0x433ddf push 0; the Mac's GETMOSTCOMMONATTRIBUTE is
    passed 0 too), where ScummVM excludes the slot just drawn. It cannot
    change a deal: the slot just drawn is one nobody left has, unless the
@@ -159,7 +159,7 @@ const ZB_MAZE2_EXITS = [
 
 /* The layouts are MAZE2's REGS 16600-16609 but 16607, which the program
    never picks (its level-4 counter steps 0, 2, 0; ScummVM can restore
-   it), read from the archive as loadAndParseRegsData reads them: a
+   it), read from the archive as in loadAndParseRegsData: a
    header of ten words, the number of records and nine launcher seats
    (1-14, or 0 for none), then ten-word records: type, row, column,
    color group, the four ways it may point (0-3, as 1 or 0), the way it
@@ -316,8 +316,8 @@ function zbMaze2Slots(layoutLevel, variant, band, rnd) {
     free = counts.map((c, i) => (c ? 0 : i));
     freeCount = free.filter(Boolean).length;
   };
-  /* Drawn from 1 to the number of slots, as the program draws; with none
-     it draws from 0 to 0, which does not step the generator. */
+  /* Drawn from 1 to the number of slots, as in the program; with none
+     the draw is from 0 to 0, which does not step the generator. */
   const randomReachableSlot = () => (reachCount > 0 ? reach[rnd.range(1, reachCount)] : reach[0]);
   /* The program's quirk (0x4336a8): the draw is 1 to the number of free
      slots, but it indexes the list of all 21, where a slot someone has is
@@ -693,14 +693,14 @@ ZB_PUZZLES.set('MAZE2', {
   levels: [
     { rule: 'Four feature arrows. The first two show one feature, the most common one that two to five of the band share. The other two show features of the rest of the band, each one held by no more than half of those left. If the rest all look alike, they show features nobody has, picked at random. The two layouts (REGS 16600 and 16601) take turns.',
       chances: 'None are counted. A Zoombini whose bubble falls into a whirlpool or hits another bubble does not cross. One that floats back to the lower left can be sent again.',
-      notes: ['The program starts every session on each level’s first layout and then alternates. ScummVM has an option to start on either one.'] },
+      notes: ['Every session starts on each level’s first layout, and then the layouts alternate. ScummVM has an option to start on either one.'] },
     { rule: 'On the first layout (REGS 16602), the shared feature goes on three of five feature arrows. The second layout (16603) has colored squares, which turn the arrows of their color, and eight feature arrows. The shared feature is on two of them. Three features of the Zoombinis that have it are on the next ones, each the rarest left, with the first one used twice. The last two show features of the rest, as at level 1.',
       chances: 'None are counted, as at every level.' },
     { rule: 'The first layout (REGS 16604) has seven feature arrows, dealt like level 2’s second layout but with the first of the three on only one arrow. The second (16605) has eight. On it, one rare feature is set aside first and goes on two arrows next to the shared feature’s two. Then come two features of the Zoombinis with the shared feature, and two of the rest.',
       chances: 'None are counted, as at every level.' },
     { rule: 'Nine feature arrows, on REGS 16606 and 16608 in turn. For a band of fewer than five, there are eight on 16609, dealt like level 3’s second layout. The arrows show three rare features, each from a Zoombini that has none of the earlier ones. Then come a feature that only one of the rest has (or one of the three again), a fourth rare feature, two features of Zoombinis that share none with those set aside, and two of all twenty picked at random. Sticky squares hold a bubble, and the band may have to go by way of the upper left or the lower right.',
       chances: 'None are counted, as at every level.',
-      notes: ['ScummVM can restore a third layout, REGS 16607, which the program never picks, because its level 4 counter steps by two.'] },
+      notes: ['ScummVM can restore a third layout, REGS 16607, which is never picked in the game, because the level 4 counter steps by two.'] },
   ],
   archive: 'MAZE2',
   deal(level, band, rnd, journey = {}, arc) {
@@ -754,8 +754,8 @@ ZB_PUZZLES.set('MAZE2', {
     });
     return { setup, answer, marks, state };
   },
-  /* Nothing is hidden, but the program chooses the layout and the features
-     the feature arrows show: those are the fields. */
+  /* Nothing is hidden, but the layout and the features
+     on the feature arrows are the program's choice: those are the fields. */
   form(level, band, state, arc) {
     const layouts = zbMaze2LevelLayouts(level, band);
     const layout = zbMaze2Layout(arc, state.mazeLayoutRegsId);
@@ -793,7 +793,7 @@ ZB_PUZZLES.set('MAZE2', {
    With the grid known, how many of the band can float across, and in what
    order, sending one Zoombini at a time and waiting until every bubble has
    stopped: the orders that ScummVM's answer finder plays, each launch
-   played frame by frame as the program plays it (zbMaze2Run). Launching
+   played frame by frame as in the program (zbMaze2Run). Launching
    while others float is not searched; zbMaze2CanCross bounds what it could
    add. */
 
@@ -844,7 +844,7 @@ function zbMaze2Board(band, state, arc) {
 const ZB_MAZE2_STEP = 7;
 const ZB_MAZE2_CLAIM = 3;
 
-/* One launch, played frame by frame as the program plays it, until every
+/* One launch, played frame by frame as in the program, until every
    bubble it sets moving has stopped. token (a kind, or a band member)
    starts from start [row, col, direction]. Each frame the bubbles that
    reach a square are dealt with by its type (the program's per-frame
@@ -1141,7 +1141,7 @@ function zbMaze2Search(B, band, deadline) {
     }
     return out;
   };
-  /* The rule of thumb, when the search runs out of time: from where the
+  /* The rule of thumb, for when the search's time is up: from where the
      grid stands, look a few thousand arrangements ahead for the nearest
      launch with more across than lost, make it, and go on. */
   const greedy = (st, cap = 3000) => {
@@ -1342,14 +1342,14 @@ function zbMaze2Solve(band, state, arc, opts = {}) {
   exact = proven && most >= upper;
   const notes = [
     'To cross, a bubble must float out at the upper right. A Zoombini lost in a whirlpool, or in a collision with another bubble, does not cross. One that floats back to the lower left, or comes out at the upper left or lower right, may be launched again from a launcher there.',
-    'The orders searched send one Zoombini at a time and wait until every bubble has stopped. Each launch is played frame by frame, as the program plays it. A captive knocked off a sticky square, or freed by a colored square, floats along with the bubble that freed it. Two bubbles that enter one square together are both lost.',
+    'The orders searched send one Zoombini at a time and wait until every bubble has stopped. Each launch is played frame by frame, as in the game. A captive knocked off a sticky square, or freed by a colored square, floats along with the bubble that freed it. Two bubbles that enter one square together are both lost.',
     'Zoombinis turned by the same feature arrows go the same ways, so orders that differ only in which of them is sent are counted as one.',
     'The simplest order has the fewest launches for the most Zoombinis across. The others listed start with a different launch and lose no more to whirlpools.',
   ];
   if (!shortest) notes.push(proven
     ? `The full search did not finish in time, but the order found brings everyone across who could ever cross, so it is the most. It may not use the fewest launches, and no other orders are listed.`
     : `The search stopped after ${budget} ms. This is the best order it found, using a rule of thumb that makes the nearest launch that sends more across than it loses. It may not be the most possible one at a time.`);
-  if (most < upper) notes.push(`${proven ? `One at a time, ${most} is the most.` : `One at a time, ${most} is the best found.`} The program lets a Zoombini launch while others are still floating. Then two bubbles can both pass an arrow before either one reaches the square that turns it. This page does not search that. However the launches are timed, no more than ${upper} can cross. Those are the Zoombinis whose bubbles could reach the far side with every turning arrow pointing any way it can.`);
+  if (most < upper) notes.push(`${proven ? `One at a time, ${most} is the most.` : `One at a time, ${most} is the best found.`} In the game a player can launch a Zoombini while others are still floating. Then two bubbles can both pass an arrow before either one reaches the square that turns it. Such orders are not searched here. However the launches are timed, no more than ${upper} can cross. Those are the Zoombinis whose bubbles could reach the far side with every turning arrow pointing any way it can.`);
   return { most, exact, ways: null, solutions, notes, ms: Date.now() - t0, oneAtATime: { most, proven }, upper };
 }
 

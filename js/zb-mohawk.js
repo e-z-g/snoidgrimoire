@@ -1,15 +1,15 @@
-/* zb-mohawk.js -- a Mohawk archive opened, and the resource types on the
+/* zb-mohawk.js -- the reader of a Mohawk archive, and the resource types on the
    Zoombinis disc besides its bitmaps, decoded to plain data.
    =========================================================================
    Needs mac-bytes.js. zb-bitmap.js, beside it, does tBMP and the palettes.
 
-   Brøderbund's Mohawk engine stores everything a scene needs in one `.MHK`
+   In Brøderbund's Mohawk engine, everything for a scene is in one `.MHK`
    archive: a `MHWK` header, a `RSRC` directory of four-letter types, each
    with its ids and optional names, and a file table with the position of
    each resource's bytes. `openMohawk(bytes)` returns the archive as an object,
    so any number can be open together; every structural offset is checked
-   before it is followed, so a file that is not an archive throws an error
-   rather than listing invented resources.
+   before it is followed, so a file that is not an archive is an error
+   rather than a list of invented resources.
 
    WHERE THE FORMATS CAME FROM
    The container and the WAVE and MIDI chunks are ScummVM's

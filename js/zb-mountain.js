@@ -20,14 +20,14 @@
            step:n wait:n.
    The header of .bb and .rb is six u32 words: a word of no known use, a
    stamp, the body's size, the width, the height and another word of no
-   known use. Twenty .rb files have a segment one pixel past the width,
-   whose pixels the reader drops.
+   known use. In twenty .rb files a segment is one pixel past the width,
+   and its pixels are dropped.
    WHERE IT CAME FROM
    Read from the files on 24 November 2026, with zoombini-workbench's
    tools/mountain/mr_bitmap.py, which decodes all 845 picture files of
    the disc. doc/MOUNTAIN-RESCUE.md has the layouts and the places.
    =========================================================================
-   Bytes in, pictures out. No DOM, so Node's checks load it too. */
+   Bytes in, pictures out. No DOM, so it is usable in Node's checks too. */
 
 /* The places, in the order of the program's code, with their folders in
    Data/Bmp and the names that the user's guide gives them. */
@@ -64,12 +64,12 @@ const MR_LEVELS = ['Not So Easy', 'Oh So Hard', 'Very Hard'];
 const MR_PUZZLES = {
   crazy_turtle: {
     from: 'program',
-    goal: 'The Zoombinis cross the river on the backs of baby turtles, in one order only. The program picks one trait at random and shuffles its five values into an order, and the band must cross in that order, sorted by the trait. At Very Hard it picks a second trait and shuffles its values too, and Zoombinis with the same value of the first trait go in the second trait\'s order. A Zoombini is right on a turtle when its values of those traits match the order there, so Zoombinis alike in them can swap. Signs on the tree give some places of the order. A wrong placement breaks a beam of the dock and sends the Zoombini to the last open turtle where it would be right.',
+    goal: 'The Zoombinis cross the river on the backs of baby turtles, in one order only. The order is one trait, picked at random, with its five values shuffled, and the band must cross in that order, sorted by the trait. At Very Hard a second trait is picked and its values are shuffled too, and Zoombinis with the same value of the first trait go in the second trait\'s order. A Zoombini is right on a turtle when its values of those traits match the order there, so Zoombinis alike in them can swap. Signs on the tree give some places of the order. A wrong placement breaks a beam of the dock and sends the Zoombini to the last open turtle where it would be right.',
     levels: ['All five signs, and 3 wrong placements.', 'One sign or two, each half the time, and 5 wrong placements with one sign or 4 with two.', 'One sign, with both traits\' values at that place, and 6 wrong placements.'],
   },
   waterslide: {
     from: 'program',
-    goal: 'Zoombinis stand at the junctions of pipes, and each pipe is labeled with a trait. A pipe fills with water when the Zoombinis at its two ends have the same value of that trait. The program builds an answer from the band and labels the pipes from it, so every pipe but a dead one has a pair that fills it. When the master valve opens, the Zoombinis on the filled pipes go down the waterfall one at a time, and the rest stay.',
+    goal: 'Zoombinis stand at the junctions of pipes, and each pipe is labeled with a trait. A pipe fills with water when the Zoombinis at its two ends have the same value of that trait. The pipes are labeled from an answer built from the band, so every pipe but a dead one has a pair that fills it. When the master valve opens, the Zoombinis on the filled pipes go down the waterfall one at a time, and the rest stay.',
     levels: ['Pairs. Eight junctions, each for two Zoombinis that share the trait on its pipe, and each pipe counts alone. A Zoombini with no partner in the band stands alone.', 'One random Zoombini in the middle and five spokes of three junctions leading to it. Each Zoombini shares a trait with the one inward of it. A junction with no partner has a dead pipe, after up to 100 deals, and any two Zoombinis fill it. An empty pipe drains the pipes outward of it on its spoke.', 'A network of 16 junctions grown out from the middle, the hardest Zoombini to pair first. Each Zoombini stands beside one that shares a trait. When no Zoombini left fits anywhere, the first one left stands at a dead pipe. The program deals again for fewer dead pipes. A filled pipe counts only while filled pipes link it to the middle.'],
   },
   aquacube: {
@@ -79,18 +79,18 @@ const MR_PUZZLES = {
   },
   magic_wall: {
     from: 'program',
-    goal: 'Scarab beetles sit on colored markers, and each tablet swaps the beetles on pairs of markers or moves a beetle from one marker to another. The puzzles are designs in the disc\'s file bmp/magic_wall/DEFAULT.ZTL. The program picks a design for the level, as often as its weight, and puts up to five tablets on the wall from it. Each beetle starts on the marker of its color, and the program scrambles them with 4 to 6 random presses of the tablets. It scrambles again, up to six times, until it finds a scramble that six presses cannot undo. When every beetle is home the lights over the four doors are on, and the lever lets four Zoombinis through. Then the program deals a new wall for the next four. Moves are unlimited.',
+    goal: 'Scarab beetles sit on colored markers, and each tablet swaps the beetles on pairs of markers or moves a beetle from one marker to another. The puzzles are designs in the disc\'s file bmp/magic_wall/DEFAULT.ZTL. The design for the level is picked as often as its weight, and up to five tablets from it are on the wall. Each beetle starts on the marker of its color, and the program scrambles them with 4 to 6 random presses of the tablets. It scrambles again, up to six times, until it finds a scramble that six presses cannot undo. When every beetle is home the lights over the four doors are on, and the lever lets four Zoombinis through. Then the program deals a new wall for the next four. Moves are unlimited.',
     levels: ['One of six designs, with 5 to 8 markers.', 'One of six designs, with 5 to 8 markers.', 'One of four designs in use, with 5 to 9 markers.'],
   },
   chez_norf: {
     from: 'program',
-    goal: 'Each Norf gives clues to the meal it orders, and a tray from the refrigerator goes in front of a Norf. The orders do not depend on the band. Each level has four scenarios, and the program picks one at random. A scenario fixes which Norfs share a food, which order nothing from a group, and the clue each Norf speaks, such as that it alone orders a sandwich or that both its neighbors order milk. The program shuffles which dishes, drinks and desserts fill the scenario, in the orders and the clues alike. Each right meal lets Zoombinis stop working.',
+    goal: 'Each Norf gives clues to the meal it orders, and a tray from the refrigerator goes in front of a Norf. The orders do not depend on the band. Each level has four scenarios, and one is picked at random. A scenario fixes which Norfs share a food, which order nothing from a group, and the clue each Norf speaks, such as that it alone orders a sandwich or that both its neighbors order milk. The program shuffles which dishes, drinks and desserts fill the scenario, in the orders and the clues alike. Each right meal lets Zoombinis stop working.',
     levels: ['Four Norfs, trays of a dish and a drink. Each right meal lets 2 Zoombinis go.', 'Four Norfs, trays of a dish, a drink and a dessert. Each right meal lets 2 Zoombinis go.', 'Six Norfs, trays of a dish, a drink and a dessert. The right meals let 2, 2, 1, 1, 1 and 1 Zoombinis go.'],
   },
   mystic_marsh: {
     from: 'program',
     goal: 'The program generates the marsh for the band from one of nine fixed grids. A Zoombini sent in at an entrance floats in a bubble, and the symbols turn it. Arrows turn every bubble. Trait diverters turn only Zoombinis with one value of one trait. One-time diverters turn one bubble and then let the rest pass, and cycling diverters turn bubbles each way by turns. A bubble on a spot waits until another bubble reaches the spot\'s trigger or comes in behind it. Rotators turn bubbles a quarter turn and elbows bounce them. Two bubbles that meet in a cell or pass through each other pop, and a bubble that falls into a whirlpool leaves the grid. Either way the Zoombini goes back. A bubble that reaches the end crosses.',
-    levels: ['One entrance and two routes, taken by turns. On each route one trait diverter sends one value into a whirlpool and another sends a second value across to the other route. The program tries up to 30 grids and uses the one that scores best, with every part in use and the routes even.', 'Three entrances and three trait diverters, one of four grids. The diverters\' values split the band into about a half, a quarter and an eighth.', 'Four rings of rotators, one of two grids. Each ring has five trait diverters, one for each value of one trait, four traits in all, picked from two Zoombinis of the band that differ.'],
+    levels: ['One entrance and two routes, taken by turns. On each route one trait diverter sends one value into a whirlpool and another sends a second value across to the other route. The grid is the best scoring of up to 30 tried, with every part in use and the routes even.', 'Three entrances and three trait diverters, one of four grids. The diverters\' values split the band into about a half, a quarter and an eighth.', 'Four rings of rotators, one of two grids. Each ring has five trait diverters, one for each value of one trait, four traits in all, picked from two Zoombinis of the band that differ.'],
   },
   wall_of_fleens: {
     from: 'program',
@@ -99,8 +99,8 @@ const MR_PUZZLES = {
   },
   snowboard: {
     from: 'program',
-    goal: 'The slope forks three times into four trails. The first fork sends a Zoombini one way by one trait, and the two forks below it both test a second trait. So the trails take Zoombinis with both traits matched, the first only, the second only, and neither. Each value is one the band has, and the program deals again until the band spreads well over the trails. A Zoombini down a wrong trail bumps a Norf, and too many bumps close the slopes.',
-    levels: ['The sign shows the forks. Each fork matches one value, and the Norfs allow 2 bumps.', 'The sign is hidden. Each fork matches one value, and the Norfs allow 4 bumps.', 'The sign is hidden. Each fork matches either of two values, and the Norfs allow 4 bumps.'],
+    goal: 'The slope forks three times into four trails. At the first fork a Zoombini goes one way by one trait, and at the two forks below it the way is by a second trait. So the trails take Zoombinis with both traits matched, the first only, the second only, and neither. Each value is one the band has, and the program deals again until the band spreads well over the trails. A Zoombini down a wrong trail bumps a Norf, and too many bumps close the slopes.',
+    levels: ['The sign shows the forks. Each fork is for one value, and the Norfs allow 2 bumps.', 'The sign is hidden. Each fork is for one value, and the Norfs allow 4 bumps.', 'The sign is hidden. Each fork is for either of two values, and the Norfs allow 4 bumps.'],
   },
   boolies: {
     from: 'program',
@@ -176,7 +176,7 @@ function mrReadAn(b) {
 }
 
 /* The slots of an .anm: where each filled slot's frames are, without
-   decoding them. mrAnmFrame decodes one. */
+   decoding them. One is decoded by mrAnmFrame. */
 function mrAnmSlots(b) {
   const slots = [];
   let pos = 0;
@@ -334,17 +334,17 @@ function mrLooksLike(paths) {
 }
 
 /* Each .anm's time a frame, in milliseconds, out of zoombini2.exe. The
-   program loads an .anm with a call that pushes its name's address, and at
-   next gives its time a frame with a call whose first push is the
+   program's load of an .anm is a call after a push of its name's address,
+   and its time a frame is set next, by a call whose first push is the
    milliseconds
    (FUN_0045c510 and FUN_0045cec0 in the 2001 Windows build). This finds every
    push of a string ending .anm and the call after it, and reads the number
-   pushed right after that call. Of those, the pairs whose next call goes
-   where most go are the frame times. A time pushed from a register
+   pushed right after that call. Of those, the pairs whose next call is to
+   the commonest target are the frame times. A time pushed from a register
    (BigZomb.anm's) is left out. Returns Map(path in lower case, as
    mrGameFiles keys it -> ms). */
-/* zoombini2.exe's sections, a string at an address, and calls: the bytes a
-   reader of its code needs. */
+/* zoombini2.exe's sections, a string at an address, and calls: the bytes
+   required for reading its code. */
 function mrPe(exe) {
   const pe = mrU32(exe, 0x3c), count = mrU16(exe, pe + 6), optional = mrU16(exe, pe + 20);
   const base = mrU32(exe, pe + 24 + 28), sections = [];
@@ -372,7 +372,7 @@ function mrPe(exe) {
   };
   return { sections, code, at, text, target, isCode, callAfter };
 }
-/* A path as the program writes it, ./bmp/x.bmp or .\bmp\x.bmp, as
+/* A path as written in the program, ./bmp/x.bmp or .\bmp\x.bmp, as
    mrGameFiles keys it, in lower case. */
 const mrProgramPath = name => name.replace(/\\/g, '/').replace(/^\.?\//, '').toLowerCase();
 
@@ -404,7 +404,7 @@ function mrAnmFrameTimes(exe) {
 }
 
 /* The length of the 32-bit x86 instruction at b[pc], and what it does to
-   the eight general registers, as much as mrRegisters needs. Covers the
+   the eight general registers, as much as is required for mrRegisters. Covers the
    one-byte opcodes and the common 0F ones. Returns { len, op, modrm, imm }
    or null for an opcode outside those. */
 const MR_MODRM = new Set([0x00, 0x01, 0x02, 0x03, 0x08, 0x09, 0x0a, 0x0b, 0x10, 0x11, 0x12, 0x13, 0x18, 0x19, 0x1a, 0x1b, 0x20, 0x21, 0x22, 0x23, 0x28, 0x29, 0x2a, 0x2b, 0x30, 0x31, 0x32, 0x33, 0x38, 0x39, 0x3a, 0x3b, 0x62, 0x63, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89, 0x8a, 0x8b, 0x8c, 0x8d, 0x8e, 0x8f, 0xc4, 0xc5, 0xd0, 0xd1, 0xd2, 0xd3, 0xd8, 0xd9, 0xda, 0xdb, 0xdc, 0xdd, 0xde, 0xdf, 0xfe, 0xff]);
@@ -517,8 +517,8 @@ function mrRegistersAt(exe, i) {
    same name, or a printf format (f%dattend.bmp) when the scene builds it in
    a buffer first. This runs the instructions after the load (pushes, jumps,
    and cmp and jl for a loop over the frames, stepping over any other
-   instruction mrX86 decodes) up to a conditional branch, a return or another
-   call, with the registers as the function leaves them at the load
+   instruction decoded by mrX86) up to a conditional branch, a return or another
+   call, with the registers as they are after the function, at the load
    (mrRegistersAt). Returns [{ name, frames: [[frame, ms]] }], name as
    mrGameFiles keys a file but with .an, and a frame or time it cannot work
    out as null (FUN_00455f70 and FUN_00455f30 in the 2001 Windows build). */
@@ -589,7 +589,7 @@ function mrAnTimelines(exe) {
         pc += 5;
         continue;
       }
-      // anything else mrX86 decodes, up to a branch, a return or a call
+      // anything else decoded by mrX86, up to a branch, a return or a call
       const x = mrX86(exe, pc);
       if (!x || x.op === 0xe8 || x.op === 0xc3 || x.op === 0xc2 || (!x.two && x.op >= 0x70 && x.op <= 0x7f) || (x.two && x.op >= 0x80 && x.op <= 0x8f) || (x.op === 0xff && ((x.modrm >> 3) & 7) >= 2 && ((x.modrm >> 3) & 7) <= 5)) break;
       if (x.op === 0xff && ((x.modrm >> 3) & 7) === 6) stack.push(null);

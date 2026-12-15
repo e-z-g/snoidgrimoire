@@ -7,7 +7,7 @@
    it, that world is a cylinder: a pixel is 1/1920 of a turn across and as
    tall at eye height, and row HORIZON is level with the eye.
 
-   Then it is given depth, which the game never had, so that a headset or
+   Then it is given depth, which was never in the game, so that a headset or
    the ways of showing depth on a flat screen have something to show. The
    land's rows below the horizon are laid down as a floor EYE meters below
    the eye, each as far off as it must be to be seen at its height, out to
@@ -17,8 +17,8 @@
    lowest painted row), or just before the wall when its foot is above the
    horizon. The depth moves no point off the line it had from the middle,
    so from there the picture is the game's, unchanged; an eye moved aside,
-   or a second eye, is what shows the depth. The game has no record of
-   where its camera stood, so HORIZON, EYE and FAR are this file's
+   or a second eye, is what shows the depth. No record of where the
+   game's camera stood is in the game, so HORIZON, EYE and FAR are this file's
    estimates.
 
    Depth on a screen (TV.depth): none; Sway, the eye swinging SWAY meters
@@ -131,13 +131,13 @@ function townBuild() {
   for (const t of TSCENE.things) tCard(data, TATLAS.rects.get('1000/' + t.shape), t.x, t.y, tStandDist(t.y + tFoot(1000, t.shape)));
   townMesh('things', data);
   const now = performance.now();
-  // The game picks the slots at random; the page shows the first so many.
+  // In the game the slots are random; here they are the first so many.
   TANIM = TWORLD.slots.slice(0, TSCENE.inhabitants).map((inh, i) => {
     // One distance for all its frames, from the lowest foot among them.
     let foot = -Infinity;
     for (const f of inh.frames) if (f) foot = Math.max(foot, f.y + tFoot(4000, f.shape));
-    // The game gives each a frame interval of 4 to 6 ticks of its clock,
-    // which counts 17 ms (clockTime, zbtools debug.cpp), and a start at
+    // Each one's frame interval in the game is 4 to 6 ticks of its clock,
+    // a tick being 17 ms (clockTime, zbtools debug.cpp), and its start is
     // random; here they are spread the same way, fixed.
     return { inh, frame: (i * 7) % inh.frames.length, interval: (4 + (i % 3)) * 17, next: now, rho: tStandDist(foot) };
   });
@@ -182,7 +182,7 @@ function townTick(now) {
 const TOWN_VS = `attribute vec3 aPos; attribute vec2 aUv; attribute float aFade;
 uniform mat4 uProj; uniform mat4 uView; varying vec2 vUv; varying float vFade;
 void main() { vUv = aUv; vFade = aFade; gl_Position = uProj * uView * vec4(aPos, 1.0); }`;
-/* uCut drops a sprite's transparent pixels, so a card has its sprite's
+/* With uCut on, a sprite's transparent pixels are discarded, so a card has its sprite's
    shape. On the floor and the sky uBlur blurs the picture's edge row along
    the rim, and it fades into the average by a third of the way in, so it
    reads as ground and sky rather than as stripes. */
@@ -404,7 +404,7 @@ function townLoop(now) {
 }
 function townKick() { if (!TRAF && TGL && !TV.xr) TRAF = requestAnimationFrame(townLoop); }
 
-// Where the view looks, from the view on a screen: its yaw and pitch.
+// The view's direction, from the view on a screen: its yaw and pitch.
 function townLook() {
   if (TV.motion && TV.motion.q) {
     const m = townView();

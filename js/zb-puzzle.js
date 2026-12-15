@@ -1,16 +1,16 @@
 /* zb-puzzle.js -- the twelve puzzles' rules: what each hides from a band
    at each level, how many chances it gives, and how it deals the hidden
-   part out of the band in front of it, as the program does.
+   part out of the band in front of it, as in the program.
    =========================================================================
    Needs zb-journey.js. Each puzzle has a file,
    js/zb-puzzle-<archive in lower case>.js, which adds itself to
-   ZB_PUZZLES; this file has what they share: a Zoombini's four traits and
+   ZB_PUZZLES; in this file is what they share: a Zoombini's four traits and
    their names, the program's random numbers, a band dealt the way
-   Zoombini Isle deals one, and a puzzle dealt from a seed as the page
-   shows it.
+   Zoombini Isle deals one, and a puzzle dealt from a seed as it is on
+   the page.
 
    A Zoombini here is its four traits, { hair, eyes, nose, feet }, each
-   1-5, in the order the program stores them in a saved game (ScummVM's
+   1-5, in their order in a saved game (ScummVM's
    ZmbTrait: kTraitHair 0, kTraitEyes 1, kTraitNose 2, kTraitFeet 3). The
    program's puzzles mostly pack them into one 32-bit word instead, a byte
    a trait: feet in the lowest, then nose, eyes and hair.
@@ -30,16 +30,16 @@
               gives (mistakes, tries, or none counted), in sentences;
      archive  the archive its deal reads, if any: a puzzle whose layout
               is in its archive's resources (a maze's squares, a pond's
-              routes) reads it from there, as the rest of the site does,
+              routes) reads it from there, as everywhere on the site,
               and never has a copy of it;
      deal(level, band, rnd, journey, arc)
               the puzzle set up for this band at this level (1-4), with
-              rnd a zbRandom, drawing in the order the program draws.
+              rnd a zbRandom, drawing in the program's order.
               journey is an object shared by the deals of one journey,
               for what one puzzle leaves for the next (Allergic Cliffs'
               split, which the Stone Cold Caves avoid). arc is the
-              puzzle's archive opened (openMohawk), given whenever the
-              puzzle has an archive. It returns
+              puzzle's open archive (openMohawk), given whenever the
+              puzzle is one with an archive. It returns
                 { setup:  sentences, what the band sees on arrival;
                   answer: sentences, what is hidden;
                   marks:  per band member, a few words or null: where the
@@ -55,11 +55,11 @@
               kind 'choice' (value one of options' values), 'several' (an
               array of them, min to max long) or 'order' (all of them, in
               an order); options [{ value, label }], values strings or
-              numbers. Fields may depend on level and band.
+              numbers. A field may be different by level and band.
      edit(level, band, state, values, arc)
               the state with the fields' values ({ key: value }) put in,
               as a new state; throws an Error, with the fault in its
-              message, when they make no puzzle the program could set. The
+              message, when they make no puzzle that is possible in the program. The
               form of the result gives back the values put in.
      solve(level, band, state, arc, opts)
               with the hidden part known, the most of the band that can
@@ -89,10 +89,10 @@
               Both are bounded (opts.budget, milliseconds, a second or two
               by default) and say so in exact when they stop short.
      answer(level, band, state, node, arc)
-              what the game does with a strategy node's move when its
+              the game's answer to a strategy node's move when its
               hidden part is state's: the index in node.outcomes, or -1
               when no outcome is the game's (state is none of the
-              hypotheses). zbStrategyPlay walks a strategy with it.
+              hypotheses). It is the answer in zbStrategyPlay's walk of a strategy.
      A diagram is the puzzle drawn as data, for the page to paint:
               { width, height, items }, each item one of
                 { t: 'rect', x, y, w, h, r, fill, stroke }
@@ -178,7 +178,7 @@ function zbZoombiniWords(z) {
   return `${ZB_TRAIT_SHORT.hair[z.hair - 1]}, ${ZB_TRAIT_SHORT.eyes[z.eyes - 1].toLowerCase()}, `
     + `${ZB_TRAIT_SHORT.nose[z.nose - 1].toLowerCase()} nose, ${ZB_TRAIT_SHORT.feet[z.feet - 1].toLowerCase()}`;
 }
-/* The id the program gives a Zoombini's looks, 0-624 (ScummVM's snoid id). */
+/* The program's id for a Zoombini's looks, 0-624 (ScummVM's snoid id). */
 function zbZoombiniId(z) { return 125 * (z.hair - 1) + 25 * (z.eyes - 1) + 5 * (z.nose - 1) + (z.feet - 1); }
 
 /* The program's random numbers, from a seed (0 is taken as 1). */
@@ -226,7 +226,7 @@ function zbDealBand(rnd, n = 16) {
   return band;
 }
 
-/* A band as practice mode makes it when the map closes (zbtools' closeMap,
+/* A band as practice mode makes it when the player closes the map (zbtools' closeMap,
    ZOOMBINI.EXE segment 15 0x49e): n Zoombinis (16, or the size the debug
    + and - keys set), one at a time, every trait 1-5, hair first, with no
    limit on alike. */
@@ -240,7 +240,7 @@ function zbPracticeBand(rnd, n = 16) {
   return band;
 }
 
-/* A practice puzzle from the generator's state as the map closes: the
+/* A practice puzzle from the generator's state as the player closes the map: the
    band, then the puzzle dealt straight after it from the same run of
    numbers, as the game deals it (seen at the Allergic Cliffs and Pizza
    Pass with a program patched to start practice mode from a seed). The
@@ -255,11 +255,11 @@ function zbPracticeDeal(key, level, seed, n = 16, open = () => null) {
 /* A Zoombini's traits as the puzzles pack them: a byte each, feet lowest. */
 function zbPackTraits(z) { return (z.feet | z.nose << 8 | z.eyes << 16 | z.hair << 24) >>> 0; }
 
-/* A puzzle dealt from a seed, as the page shows it: a band of `size`
+/* A puzzle dealt from a seed, as it is on the page: a band of `size`
    dealt first, then the puzzles before this one on its route, each at the
    same level and crossed with no one lost, for what they leave the next,
    then this one; all from one run of the program's random numbers.
-   open(name) gives an archive opened, for a puzzle with an archive. */
+   open(name) is an open archive, for a puzzle with an archive. */
 function zbDealAt(key, level, seed, size = 16, open = () => null) {
   const rnd = zbRandom(seed);
   return zbDealWith(key, level, rnd, zbDealBand(rnd, size), open);
@@ -284,9 +284,8 @@ function zbDealArchives(key) {
 }
 
 /* A strategy played against a puzzle dealt (or edited): the node it ends
-   at, each move answered as the game would answer it (the puzzle's
-   answer), or null when the game gives an answer the strategy did not
-   expect. Its crossed is how many Zoombinis a player who plays for the
+   at, each move with the game's answer (the puzzle's answer), or null
+   when the game's answer is not among the strategy's outcomes. Its crossed is how many Zoombinis a player who plays for the
    worst brings across this puzzle. */
 function zbStrategyPlay(P, level, band, state, strategy, arc) {
   let node = strategy.root;

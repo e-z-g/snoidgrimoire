@@ -16,14 +16,14 @@
 //     it. Where they may differ: a profile tick's body and nose both at pose 4,
 //     which the fit cannot separate and the word can (they stand a pixel
 //     apart); and none else: the nine ticks of FLEENS 7026-7030
-//     and NET 13003-13004 written for an order their script never sets
+//     and NET 13003-13004 written for an order never set in their script
 //     (ZB_UNTRACED) are the only ones zbSnoidParts fits;
 //   - no tick of those scripts shown clear: one that draws nothing shows the
 //     last that draws again (zbSnoidShown), as the Zoombini maker plays them;
 //   - every pose of those scripts inside its block, for the feet its number
 //     gives (zbSnoidFeetOf) or else for some feet;
 //   - the walk (zbWalkDirection, zbWalkLeg): its slope thresholds and speeds
-//     as ScummVM's ZmbSnoid::calcPathSpeed has them in its text; ZOOMBINI
+//     as in the text of ScummVM's ZmbSnoid::calcPathSpeed; ZOOMBINI
 //     SCRS 100 + 5 x feet + direction, for every feet and direction, a walk
 //     of those feet in layout 1 (nose behind the body) exactly when going
 //     away (directions 3 and 4); every leg between two of a room's waypoints
@@ -140,7 +140,7 @@ if (fs.existsSync(cpp)) {
   const speeds = [...body.slice(0, 2500).matchAll(/sx = (\d+);\s*sy = -?(\d+);/g)].map(m => [+m[1], +m[2]]);
   if (JSON.stringify(cuts) !== JSON.stringify([['<=', -1409], ['<=', -332], ['<', 332], ['<', 1409]])) fail(`ScummVM's slope cuts are ${JSON.stringify(cuts)}`);
   if (JSON.stringify(speeds) !== JSON.stringify(S.ZB_WALK_SPEEDS)) fail(`ScummVM's walk speeds are ${JSON.stringify(speeds)}, the site's ${JSON.stringify(S.ZB_WALK_SPEEDS)}`);
-  // The cuts in the form zbWalkDirection uses, at each side of each: 1024 across
+  // The cuts in zbWalkDirection's form, at each side of each: 1024 across
   // and sl up the screen is a slope of sl.
   const at = sl => S.zbWalkDirection(1024, -sl);
   const sides = [[-1409, 0], [-1408, 1], [-332, 1], [-331, 2], [331, 2], [332, 3], [1408, 3], [1409, 4]];

@@ -3,18 +3,17 @@
    The picker, the folder picker, dropping files on the page, `?src=` for a
    page served over HTTP (comma-separated, archives or a CD image), and
    archive.org's copy, from which the page fetches every archive in turn,
-   starting with the one the open view needs.
+   starting with the one for the open view.
 
-   The page stores each archive it opens, from files or from archive.org,
-   in this browser's IndexedDB as it was read, as Cythera's grimoire stores
-   its archive. Edits stay out of the store, in the page, until the
+   Every open archive, from files or from archive.org, is in this
+   browser's IndexedDB as it was read, as in Cythera's grimoire. Edits stay out of the store, in the page, until the
    visitor saves them from Changes. A visit with no ?src opens the stored
-   set immediately, offline too. A new set replaces it, and the Forget
-   link at the top of Data's list clears it. Where the browser blocks
-   IndexedDB (some file:// pages, a private window), the page stores
-   nothing and works the same otherwise.
+   set immediately, offline too. A new set replaces it. The visitor
+   clears it with the Forget link at the top of Data's list. Where
+   IndexedDB is blocked (some file:// pages, a private window), nothing is
+   kept, and all else is the same.
 
-   ARCHIVES has an entry for every archive the page has, by upper-case name:
+   ARCHIVES is a map with an entry for every archive in the page, by upper-case name:
    { name, size, bytes, arc, error, remote }. `arc` is openMohawk's result,
    made the first time the archive is used.
 
@@ -97,7 +96,7 @@ async function openStoredArchives() {
   }
   STORED_IN_BROWSER = true;
   SOURCE = saved.source.label;
-  setStatus(`Opened the archives saved in this browser (${fmtBytes(saved.archives.reduce((n, r) => n + r.bytes.byteLength, 0))}).`);
+  setStatus(`Opened the archives in this browser's storage (${fmtBytes(saved.archives.reduce((n, r) => n + r.bytes.byteLength, 0))}).`);
   browseStart();
   if (saved.source.remote) fetchTheRest();
   return true;
@@ -119,7 +118,7 @@ function baseName(path) {
 }
 
 /* Take in [{ name, bytes }]: archives as they are, a CD image's DATA
-   archives. The status line shows the files it could not use. */
+   archives. The files not used are on the status line. */
 async function takeFiles(picked, source) {
   const refused = [];
   let took = 0;
@@ -175,7 +174,7 @@ function useRemote() {
   memoryBegin(REMOTE.label, true).then(() => { memoryKeep(); fetchTheRest(); });
 }
 /* Every archive archive.org has not sent yet, one after another, behind
-   whatever a view needs (ensureBytes shares a fetch already under way).
+   whatever is for the open view (ensureBytes shares a fetch already under way).
    The view showing is drawn again once the last is in. */
 let FETCHING_REST = null;
 function fetchTheRest() {
@@ -240,7 +239,7 @@ function ensureBytes(entry) {
   return p;
 }
 
-/* The archive opened, or null, with the reason in entry.error. */
+/* The archive, open, or null, with the reason in entry.error. */
 function openedArchive(entry) {
   if (entry.arc || entry.error || !entry.bytes) return entry.arc;
   try { entry.arc = openMohawk(entry.bytes); } catch (e) { entry.error = e.message; }
@@ -305,7 +304,7 @@ function wireOpening() {
     history.replaceState(null, '', location.pathname + location.search);
     if (ARCHIVES.size) browseStart(); else showStart();
   });
-  // A link to the start page, from a view that needs the 1996 game.
+  // A link to the start page, from a view of the 1996 game with nothing open.
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('[data-start]');
     if (!a) return;
@@ -336,8 +335,8 @@ function wireOpening() {
 
 /* The start page, with its pickers and archive.org's buttons, over a
    game already open: the way to open the 1996 game beside Mountain
-   Rescue, Island Odyssey or the remake. The bar stays, so a tab leads
-   back (route() hides the start page). */
+   Rescue, Island Odyssey or the remake. The bar stays, so the visitor
+   goes back by a tab (route() hides the start page). */
 function showStart() {
   for (const id of ['journey', 'town', 'solve', 'app']) document.getElementById(id).hidden = true;
   document.getElementById('start').hidden = false;

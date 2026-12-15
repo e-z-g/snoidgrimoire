@@ -233,7 +233,7 @@ function ioAoFrame(b, ao, i, colors) {
 
 /* An entry's kind by its name. */
 /* A .LIPS, as RCharacter::playSpeechUsingParts in trinket.dll reads it: three
-   i16 (a word under 0x200 for little-endian, a word the program never reads,
+   i16 (a word under 0x200 for little-endian, a word that is unused,
    and the count), then for each record an i16 mouth shape and a u32, high word
    first, that grows by one step each record (16.16 fixed point). The program
    uses the shapes only, each as step shape + 1 of the speaker's lips
@@ -443,7 +443,7 @@ function ioScriptSource(s) {
 
    The program, "Zoombinis Island Odyssey.exe", registers three kinds of
    character (RAttributeCharacter) at start-up with three `push <record>; call`
-   in a row to one function (0x40c9a0, at 0x409610). A record has the kind at
+   in a row to one function (0x40c9a0, at 0x409610). In a record are the kind at
    +0x00 (0 a Zoombini, 1 a Zerble, 2 a Zoombini with a caterpillar), the
    character's point at +0x04 and +0x08, the number of traits at +0x0c and the
    traits at +0x10 (each u32 values, u32 draw order and u32 base), the trait
@@ -647,7 +647,7 @@ const IO_PUZZLES = {
     rules: [
       'The greenhouse is 12 rows of 12 plants. A plant has three traits, color with 3 values and two more with 4 and 5 values, or 6 and 6 at Very Very Hard. Each trait\'s layout is a template from the disc\'s z3a4data.xml, turned one of four ways at random. Where the template has a blank, the plant\'s value is random.',
       'There are 12 moths, one for each value of the two traits besides color, 4 + 5 or 6 + 6, and each matches every plant with its value.',
-      'Above Not So Hard the program breaks the paths with 20 random swaps of two plants, and at Very Very Hard only two plants of one color swap. The wand has 30 swaps. At Very Very Hard a beetle comes in 10 seconds after the start and then every 8 seconds, at one of the three columns the template lists, and follows the color of the plant there.',
+      'Above Not So Hard the paths are broken by 20 random swaps of two plants, and at Very Very Hard each swap is of two plants of one color. The wand has 30 swaps. At Very Very Hard a beetle comes in 10 seconds after the start and then every 8 seconds, at one of the three columns the template lists, and follows the color of the plant there.',
     ],
     settings: [],
   },

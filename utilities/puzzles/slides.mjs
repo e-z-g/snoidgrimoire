@@ -5,7 +5,7 @@
 //     joining stones, searches and pruning, the stones the judge visits,
 //     and every cell's place on the screen, are ScummVM's, read from its
 //     text; the cell states and trait codes are its enums;
-//   - the program stores them as tables of 16-bit words, and they are in
+//   - in the program they are tables of 16-bit words, in
 //     ZOOMBINI.EXE: level 1's rows, level 3's rings, and level 4's two
 //     search lists in one run, as in the Win32 program; level 4's stones
 //     and joining stones each separate; the judge's list just before

@@ -12,13 +12,13 @@
 //     handleZoombiniPlacement's closed pair at level 1, read from the text
 //     and evaluated for every case;
 //   - ScummVM lists level 4's rules with the second trait's value changing
-//     fastest, the program (and the port) with the first's: the check reads
-//     ScummVM's loops to see that this is still so, and counts how often
+//     fastest, the program (and the port) with the first's: ScummVM's loops are
+//     read here to see that this is still so, and counts how often
 //     ScummVM's order would deal another rule;
 //   - over bands of 16, 11, 5 and 2 at each level, every deal is dealt
 //     again here, written out as ScummVM writes it (its counting loops,
 //     its random draws in order, the coin and the idle phases first), and
-//     must match; the rule has the level's form, the marks follow it, and
+//     must match; the rule is of the level's form, the marks are by it, and
 //     at level 1 an Allergic Cliffs count is avoided when it can be;
 //   - the workbench: the form gives back what is put in and throws on
 //     what no rule of the level's form is; the solution sends each Zoombini
@@ -31,7 +31,7 @@
 //     the puzzle's answer() picks that outcome at every move and
 //     zbStrategyPlay ends where the judge's play does,
 //     and no branch has fewer through than it guarantees; with fewer
-//     chances than the game gives, the guarantee is compared with a plain
+//     chances than the game's, the guarantee is compared with a plain
 //     minimax over every move, written out here, on small bands; and the
 //     times are kept.
 const KIND = { kTraitHair: 'hair', kTraitEyes: 'eyes', kTraitNose: 'nose', kTraitFeet: 'feet' };
@@ -68,7 +68,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   const r4 = S.zbTunnelsRules(4);
   const portFastFirst = same(r4[1], [{ kind: 'feet', values: [2] }, { kind: 'nose', values: [1] }]) && same(r4[5], [{ kind: 'feet', values: [1] }, { kind: 'nose', values: [2] }]);
   if (!scummFastSecond) fail('ScummVM no longer lists level 4 with the second trait fastest. See whether it now follows the program');
-  if (!portFastFirst) fail('the port\'s level 4 list does not have the first trait fastest, as the program\'s does');
+  if (!portFastFirst) fail('in the port\'s level 4 list the first trait is not fastest, as it is in the program\'s');
   // ScummVM's order, for the count below.
   const scumm4 = [];
   for (const [a, b] of S.ZB_TUNNELS_L4) for (let v = 1; v <= 5; v++) for (let w = 1; w <= 5; w++) scumm4.push([{ kind: a, values: [v] }, { kind: b, values: [w] }]);
@@ -199,7 +199,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
         const count = tries(band.length).find(t => t > 0 && t < 16 && counts.includes(t));
         const cands = rules.filter((r, i) => counts[i] === count);
         guards = [{ rule: cands[rnd.range(1, cands.length) - 1], traitMatchOnPrimarySide: rnd.bool() }];
-        if (d.state.matchCount !== count || band.filter(z => matchOne(z, guards[0].rule)).length !== count) { fail(`level 1: the deal splits ${d.state.matchCount}, the search stops at ${count}`); break; }
+        if (d.state.matchCount !== count || band.filter(z => matchOne(z, guards[0].rule)).length !== count) { fail(`level 1: the deal's split is ${d.state.matchCount}, the search's end is ${count}`); break; }
         // Again with that count left from the Allergic Cliffs: another count, if the band has one.
         const other = counts.some(c => c && c !== count);
         const e = P.deal(1, band, S.zbRandom(seed), { bridgeSplit: count });
@@ -264,7 +264,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   const nodeOk = (band, nd) => {
     const zs = nd.diagram.items.filter(it => it.t === 'zoombini').map(it => it.i).sort((a, b) => a - b);
     if (zs.join() !== band.map((_, i) => i).join()) return 'a diagram does not draw each Zoombini once';
-    if (nd.outcomes.length && (nd.zoombini == null || nd.where[nd.zoombini] >= 0 || !(nd.tunnel >= 0 && nd.tunnel < 4) || nd.move !== `Send Zoombini ${nd.zoombini + 1} into the ${S.ZB_TUNNELS_ENTRANCES[nd.tunnel]} tunnel.`)) return `a move is not one the game allows (${nd.move})`;
+    if (nd.outcomes.length && (nd.zoombini == null || nd.where[nd.zoombini] >= 0 || !(nd.tunnel >= 0 && nd.tunnel < 4) || nd.move !== `Send Zoombini ${nd.zoombini + 1} into the ${S.ZB_TUNNELS_ENTRANCES[nd.tunnel]} tunnel.`)) return `a move is not possible in the game (${nd.move})`;
     return null;
   };
   const walk = (band, nd, depth) => {

@@ -7,7 +7,7 @@
    the one it needs. FMOD is linked into the remake's UnityFramework, so
    the setup headers are found there: each starts with 5 and "vorbis", and
    the one whose CRC-32 matches the bank's is the one.
-   Ogg pages need the sample position of the packets that end on them.
+   In an Ogg page's header is the sample position of the packets that end on it.
    A packet's samples are a quarter of the last packet's block and a
    quarter of the packet's block, which is long or short by its mode, the
    bits after its first. The modes' long or short flags are read from the

@@ -12,12 +12,12 @@ const ZB_MOVIES = new Map();        // 'LOGO025.MOV' -> bytes
 const ZB_MOVIE_NAMES = ['LOGO025.MOV', 'LOGO025B.MOV', 'LOGO027.MOV', 'LOGO027B.MOV'];
 const ZB_MOVIE_REMOTE = name => 'https://archive.org/cors/logical-journey-of-the-zoombinis/Logical%20Journey%20of%20the%20Zoombinis.iso/DATA%2F' + name;
 const ZB_MOVIE_ABOUT = {
-  'LOGO025.MOV': 'the one the 1996 programs play',
+  'LOGO025.MOV': 'the one played in the 1996 programs',
   'LOGO025B.MOV': 'the same movie with its sound at twice the rate',
   'LOGO027.MOV': 'its sound at the Mac’s rate',
   'LOGO027B.MOV': 'its sound at twice the Mac’s rate',
 };
-let MOVIE_PLAYING = null;           // the player running, stopped when the view changes
+let MOVIE_PLAYING = null;           // the player running, stopped on a change of view
 
 ZB_GALLERIES.movies = function (view) {
   view.innerHTML = '<h1>Movies</h1><p class="sub">The disc’s DATA folder has the intro in four versions. Each is a QuickTime movie of 640 × 480 at 10 frames a second with 8-bit sound. Its pictures are Brøderbund’s QkBk scenes. Each scene places pictures from a cast rather than storing pixels.</p>'

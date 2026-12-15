@@ -87,7 +87,7 @@ async function zbApkFiles(apks) {
       pieces.get(m[1])[+m[2]] = [apk, e];
     }
   }
-  // An APK at an address (zb-range.js) is read only where a view needs it,
+  // An APK at an address (zb-range.js) is read only where it is in use in a view,
   // so its entries are found and inflated the first time they are read.
   const entry = (apk, e) => apk instanceof Blob ? zbZipBlob(apk, e) : new ZbLazyFile(() => zbZipBlob(apk, e), e.size);
   const out = await Promise.all(whole.map(async ([name, apk, e]) => zbFileOf([await entry(apk, e)], name)));

@@ -1,7 +1,7 @@
 /* page-remake.js -- the 2015 remake in Scenario and Components, laid out as
    the 1996 game's panes are (zbEdition in page-tabs.js picks which game).
    Scenario's Places are the remake's scenes, each drawn as it opens
-   (zb-remake-scene.js), its Puzzles are the rules read from the remake's
+   (zb-remake-scene.js), its Puzzles are the rules in the remake's
    code (zb-remake-puzzles.js), its Snoids are a Zoombini and a Fleen built
    from the uniSWF character libraries and played (zb-uniswf.js), and its
    town is Zoombiniville's scene and its four backdrops. Components'
@@ -20,7 +20,7 @@ const ZB_REMAKE_TABS = {
 
 function remakeIsOpen() { return [...REMAKE_FILES.values()].some(e => e.sf); }
 
-/* What the panes read from the files, dropped when more files open. */
+/* The panes' readings of the files, dropped when the visitor opens more. */
 function remakeForget() {
   REMAKE_PATHS = null; REMAKE_LAYERS = null; REMAKE_TRAIT_NAMES = null;
   REMAKE_SCENES.clear(); REMAKE_SWFS.clear();
@@ -33,7 +33,7 @@ function remakeSceneTitle(n) {
   return p ? remakeWords(p.split('/').pop().replace(/\.unity$/, '')) : `Scene ${n}`;
 }
 
-/* An object of a file by its path id, from a map made the first time. */
+/* An object of a file by its path id, from a map that is filled on the first call. */
 function remakeObj(entry, id) {
   if (!entry.byId) entry.byId = new Map(entry.sf.objects.map(o => [o.pathId, o]));
   return entry.byId.get(id) || null;
@@ -81,8 +81,8 @@ function remakeAtPath(p, classId) {
 }
 
 /* A texture as a canvas, or null where its format is not decoded or its
-   file is not open. The page decodes each texture one time and reuses the
-   canvas. */
+   file is not open. Each texture is decoded one time, and its canvas is
+   kept. */
 const REMAKE_CANVASES = new Map();
 function remakeTextureCanvas(entry, obj) {
   const k = entry.name + '/' + obj.pathId;
@@ -125,7 +125,7 @@ function remakeCopy(canvas) {
 
 /* A .swf by the path a MovieClipBehaviour gives
    (swf/Zoombinis/ZMB_CharacterLibrary.swf). Its TextAsset is at
-   <path>/<file name> in Resources, and the page reads each .swf one time. */
+   <path>/<file name> in Resources. Each .swf is read one time. */
 const REMAKE_SWFS = new Map();
 function remakeSwf(swfPath) {
   const k = swfPath.toLowerCase();
@@ -266,7 +266,7 @@ async function remakeSwfView(body, entry, obj, v) {
   const swfPath = remakeSwfPathOf(entry, obj);
   const swf = zbUniSwfRead(v.m_Script);
   const clips = Object.keys(swf.byClass).filter(k => swf.byClass[k].kind === 'clip').sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
-  body.innerHTML = `<p>A uniSWF file with ${plural(clips.length, 'named clip')}.${swfPath ? '' : ' Its Resources path is unknown. Without it the page cannot find its atlases.'}</p>`
+  body.innerHTML = `<p>A uniSWF file with ${plural(clips.length, 'named clip')}.${swfPath ? '' : ' Its Resources path is unknown. Without it its atlases are unknown.'}</p>`
     + `<div class="tools"><select class="clipname">${clips.map(k => `<option>${esc(k)}</option>`).join('')}</select></div><div class="player"></div>`;
   if (!swfPath || !clips.length) return;
   const pick = body.querySelector('.clipname');
@@ -276,7 +276,7 @@ async function remakeSwfView(body, entry, obj, v) {
 
 /* ---- scenes ------------------------------------------------------------------ */
 
-/* The accessor zbRemakeScene reads the open files through. */
+/* The accessor to the open files, for zbRemakeScene. */
 const REMAKE_SCENE_API = {
   objects: name => REMAKE_FILES.get(name).sf.objects,
   async read(name, id) {
@@ -371,7 +371,7 @@ const REMAKE_SCENARIO_PANES = {
   },
 
   puzzles(view) {
-    let html = '<h1>Puzzles</h1><p class="sub">The twelve puzzles as the remake deals them. The page reads them from its code and its stored data. Nobody has checked these readings against play. The trait values have the 1996 names.</p>';
+    let html = '<h1>Puzzles</h1><p class="sub">The twelve puzzles of the remake. They are as read from its code and its stored data. Nobody has checked these readings against play. The trait values have the 1996 names.</p>';
     const scenes = REMAKE_CATALOG ? REMAKE_CATALOG.scenes.map(p => p.split('/').pop().replace(/\.unity$/, '').toLowerCase()) : [];
     for (const [key, P] of Object.entries(ZB_REMAKE_PUZZLES)) {
       const name = P.name.replace(/[^A-Za-z]/g, '').toLowerCase(), scene = scenes.findIndex(s => s.length > 4 && (name.includes(s) || s.includes(name.slice(0, 10))));
@@ -385,7 +385,7 @@ const REMAKE_SCENARIO_PANES = {
   },
 
   async snoids(view) {
-    view.innerHTML = '<h1>Snoids</h1><p class="sub">The remake draws its Zoombinis and Fleens with uniSWF. That tool turns Flash animations into clips and atlases. A Zoombini is five clips drawn at one origin on the same frame. The first has the feet and shadow. Then come the head, the eyes, the nose, and the hair. The trait names are the remake’s. They come from the sprites of Bubblewonder Abyss’s arrows. The numbers are the remake’s numbers from 0 and not the 1996 game’s.</p><div id="snoidBox"><p class="note">Reading the character libraries…</p></div>';
+    view.innerHTML = '<h1>Snoids</h1><p class="sub">The remake’s Zoombinis and Fleens are uniSWF clips. uniSWF is a tool for making clips and atlases out of Flash animations. A Zoombini is five clips drawn at one origin on the same frame. The first has the feet and shadow. Then come the head, the eyes, the nose, and the hair. The trait names are the remake’s. They come from the sprites of Bubblewonder Abyss’s arrows. The numbers are the remake’s numbers from 0 and not the 1996 game’s.</p><div id="snoidBox"><p class="note">Reading the character libraries…</p></div>';
     await remakeCatalog();
     const box = $('snoidBox'), names = await remakeTraitNames();
     box.innerHTML = '';
@@ -394,7 +394,7 @@ const REMAKE_SCENARIO_PANES = {
       const sec = document.createElement('section');
       sec.innerHTML = `<h2 class="h">${esc(K.title)}</h2>`;
       box.appendChild(sec);
-      if (!swf) { sec.insertAdjacentHTML('beforeend', `<p class="note">${esc(K.swf)} is not among the files open.</p>`); continue; }
+      if (!swf) { sec.insertAdjacentHTML('beforeend', `<p class="note">${esc(K.swf)} is not among the open files.</p>`); continue; }
       const pick = document.createElement('div');
       pick.className = 'tools';
       pick.innerHTML = K.traits.map(t => `<label>${t} <select data-trait="${t}">${[0, 1, 2, 3, 4].filter(v => swf.byClass[K.part(t, v)]).map(v => `<option value="${v}">${v} ${K.named ? esc((names[t] || [])[v] || '') : ''}</option>`).join('')}</select></label>`).join(' ');
@@ -410,13 +410,13 @@ const REMAKE_SCENARIO_PANES = {
   },
 
   async town(view) {
-    view.innerHTML = '<h1>The town</h1><p class="sub">Zoombiniville is where the band ends up. The remake shows it from four sides. Each side is a backdrop that the town’s code loads from Resources. The scene places buildings and Zoombinis over it.</p><div id="townBox"></div>';
+    view.innerHTML = '<h1>The town</h1><p class="sub">Zoombiniville is where the band ends up. In the remake it has four sides. Each side is a backdrop in Resources. Over it are the scene’s buildings and Zoombinis.</p><div id="townBox"></div>';
     const cat = await remakeCatalog(), box = $('townBox');
     const n = cat.scenes.findIndex(p => /zoombiniville/i.test(p));
     if (n >= 0) box.insertAdjacentHTML('beforeend', `<p>${REMAKE_FILES.has('level' + n) ? `<a href="#scenario/places/${n}">The scene ${esc(remakeSceneTitle(n))}</a>` : `The scene file level${n} is not open.`}</p>`);
     // Each backdrop is a prefab, a GameObject with others under it.
     const sides = ['north', 'east', 'south', 'west'].map(d => [d, remakeAtPath(`zoombiniville/zoombiniville_${d}_bg`, 1)]).filter(s => s[1]);
-    if (!sides.length) { box.insertAdjacentHTML('beforeend', '<p class="note">The backdrops in Resources/zoombiniville are not among the files open.</p>'); return; }
+    if (!sides.length) { box.insertAdjacentHTML('beforeend', '<p class="note">The backdrops in Resources/zoombiniville are not among the open files.</p>'); return; }
     for (const [d, at] of sides) {
       const fig = document.createElement('figure');
       fig.innerHTML = `<figcaption>Looking ${d} · <a href="${remakeLink(at.entry.name, at.obj.pathId)}">zoombiniville_${d}_bg</a></figcaption>`;
@@ -474,7 +474,7 @@ async function remakePlacePage(view, n) {
   const entry = REMAKE_FILES.get('level' + n);
   view.innerHTML = `<h1>${esc(remakeSceneTitle(n))}</h1>`;
   if (!entry || !entry.sf) { view.insertAdjacentHTML('beforeend', `<p class="note">The scene’s file level${n} is not open.</p>`); return; }
-  view.insertAdjacentHTML('beforeend', `<p class="sub">The page draws the scene as its file stores it. That is the scene before its code runs. The code moves things and sets the clips’ frames. It also shows and hides things. The game can show more than this or less. <a href="${remakeLink(entry.name)}">level${n}</a> in Data.</p><p class="note reading">Reading the scene…</p>`);
+  view.insertAdjacentHTML('beforeend', `<p class="sub">The scene is as it is in its file. That is the scene before any of its code. In play things move and the clips’ frames change. Things also show and hide. So in the game there can be more than this or less. <a href="${remakeLink(entry.name)}">level${n}</a> in Data.</p><p class="note reading">Reading the scene…</p>`);
   const layouts = await remakeLayouts(), scene = await remakeScene(entry.name);
   const canvas = document.createElement('canvas');
   canvas.className = 'scene';
@@ -484,8 +484,8 @@ async function remakePlacePage(view, n) {
   view.appendChild(canvas);
   const notes = [];
   if (!layouts) notes.push('The clips need the scripts’ fields. Open the whole Zoombinis.app or the APKs to draw them.');
-  if (missed.sprites) notes.push(`The page could not draw ${plural(missed.sprites, 'sprite')}. Their textures are in files not open or in formats it does not decode.`);
-  if (missed.clips) notes.push(`The page could not draw ${plural(missed.clips, 'clip')}. Their .swf files are not among the files open.`);
+  if (missed.sprites) notes.push(`Not drawn: ${plural(missed.sprites, 'sprite')}. Their textures are in files not open or in formats not decoded here.`);
+  if (missed.clips) notes.push(`Not drawn: ${plural(missed.clips, 'clip')}. Their .swf files are not among the open files.`);
   if (notes.length) view.insertAdjacentHTML('beforeend', `<p class="note">${notes.map(esc).join(' ')}</p>`);
   const layers = await remakeSortingLayers();
   let html = `<h2 class="h">What it draws</h2><p class="sub">${plural(scene.items.length, 'thing')} from back to front.${scene.camera ? ` The camera ${esc(scene.camera.name || '')} sees ${Math.round(scene.camera.size * 2)} units high.` : ''}</p><div class="wide"><table class="plain"><tr><th>GameObject</th><th>draws</th><th>layer</th><th>order</th></tr>`;
@@ -574,7 +574,7 @@ async function remakeNameTunes(view, list) {
   const todo = list.filter(it => it.name && saved[it.name] === undefined);
   if (!todo.length) { head.textContent = 'Each tune has the name of the track it appears in. The tracks are from the soundtrack that comes with Steam’s copies.'; return; }
   const tracks = REMAKE_SOUNDTRACK.filter(f => /\.mp3$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
-  if (!tracks.length) { head.textContent = 'The MP3 soundtrack that comes with Steam’s copies names these tunes. Open Steam’s whole Zoombinis folder or an address with the soundtrack. The page then finds each tune in it.'; return; }
+  if (!tracks.length) { head.textContent = 'The MP3 soundtrack that comes with Steam’s copies names these tunes. Open Steam’s whole Zoombinis folder or an address with the soundtrack. Each tune is then matched to its place in it.'; return; }
   try {
     if (!REMAKE_TRACKS || REMAKE_TRACKS.files !== tracks.length) {
       const chroma = [];
@@ -611,7 +611,7 @@ const REMAKE_GALLERIES = {
   async pictures(view) {
     await remakeCatalog();
     const list = remakeAll(28).filter(it => !isRemakeAtlas(it));
-    remakeGalleryHead(view, 'Pictures', `${plural(list.length, 'texture')} in the remake’s files, grouped by their folder in Resources, or by the file that has them. The atlases of the uniSWF clips are under Sprite sheets.`);
+    remakeGalleryHead(view, 'Pictures', `${plural(list.length, 'texture')} in the remake’s files, grouped by their folder in Resources, or by the file they are in. The atlases of the uniSWF clips are under Sprite sheets.`);
     remakeFolds(view, remakeGrouped(list), (d, items) => remakeCards(d, items, async (c, pic, v) => {
       pic.nextSibling.innerHTML += ` <span class="note">${v.m_Width} × ${v.m_Height}</span>`;
       const canvas = await remakeTextureCanvas(c.entry, c.obj);
@@ -648,14 +648,14 @@ const REMAKE_GALLERIES = {
   async sounds(view) {
     await remakeCatalog();
     const list = remakeAll(83).filter(it => !isRemakeMusic(it));
-    remakeGalleryHead(view, 'Sounds', `${plural(list.length, 'sound')} in the remake’s files, besides the music, grouped by their folder in Resources, or by the file that has them.`);
+    remakeGalleryHead(view, 'Sounds', `${plural(list.length, 'sound')} in the remake’s files, besides the music, grouped by their folder in Resources, or by the file they are in.`);
     remakeFolds(view, remakeGrouped(list), remakeSoundRows);
   },
 
   async music(view) {
     await remakeCatalog();
     const list = remakeAll(83).filter(isRemakeMusic);
-    remakeGalleryHead(view, 'Music', `${plural(list.length, 'tune')} in the remake’s Resources/audio/music. The remake plays recordings. The 1996 game played MIDI.`);
+    remakeGalleryHead(view, 'Music', `${plural(list.length, 'tune')} in the remake’s Resources/audio/music. The remake’s music is recordings. The 1996 game’s was MIDI.`);
     remakeFolds(view, remakeGrouped(list), remakeSoundRows);
     await remakeNameTunes(view, list);
   },
@@ -663,7 +663,7 @@ const REMAKE_GALLERIES = {
   async text(view) {
     await remakeCatalog();
     const list = remakeAll(49).filter(it => !isRemakeSwf(it));
-    remakeGalleryHead(view, 'Text', `${plural(list.length, 'text asset')} in the remake’s files, grouped by their folder in Resources, or by the file that has them. The .swf files are under Sprite sheets.`);
+    remakeGalleryHead(view, 'Text', `${plural(list.length, 'text asset')} in the remake’s files, grouped by their folder in Resources, or by the file they are in. The .swf files are under Sprite sheets.`);
     remakeFolds(view, remakeGrouped(list), (d, items) => d.insertAdjacentHTML('beforeend', '<div class="ids">' + items.map(it => `<a href="${remakeLink(it.entry.name, it.obj.pathId)}">${esc(it.name || String(it.obj.pathId))}</a>`).join('') + '</div>'));
   },
 };

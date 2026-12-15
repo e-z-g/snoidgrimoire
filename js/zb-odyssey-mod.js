@@ -1,4 +1,4 @@
-/* Island Odyssey's Zoombinis as the 1996 game draws them, written for the
+/* Island Odyssey's Zoombinis as they are in the 1996 game, written for the
    game: z3common.bul with every Zoombini part redone (27 November 2026, at
    the maintainer's word, after Mountain Rescue's mod).
 
@@ -6,7 +6,7 @@
    animation for each trait, each drawn at its point plus its step's x and y
    (ioCharacterDraw, doc/ISLAND-ODYSSEY.md, "The characters"). A walk has a
    block of every part for each kind of feet and each of three facings, so
-   unlike Mountain Rescue's the program needs no patch. Each part's new
+   unlike Mountain Rescue's no patch to the program is required. Each part's new
    animation has the original's steps and commands, and each step that
    draws shows the 1996 part at the 1996 walk's tick for that step, so the
    1996 body rises and falls and its feet move as in 1996. The standing
@@ -170,7 +170,7 @@ function ioModGroups(kind) {
    of the animation's name (`1060.ao`) to its new bytes. `bul` is
    z3common's bytes and `byName` its entries by name, `kind` the Zoombini's
    record, `sheet` and `pal` the 1996 Zoombini's sheet and colors,
-   `script(id)` a ZOOMBINI script parsed, and `stepMs` the time a step
+   `script(id)` the parse of a ZOOMBINI script, and `stepMs` the time a step
    shows, for the 1996 walk's pace (102 ms a tick). The 1996 Zoombini is
    scaled to Island Odyssey's standing height (pose 0, sneakers), its
    body's middle and lowest feet row on Island Odyssey's. */
@@ -277,7 +277,7 @@ function ioModParts(bul, byName, kind, sheet, pal, script, stepMs = 1000 / 15) {
   return { parts: out, scale: k };
 }
 
-/* A bundle's records in rsc/root.inx, which the program reads to find
+/* A bundle's records in rsc/root.inx, the program's index of
    each entry. The index is a tree of folders (`*bulkFiles`, `z3a1` ...), and each
    file's record is u16 0x80, u16 the bundle's number, u32 where the entry's
    name starts in the bundle, u32 the length of the name, its 0 byte and its
@@ -285,7 +285,7 @@ function ioModParts(bul, byName, kind, sheet, pal, script, stepMs = 1000 / 15) {
    the one whose records name the most of `bul`'s entries (ioEntries) where
    they are. Returns { bundle, records: [{ i, at, size, name }] } in the
    bundle's order, which tile the bundle from its 4-byte header to its end.
-   The index has entries that ioEntries runs into the entry before, such as
+   Some entries in the index are joined to the entry before in ioEntries, such as
    z3common's five fonts (`355.nfnt`), so it has 536 records there against
    ioEntries' 531. */
 function ioModRecords(inx, bul) {
@@ -304,7 +304,7 @@ function ioModRecords(inx, bul) {
   const records = all.filter(r => r.bundle === bundle).sort((a, b) => a.at - b.at);
   let pos = 4;
   for (const r of records) {
-    if (r.at !== pos) throw new Error(`root.inx's records leave a gap or overlap at ${pos}`);
+    if (r.at !== pos) throw new Error(`root.inx: a gap or overlap in the records at ${pos}`);
     if (ioText(bul, r.at, r.at + r.name.length) !== r.name || bul[r.at + r.name.length] !== 0) throw new Error(`${r.name} is not where root.inx puts it`);
     pos += r.size;
   }
@@ -314,8 +314,8 @@ function ioModRecords(inx, bul) {
 
 /* A bundle and rsc/root.inx written again with the entries in `replace` (a
    Map of name to bytes) in place of the originals, every other entry as it
-   was, in the same order, and the bundle's records in the index moved to
-   where its entries now are (ioModRecords). Returns { bul, inx, bundle,
+   was, in the same order, and the bundle's records in the index set to
+   the entries' new places (ioModRecords). Returns { bul, inx, bundle,
    records }. */
 function ioModBundle(bul, inx, replace) {
   const { bundle, records } = ioModRecords(inx, bul), enc = new TextEncoder();

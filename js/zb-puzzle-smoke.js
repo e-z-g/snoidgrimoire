@@ -19,7 +19,7 @@
    Zoombini maker's order, the fifth back to the first. Filters work
    outward from the cart on one side and from the mirror on the other. An
    image is four values, hair, eyes, nose and feet, 1-5 each, kept here as
-   an array in that order, as the program stores them.
+   an array in that order, as in the program.
 
    Levels 1 and 2. One of the band still to go is picked at random, and
    eight reflections are dealt on the wall: seven show random Zoombinis
@@ -78,12 +78,12 @@
    the tables with ZOOMBINI.EXE.
 
    Where ScummVM and the program part: when the reflections are dealt
-   again for a later Zoombini, the program puts the matching one among
+   again for a later Zoombini, in the program the matching one is among
    the first min(n, 8), n the Zoombinis still to go, where ScummVM puts
    it among all eight. Only the deal on arrival is made here, which
    both do the same way, except for one thing. For a Zoombini riding alone
-   the program writes a step of rows 1 and 2 into the wrong row
-   (zbSmokeGrid), and ScummVM writes the right one. The port follows the
+   a step of rows 1 and 2 is in the wrong row in the program
+   (zbSmokeGrid) and in the right one in ScummVM. The port follows the
    program, so a lone Zoombini is turned away about one time in 40 at
    level 3 and one in 30 at level 4.
 */
@@ -211,7 +211,7 @@ function zbSmokeTake(pool, index, last) {
   for (let i = index; i < last + 1; i++) pool[i] = pool[i + 1];
 }
 
-/* Levels 3 and 4: the grid, as generateTraitGrid makes it when called for
+/* Levels 3 and 4: the grid, as in generateTraitGrid when called for
    row 1. q0 and q1 are the first two Zoombinis' values (q1 all 0 with
    only one). Returns { primary, secondary, match }, nine rows of four:
    rows 1-6 the filters, 7 the first reflection, 8 (secondary) the
@@ -397,7 +397,7 @@ ZB_PUZZLES.set('SMOKE', {
       chances: 'None are counted. Each Zoombini rides the cart once, and one that does not match is knocked back to the Shade Tree camp.',
       notes: [
         'From the second ride on, the seven other reflections only use the first four values of each trait. So a reflection with a cap, sunglasses, a blue nose or a propeller is the match.',
-        'From the second ride on, when fewer than eight Zoombinis are left, the program puts the matching reflection in one of the first few places, as many places as there are Zoombinis left, counted along the rows from the top left. ScummVM can put it in any of the eight.',
+        'From the second ride on, when fewer than eight Zoombinis are left, the matching reflection is in one of the first few places, as many places as there are Zoombinis left, counted along the rows from the top left. ScummVM can put it in any of the eight.',
       ] },
     { rule: 'As at level 1, with four filters in fixed places, each one showing one or two traits. Two are between the cart and the center crystal, and two are between the crystal and the mirror. They are made from the Zoombini picked, so it looks the same through the first two as its reflection does through the other two. The reflection’s traits that the second pair covers are random.',
       chances: 'None are counted, as at level 1. Each Zoombini has one ride, and one that does not match is knocked back.',
@@ -409,7 +409,7 @@ ZB_PUZZLES.set('SMOKE', {
       notes: [
         'The first Zoombini’s filters are laid out in the order they were made. So the top left and top middle filters on the cart’s side, and the top right and bottom left on the mirror’s side (counting from the center crystal), always work. Later sets are shuffled.',
         'In the program’s debug mode, F4 stops the shuffle for the sets that follow and F5 starts it again.',
-        'The last Zoombini rides alone. About one time in 40 its filters come out so that no placement works, and it is turned away. The program writes a step meant for a second Zoombini into the first one’s row. ScummVM writes it in the right row, so there every ride can match.',
+        'The last Zoombini rides alone. About one time in 40 its filters come out so that no placement works, and it is turned away. A step meant for a second Zoombini is in the first one’s row. In ScummVM it is in the right row, so there every ride can match.',
       ] },
     { rule: 'As at level 3, but the Zoombinis go two at a time, the first two in line first, each with a reflection. The four working filters are made to work for both together. Of the other two filters, one copies a working filter with its values moved on by one, and the other shows one random trait.',
       chances: 'None are counted. Each Zoombini has one ride, and one that does not match is knocked back.',
@@ -476,7 +476,7 @@ ZB_PUZZLES.set('SMOKE', {
       filters.map((f, i) => `The ${ZB_SMOKE_FILTER_HOMES[i].name} filter ${zbSmokeFilterWords(f)}.`).join(' '),
     ];
     const answer = found ? [`${pair ? 'Both match their reflections' : 'The first matches its reflection'} with ${placing(found)}.`]
-      : ['No placement of the filters makes it match, so the program would turn it away.'];
+      : ['No placement of the filters makes it match, so it would be turned away.'];
     const made = { left: [0, 1], right: [2, 3] };
     if (found && JSON.stringify(found) !== JSON.stringify(made)) answer.push(`The filters were made for ${placing(made)}.`);
     const marks = band.map(() => null);
@@ -503,7 +503,7 @@ function zbSmokeMatches(band, filters, reflections) {
   const far = c => zbSmokeThrough(c, filters.slice(2).reverse());
   return band.map(zbSmokeZ).map(z => reflections.map((c, i) => zbSmokeSame(cart(z), far(c)) ? i : -1).filter(i => i >= 0));
 }
-/* The rows compareTwoOrderLines reads, from level 2's four filters. */
+/* The rows for compareTwoOrderLines, from level 2's four filters. */
 function zbSmokeDisplay(filters) {
   const display = Array.from({ length: 8 }, () => [0, 0, 0, 0]);
   filters.forEach((f, i) => { display[i < 2 ? i + 1 : i + 2] = f.traits.slice(); });
@@ -515,7 +515,7 @@ function zbSmokeForm(level, band, state) {
     return [{ key: 'note', kind: 'note', note: `The six filters and the reflection${level === 4 ? 's' : ''} in the mirror are made together from the first ${level === 4 ? 'two' : 'Zoombini'} in line using the program’s method. They cannot be edited here, but you can change the band or deal again.` }];
   }
   return [
-    { key: 'picked', label: 'The program picks', kind: 'choice', value: state.questionIndex,
+    { key: 'picked', label: 'Picked', kind: 'choice', value: state.questionIndex,
       options: band.map((z, i) => ({ value: i, label: `${i + 1}: ${zbZoombiniWords(z)}` })) },
     { key: 'place', label: 'Its reflection is', kind: 'choice', value: state.questionCrystalIdx,
       options: ZB_SMOKE_REFLECTIONS.map((r, i) => ({ value: i, label: r.name })) },
@@ -554,7 +554,7 @@ function zbSmokeEdit(level, band, state, values) {
     }
     /* The reflection: the picked Zoombini as it reaches the center
        crystal, and where the mirror's filters cover a trait, the dealt
-       reflection's value, which the program draws at random. */
+       reflection's value, a random draw. */
     reflections[place] = question.map((v, c) => v || base[c]);
   }
   return { questionIndex: pick, questionTraits: [image, [0, 0, 0, 0]], questionCrystalIdx: place, cliffRunnerStates: reflections,
@@ -606,7 +606,7 @@ function zbSmokeSolve(level, band, state) {
     const through = i => zbSmokeThrough(zbSmokeZ(band[i]), filters.slice(0, 2));
     const matching = new Set(pairs.map(p => p.i)).size;
     notes.push(matching === 1 ? 'On the first ride, only the Zoombini the program picked matches a reflection.'
-      : `On the first ride, ${matching} of the band match a reflection. One is the Zoombini the program picked, and the others match by chance. Any of them may ride first. Each way is one Zoombini and one reflection, with two Zoombinis that look alike counted as one.`);
+      : `On the first ride, ${matching} of the band match a reflection. One is the Zoombini picked in the deal, and the others match by chance. Any of them may ride first. Each way is one Zoombini and one reflection, with two Zoombinis that look alike counted as one.`);
     return {
       most: n, exact: true, ways: pairs.length,
       solutions: pairs.slice(0, 12).map(({ i, r }) => ({
@@ -630,8 +630,8 @@ function zbSmokeSolve(level, band, state) {
   const names = list => zbWordsOr(list.map(i => ZB_SMOKE_FILTER_HOMES[i].name), 'then');
   const fw = i => `${ZB_SMOKE_FILTER_HOMES[i].name} (${zbSmokeFilterWords(filters[i])})`;
   notes.push(`Every placement of the six filters that works for the first ${pair ? 'two' : 'Zoombini'} is counted, ${found.length} in all. The simplest has the fewest filters, then the fewest on the cart’s side.`);
-  notes.push('The program makes the filters so that the top left and top middle on the cart’s side, and the top right and bottom left on the mirror’s side, always work. The first set is laid out in that order.');
-  if (!found.length) notes.push('Here they do not work. A Zoombini that rides alone can get filters that no placement matches, about one time in 40 at level 3 and one in 30 at level 4, because the program writes a step into the wrong row. It is turned away.');
+  notes.push('The filters are made so that the top left and top middle on the cart’s side, and the top right and bottom left on the mirror’s side, always work. The first set is laid out in that order.');
+  if (!found.length) notes.push('Here they do not work. A Zoombini that rides alone can get filters that no placement matches, about one time in 40 at level 3 and one in 30 at level 4, because a step is in the wrong row. It is turned away.');
   return {
     most: found.length ? n : n - sources.length, exact: true, ways: found.length,
     solutions: found.slice(0, 12).map(p => {

@@ -1,7 +1,7 @@
 /* The puzzles' characters other than the snoids, drawn whole by feature
-   scripts (SCRB) on a sheet each, and what each script shows. The labels
+   scripts (SCRB) on a sheet each, and the moment of each script. The labels
    follow ScummVM's names for the scripts (kResScrbNNNN_Name in its
-   zoombini_pages headers), which name when a script plays. The lion's are
+   zoombini_pages headers), which are names for those moments. The lion's are
    read from the pictures, since ScummVM's names for those scripts are
    doors and glyph panels. Each range is inclusive. */
 const ZB_CHARACTERS = [

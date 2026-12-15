@@ -78,8 +78,8 @@
    utilities/puzzles/hotel.mjs compares the reading with ScummVM.
 */
 
-/* The program's trait order for the hotel's draws: a Zoombini's traits as
-   the program stores them (ScummVM's TraitAxis has them the other way round). */
+/* The program's trait order for the hotel's draws: a Zoombini's traits in
+   the order they are stored in the program (ScummVM's TraitAxis has them the other way round). */
 const ZB_HOTEL_AXES = ['hair', 'eyes', 'nose', 'feet'];
 /* The counter's first step at each level; the hotel closes at step 12. */
 const ZB_HOTEL_FIRST_STEP = [5, 2, 4, 2];
@@ -210,7 +210,7 @@ function zbHotelDiagram(band, { level, traits = null, maps = null, place, boards
    Zoombinis into rooms (one, two or three, in order); to the player only how
    each sorts the band matters (who is alike in it), so hypotheses that
    sort the band alike are one, counted. With knows 'program', the traits
-   the program's test lets it draw for this band (at level 3, given the
+   that are valid draws under the program's test for this band (at level 3, given the
    boards in opts.state, only those the band fits round, since the
    program boards only rooms an arrangement of the band leaves empty);
    with 'form', any different traits.
@@ -464,10 +464,10 @@ function zbHotelStrategy(level, band, opts = {}) {
     hypotheses: hyp, guaranteed: plan0.v, exact, knows,
     root: node(P0, H0, C, plan0),
     notes: [
-      `${knows === 'form' ? 'The player knows only the level’s form. That allows' : 'For this band, the program could pick'} ${hyp} choice${hyp === 1 ? '' : 's'} of ${A === 1 ? 'trait' : `${A} traits in order`}. ${H0.length} of them are different for this band.${knows === 'program' && level === 3 ? (boards.length ? ' This counts only those that fit the band around the boards. The program only boards up rooms that an arrangement leaves empty, so a puzzle set up any other way is not one it could deal.' : ' The boards were not given, so they are left out.') : level === 3 && !boards.length ? ' The boards were not given, so they are left out.' : ''} The value of each floor, trunk or door is not hidden. The first Zoombini into each one sets it.`,
+      `${knows === 'form' ? 'The player knows only the level’s form. That allows' : 'For this band, the program’s possible picks are'} ${hyp} choice${hyp === 1 ? '' : 's'} of ${A === 1 ? 'trait' : `${A} traits in order`}. ${H0.length} of them are different for this band.${knows === 'program' && level === 3 ? (boards.length ? ' This counts only those that fit the band around the boards. The program only boards up rooms that an arrangement leaves empty, so a puzzle set up any other way is not one it could deal.' : ' The boards were not given, so they are left out.') : level === 3 && !boards.length ? ' The boards were not given, so they are left out.' : ''} The value of each floor, trunk or door is not hidden. The first Zoombini into each one sets it.`,
       'A move gives a Zoombini a room. It is let in or turned away, and each time it is turned away the counter moves on.',
       'If every hypothesis would let a Zoombini into a room, that room is used first. Otherwise the move is the room where the fewest hypotheses would turn it away. When that does not guarantee everyone a room, the move is the one that still fits the most Zoombinis in the worst case.',
-      exact ? 'The search is complete, so no way of playing guarantees more.' : 'The search ran out of time and played the rest by its rule of thumb. So at least this many are guaranteed, and maybe more could be.',
+      exact ? 'The search is complete, so no way of playing guarantees more.' : 'The search is incomplete. Time was short, so the rest is played by a rule of thumb. So at least this many are guaranteed, and maybe more could be.',
     ],
   };
 }
@@ -567,7 +567,7 @@ ZB_PUZZLES.set('HOTEL', {
         options: Array.from({ length: 25 }, (_, slot) => ({ value: slot, label: zbHotelRoomWords(slot) })) });
     }
     fields.push({ key: 'note', kind: 'note', note: `The puzzle does not fix the value of each floor, trunk or door. The first Zoombini into each one sets it. `
-      + (level === 4 ? 'Any three different traits.' : level === 1 ? `For this band the program’s test lets it draw ${zbWordsOr(could, 'or')}.` : `The two must differ. For this band the program’s test lets it draw ${pairs} of the 12 pairs.`)
+      + (level === 4 ? 'Any three different traits.' : level === 1 ? `For this band the program’s possible draws are ${zbWordsOr(could, 'or')}.` : `The two must differ. For this band ${pairs} of the 12 pairs are possible draws in the program.`)
       + (level === 3 ? ' The boards may be on any 1 to 8 rooms. The program boards up only rooms that an arrangement of the band leaves empty, so with other boards the band may not all fit.' : '') });
     return fields;
   },

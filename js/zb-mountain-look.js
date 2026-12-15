@@ -1,5 +1,5 @@
-/* zb-mountain-look.js -- Mountain Rescue's Zoombinis as the 1996 game draws
-   them: for each view and frame of an .anm, the 1996 walk, side and tick
+/* zb-mountain-look.js -- Mountain Rescue's Zoombinis as they are in the 1996
+   game: for each view and frame of an .anm, the 1996 walk, side and tick
    that a mod would draw in its place, and each trait value's 1996 value.
    =========================================================================
    Needs zb-snoid.js (zbWalkDirection) and zb-puzzle.js (ZB_TRAIT_SHORT).
@@ -9,8 +9,8 @@
    straight down to straight up, each mirrored when it walks left, and
    Mountain Rescue's has 16 views around the circle. A view's number is two
    digits of a numeric keypad (doc/MOUNTAIN-RESCUE.md), so its angle is
-   halfway between its digits' angles, and the 1996 walk is the one the
-   1996 program would pick for a move at that angle (zbWalkDirection's
+   halfway between its digits' angles, and the 1996 walk is the 1996
+   program's pick for a move at that angle (zbWalkDirection's
    thresholds). The 1996 walk plays at the 1996 game's pace, a tick every
    102 ms, while Mountain Rescue shows a frame every 50 ms, so a 1996 tick
    lasts about two frames. Squeezed into Mountain Rescue's cycle of 11
@@ -24,7 +24,7 @@
    shape in Mountain Rescue's five colors, at the maintainer's choosing (26
    November 2026), so that its puzzles' trait signs still match: orange,
    green and blue on the 1996 nose of that name, white on the purple one and
-   pink on the red one. mrLookNoseColors gives each shade of the 1996 nose
+   pink on the red one. In mrLookNoseColors, each shade of the 1996 nose is
    the Mountain Rescue nose's shade at the same place from dark to light.
 
    The other sets (MR_LOOK_SETS) have one view each and play in one place,
@@ -61,7 +61,7 @@ function mrLookTrait(part, value) {
    palette index -> [r, g, b]. `counts` is the 1996 nose's pixels as a Map
    of index -> count, `pal` its palette as [r, g, b] by index, and `mr` the
    Mountain Rescue nose's pixels as [r, g, b]. Both are ordered dark to
-   light, and each 1996 index becomes the Mountain Rescue pixel at the
+   light, and for each 1996 index the color is the Mountain Rescue pixel at the
    middle of its share of the 1996 nose. */
 function mrLookNoseColors(counts, pal, mr) {
   const luma = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b;
@@ -78,8 +78,8 @@ function mrLookNoseColors(counts, pal, mr) {
 }
 
 /* Placed 1996 parts painted as RGBA, { width, height, data, ox, oy }, in
-   the box zbSnoidBox gives, the nose's colors from `noseColors` where it
-   has them. */
+   the box from zbSnoidBox, the nose's colors from `noseColors` where they
+   are in it. */
 function mrLookPaint(sheet, placed, pal, noseColors) {
   const box = zbSnoidBox(sheet, placed), { width, height } = box;
   const data = new Uint8ClampedArray(4 * width * height);
@@ -126,8 +126,8 @@ function mrLookTick(frame, frameMs, ticks, tickMs) {
   return Math.floor(frame * frameMs / tickMs) % ticks;
 }
 
-/* The 1996 tick on Mountain Rescue's frame `frame` for a script that plays
-   once through and then loops from tick `from`, as the carried pose does
+/* The 1996 tick on Mountain Rescue's frame `frame` for a script that is
+   played once through and then looped from tick `from`, as the carried pose does
    from its third tick (kSnoidAnimState005_Drag, ScummVM). */
 function mrLookTickFrom(frame, frameMs, ticks, tickMs, from) {
   const t = Math.floor(frame * frameMs / tickMs);
@@ -153,14 +153,14 @@ const MR_LOOK_SETS = [
   // frame, so the hop is drawn rising (`rise`).
   { file: 'zombis/attente/attentezomb.anm', what: 'Celebrating', rise: true, scripts: feet => [{ archive: 'BRIDGE', id: 2019 + feet, from: 0 }] },
   { file: 'zombis/attente2/attentezomb2.anm', what: 'Blinking', scripts: () => MR_LOOK_RANGE('ZOOMBINI', 131, 131) },
-  { file: 'aquacube/smallest/smallest.anm', what: 'Walking in Aqua Cube', walk: true, note: 'The 1996 game draws a far-off Zoombini (tBMP 3200) with no script, so these are the full-size scripts.' },
-  { file: 'aquacube/smallest/attente/attente.anm', what: 'Blinking in Aqua Cube', scripts: () => MR_LOOK_RANGE('ZOOMBINI', 131, 131), note: 'The 1996 game draws a far-off Zoombini (tBMP 3200) with no script, so these are the full-size scripts.' },
-  { file: 'aquacube/smallest/attente2/attente2.anm', what: 'Blinking in Aqua Cube', scripts: () => MR_LOOK_RANGE('ZOOMBINI', 131, 131), note: 'The 1996 game draws a far-off Zoombini (tBMP 3200) with no script, so these are the full-size scripts.' },
+  { file: 'aquacube/smallest/smallest.anm', what: 'Walking in Aqua Cube', walk: true, note: 'In the 1996 game a far-off Zoombini (tBMP 3200) is without a script, so these are the full-size scripts.' },
+  { file: 'aquacube/smallest/attente/attente.anm', what: 'Blinking in Aqua Cube', scripts: () => MR_LOOK_RANGE('ZOOMBINI', 131, 131), note: 'In the 1996 game a far-off Zoombini (tBMP 3200) is without a script, so these are the full-size scripts.' },
+  { file: 'aquacube/smallest/attente2/attente2.anm', what: 'Blinking in Aqua Cube', scripts: () => MR_LOOK_RANGE('ZOOMBINI', 131, 131), note: 'In the 1996 game a far-off Zoombini (tBMP 3200) is without a script, so these are the full-size scripts.' },
   // ScummVM's ZoombiniPuzzleMaze: 15080 + feet, the ride down the screen
   { file: 'zombis/flotte/flotte.anm', what: 'Riding a bubble in Bubble Bumpers', scripts: feet => [{ archive: 'MAZE2', id: 15080 + feet, from: 0 }] },
   { file: 'zombis/tombe/tombe.anm', what: 'Flipped into the water in Turtle Hurdle', scripts: () => MR_LOOK_RANGE('BRIDGE', 1004, 1007) },
   { file: 'zombis/saut/saut.anm', what: 'Jumping into the cannon in Magic Mirrors', scripts: feet => [{ archive: 'BRIDGE', id: 2019 + feet, from: 0 }],
-    note: 'The 1996 game’s only jump is its celebration, here held in place, since the program moves the sprite for this one.' },
+    note: 'The 1996 game’s only jump is its celebration, here held in place, since the sprite’s moves for this one are in the program.' },
   // waterslide FUN_00436ba0: once the master valve opens, each Zoombini of
   // a pair placed right shrinks into the pipes, one at a time, and is across
   { file: 'zombis/aspiration/aspiration.anm', what: 'Shrinking into the pipes in Pipes of Paloo, one Zoombini at a time once the master valve opens', shrink: true,
@@ -194,8 +194,8 @@ function mrLookPlaced(sheet, traits, ticks, rise = false) {
 }
 
 /* The tumble's pose (1-18) whose head points nearest to `angle` (degrees,
-   0 to the right and 90 up) from its feet, read from where the sheet puts
-   the hair's and the feet's sprites, and that pose as a tick. */
+   0 to the right and 90 up) from its feet, read from the places of the
+   hair's and the feet's sprites on the sheet, and that pose as a tick. */
 function mrLookTumblePose(sheet, traits, angle) {
   const order = ZB_LAYER_ORDERS[2], n = sheet.blocks.body.poses[0];
   const center = p => { const f = sheet.frames[p.frame]; return [p.x + f.width / 2, p.y + f.height / 2]; };

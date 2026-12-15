@@ -7,8 +7,8 @@
 //   - a program already patched reads as patched and comes back unchanged;
 //   - a program with other bytes there reads as other and stops the patch.
 //
-// The scripts write the patched program to standard output here, so the
-// check writes no file. They come from $ZB_TOOLS, or reference/tools.
+// The scripts' output here is the patched program on standard output, so
+// no file is written. The scripts are in $ZB_TOOLS, or reference/tools.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,7 +37,7 @@ for (const [name, script] of Object.entries(SCRIPTS)) {
   if (wrong.length) fail(`${name}: ${wrong.length} bytes differ from ${script}'s, the first at 0x${wrong[0].toString(16)}`);
   alone[name] = differ(exe, expected);
   if (S.zbLevel4State(actual)[name] !== 'patched') fail(`${name}: the patched program does not read as patched`);
-  if (differ(S.zbLevel4Patch(actual, [name]), actual).length) fail(`${name}: patching a patched program changed it`);
+  if (differ(S.zbLevel4Patch(actual, [name]), actual).length) fail(`${name}: a patched program is different after patching again`);
 }
 
 const all = S.zbLevel4Patch(exe, Object.keys(SCRIPTS));

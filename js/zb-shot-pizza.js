@@ -5,7 +5,7 @@
 
    The machine. Each topping's button is a feature script of tBMP 7000, one
    script for the button out and the next for the button pressed. Level L's
-   first is SCRB 7005, 7015, 7027 or 7041, and the buttons follow in the
+   first is SCRB 7005, 7015, 7027 or 7041, and the next buttons are in the
    order of the toppings that have one (zbPizzaSlots), two scripts each.
    The levels put their buttons at different places, so the level whose
    buttons fit the frame best is the level, and the pressed ones are the
@@ -27,8 +27,8 @@
    reader finds each waiting troll by the first tick of its waiting script
    (SCRB 8034, 9019, 10006) and leaves its pixels out.
 
-   zbShotPizza draws each resting place with every set of toppings and
-   reads the set that fits the frame best. Meals overlap, so it reads the
+   Each resting place is drawn with every set of toppings (zbShotPizza),
+   and the set read is the best fit to the frame. Meals overlap, so it reads the
    place that fits best first and leaves that meal's pixels out of the
    comparison for the others. A topping whose pixels are all under another meal or a
    Zoombini is unread.
@@ -36,8 +36,8 @@
    A troll that has eaten sits by its rock with the meal in front of it:
    the last tick of SCRB 8021 for Arno, 9027 for Willa and 10031 for
    Shyler, drawn from the troll's sheet (tBMP 8000, 9000, 10000), whose
-   shapes 152-191 are the meal's in the same order. The program leaves out
-   the toppings the troll did not want, so that meal is the troll's wish.
+   shapes 152-191 are the meal's in the same order. Any topping outside
+   the troll's wish is left out, so that meal is the troll's wish.
 
    What follows. A meal on a troll's rock has only toppings that troll
    wants, and not all of them. A meal in the pit is no part of the wish of
@@ -183,7 +183,7 @@ function zbShotPizza(frame, zoombinis) {
   for (const z of zoombinis) z.where = '';
   if (!level) {
     return { level: null, machine, meals: [], wishes: null, zoombinis, state: { level: null },
-      lines: ['The page could not find the machine’s buttons, so it shows no level and no meals.'], link: null };
+      lines: ['The machine’s buttons are not found. Level and meals: unread.'], link: null };
   }
   /* a troll that waits stands in front of some of the resting places */
   const waiting = [];

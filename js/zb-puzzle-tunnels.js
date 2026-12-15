@@ -17,37 +17,37 @@
    level's chances is used.
 
    At level 1 only the left and right guardians keep a rule, one trait
-   value dealt as Allergic Cliffs deal theirs: the program counts the band
-   members with each of the 20 values, looks for a count between 1 and 15
-   that some value gives, from half the band stepping +1, -2, +1, -2, ...,
-   and picks one of the values with it at random. A count the Allergic
-   Cliffs' rule gave, when only one value there gave it, is left out if
-   any other count is to be had. Another coin, tossed before the rule is
+   value dealt as at the Allergic Cliffs: the band members with each of
+   the 20 values are counted, the search is for a count between 1 and 15
+   that is some value's, from half the band stepping +1, -2, +1, -2, ...,
+   and the value is one of those with that count, at random. The count of
+   the Allergic Cliffs' rule, when it was only one value's count there, is
+   left out if any other count is to be had. Another coin, tossed before the rule is
    dealt, closes one tunnel on each side: either the two outer ones or the
    two inner ones turn every Zoombini back.
 
-   At levels 2 to 4 both pairs have a rule. The program makes a list of
-   every rule of the level's form (level 2 one trait value, 20 of them; level 3 one trait
+   At levels 2 to 4 both pairs have a rule. In the program there is a
+   list of every rule of the level's form (level 2 one trait value, 20 of them; level 3 one trait
    with either of two values, 40; level 4 either of two traits' values,
-   150) and scores every ordered pair of two different rules on the band:
-   into how many of the four groups (both rules, the first only, the second
-   only, neither) it sorts at least one Zoombini, and how evenly, as the
-   sum of the differences between the four groups' sizes taken two at a
-   time. Of the pairs that fill the most groups, it picks one at random
-   from those with the smallest sum; the first rule goes to the left
-   and right guardians and the second to the upper and lower.
+   150). The score of each ordered pair of two different rules on the band
+   is the number of the four groups (both rules, the first only, the
+   second only, neither) with at least one Zoombini, and how even they
+   are, as the sum of the differences between the four groups' sizes
+   taken two at a time. The pair is a random one of those with the most
+   groups filled and the smallest sum; the first rule is the left and
+   right guardians', and the second the upper and lower ones'.
 
    Taken apart (the page's workbench): the form is the rules, which side
    each pair's guardian with the values is on, and at level 1 the closed
    pair; any rule of the level's form may be put in, the two different.
-   Known, the rules give every Zoombini one tunnel, so all go through, one
-   way. Unknown, the player sends a Zoombini into a tunnel and learns
+   Known, the rules are one tunnel for every Zoombini, so all go through,
+   one way. Unknown, the player sends a Zoombini into a tunnel and learns
    whether it went through, or which guardian turned it back: the side
    guardian (it must go on the other side) or the upper or lower one (the
-   other tunnel on this side), which handleZoombiniPlacement shows by
-   animating that guardian (kHoverDataToGateType; the program's table at
-   0x4a73dc, used at 0x45a6ec). The comment on zbTunnelsStrategy covers how
-   the play is found. The chances are generous: played well, no band at any level
+   other tunnel on this side); that guardian is animated
+   (handleZoombiniPlacement, kHoverDataToGateType; the program's table at
+   0x4a73dc, used at 0x45a6ec). How the play is found is in the comment on
+   zbTunnelsStrategy. The chances are generous: played well, no band at any level
    loses a Zoombini, and the worst case uses a quarter to a half of them.
 
    WHERE IT CAME FROM
@@ -76,8 +76,8 @@
    - the judging is 0x45bffa, called from 0x45a36b, which then turns back
      anyone sent into a closed tunnel at level 1; each Zoombini turned back
      uses a chance at 0x45a166.
-   One difference: at level 4 the program's list of a pair of traits' 25
-   rules has the first trait's value changing fastest (SETUPTUNNELPUZZLEL4
+   One difference: at level 4, in the program's list of a pair of traits'
+   25 rules, the first trait's value is the one changing fastest (SETUPTUNNELPUZZLEL4
    in the Mac program the same), and ScummVM's the second's. The rules
    are the same 150 but in another order, so the same random number picks
    another pair of them; deal() follows the program.
@@ -85,8 +85,8 @@
    ZOOMBINI.EXE.
 */
 
-/* The order in which the program puts a level's rules and reads a rule's
-   traits: its packed word's bytes, lowest first. */
+/* The order of a level's rules and of a rule's traits in the program: its
+   packed word's bytes, lowest first. */
 const ZB_TUNNELS_ORDER = ['feet', 'nose', 'eyes', 'hair'];
 /* Level 3's pairs of values for one trait, the first in the low half of
    the program's byte and the second in the high half. */
@@ -197,9 +197,9 @@ function zbTunnelsEntrance(z, guards, toggle) {
 /* The program's search for level 1's rule (0x45c1f6): how many of the band
    each of the 20 values sends to one side, minus a count the Allergic
    Cliffs left (split, 0 for none) where another count is to be had, and
-   the count the search stops at (from half the band, +1, -2, +1, ...),
-   with the rules giving it; count is null when none gives one from 1 to
-   15, when the program would look for ever. */
+   the count at the search's end (from half the band, +1, -2, +1, ...),
+   with the rules of that count; count is null when no count from 1 to 15
+   is possible, where the program's search is endless. */
 function zbTunnelsL1Candidates(band, split = 0) {
   const rules = zbTunnelsRules(1);
   let counts = rules.map(rule => band.filter(z => zbTunnelsMatches(z, rule)).length);
@@ -257,7 +257,7 @@ function zbTunnelsOf(key, i) { const l = key >> i & 1, u = key >>> (16 + i) & 1;
 /* Every hidden part the player must allow for, as the tunnels they send
    the band to, counted: a Map from key to how many hidden parts give it.
    knows 'program': what the program could deal this band (at level 1 the
-   rules its search stops at, avoiding the Allergic Cliffs' count split if
+   rules at its search's end, avoiding the Allergic Cliffs' count split if
    one is given; at 2-4 the pairs left after its scoring); 'form': every rule or
    pair of the level's form. Each with either side for each rule and, at
    level 1, either pair of tunnels closed; the coin that closes them is
@@ -340,7 +340,7 @@ function zbTunnelsDiagram(band, { level, guards = null, toggle = null, where, se
    otherwise one is sent into a tunnel, and it goes through, or the
    guardian of that tunnel's side turns it back (it must go on the other
    side), or the tunnel's upper or lower guardian does (it must go in the
-   other tunnel on this side): the game shows which guardian it was, so
+   other tunnel on this side): the player sees which guardian it was, so
    there are three outcomes. A turning back costs a chance, and the one
    that uses the last lets no one else in.
    The play is first worked out by a rule of thumb: send the Zoombini, into
@@ -509,9 +509,9 @@ function zbTunnelsStrategy(level, band, opts = {}) {
         ? `The player knows only the rules’ form at this level. That allows ${hyp} hypotheses (rules, sides${level === 1 ? ' and closed pair' : ''}), and ${H0.length} of them are different for this band.`
         : `The program could deal this band ${hyp} hidden setups at this level (rules, sides${level === 1 ? ' and closed pair' : ''}), and ${H0.length} of them are different for this band. The player knows this${level === 1 ? (split ? `, and also that the Allergic Cliffs left a count of ${split}` : ' but is assumed not to know about a count left by the Allergic Cliffs') : ''}.`,
       ...(level === 1 ? ['Which pair of tunnels is closed is not shown until a Zoombini is turned back from one, so it is part of the hypotheses.'] : []),
-      'A Zoombini turned back is turned back by one guardian, and the game shows which. If it is the one on its tunnel’s side, the Zoombini must go on the other side. If it is the upper or lower one, the Zoombini must go in the other tunnel on this side.',
+      'A Zoombini turned back is turned back by one guardian, and the player sees which. If it is the one on its tunnel’s side, the Zoombini must go on the other side. If it is the upper or lower one, the Zoombini must go in the other tunnel on this side.',
       'Any Zoombini whose tunnel is the same under every hypothesis left goes first, since that costs nothing. Otherwise the move is the one that splits the hypotheses most unevenly. When that does not guarantee everyone, the move is the one that still sends the most through in the worst case.',
-      exact ? 'The search is complete, so no way of playing guarantees more.' : 'The search ran out of time and played the rest by its rule of thumb. So at least this many are guaranteed, and maybe more could be.',
+      exact ? 'The search is complete, so no way of playing guarantees more.' : 'The search is incomplete. Its time was up, and the rest is played by a rule of thumb. So at least this many are guaranteed, and maybe more could be.',
       ...(Number.isFinite(worstBack) && guaranteed === band.length ? [`Played this way, no more than ${worstBack} ${worstBack === 1 ? 'is' : 'are'} ever turned back, out of the ${C} that the caves allow.`] : []),
     ],
   };
@@ -520,7 +520,7 @@ function zbTunnelsStrategy(level, band, opts = {}) {
 ZB_PUZZLES.set('TUNNELS', {
   about: 'Each Zoombini is sent into one of four tunnels, two on each side of the band. Every tunnel passes two Cave Guardians, who only let through Zoombinis with (or without) certain traits.',
   levels: [
-    { rule: 'Only the left and right guardians have a rule. It is one trait value, such as a propeller, one of 20 picked as at the Allergic Cliffs, so that about half the band goes each way. It cannot send the same number as the cliffs’ rule did, if no other rule there sent that number. The left guardian lets through the Zoombinis with the trait or those without it, and the right guardian lets through the others. Two of the tunnels, the outer pair or the inner pair, are closed to everyone.',
+    { rule: 'Only the left and right guardians have a rule. It is one trait value, such as a propeller, one of 20 picked as at the Allergic Cliffs, so that about half the band goes each way. Its number of Zoombinis is not the same as for the cliffs’ rule, if that number was only that rule’s there. The left guardian lets through the Zoombinis with the trait or those without it, and the right guardian lets through the others. Two of the tunnels, the outer pair or the inner pair, are closed to everyone.',
       chances: 'Sixteen Zoombinis may be turned back. With four left, rocks begin to fall, and when none are left no one else may go in.' },
     { rule: 'The left and right guardians have one trait value, and the upper and lower guardians have another, so each tunnel is for one of four kinds of Zoombini. The pair of rules is one of 380, picked to sort the band into as many of the four kinds as possible, as evenly as possible.',
       chances: 'Eighteen Zoombinis may be turned back, with the rocks falling at four left.',

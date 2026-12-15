@@ -1,5 +1,5 @@
 // Headless Chrome over its DevTools protocol on a pipe, and a static server
-// over the repository: what a check needs to open the page in a real browser.
+// over the repository: what is required for a check of the page in a real browser.
 // StarGrimoire's utilities/browser.mjs, which is grimoire's
 // utilities/browser_check.mjs (same authors, same license) cut to the parts
 // used there.

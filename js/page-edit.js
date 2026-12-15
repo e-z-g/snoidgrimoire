@@ -2,7 +2,7 @@
    so reloading the page restores the files; each one rebuilds its archive
    (zb-write.js, as tools/mohawk_write.py writes it) and everything is read
    back out of the rebuilt archive, so what the page shows after an edit is
-   what the rebuilt file contains; and Changes, under Data, is the one place an edit
+   what is in the rebuilt file; and Changes, under Data, is the one place an edit
    leaves the page, an archive saved as a new .MHK.
    =========================================================================
    The page's script: DOM here. LOAD ORDER: after page-tabs.js. */
@@ -60,7 +60,7 @@ function renderChanges() {
   $('crumbs').innerHTML = '<span>Data</span><span class="sep">›</span><span>Changes</span>';
   renderSide({ name: '#changes' }, { archive: null, tag: null, id: null });
   const view = $('view');
-  let html = '<h1>Changes</h1><p class="sub">Everything you have edited. The edits live only in this page. Reloading it throws them away. Saving a changed archive writes a new .MHK file. The edited resources are added at the end, the index points to them, and every other byte stays the same.</p>';
+  let html = '<h1>Changes</h1><p class="sub">Everything you have edited. The edits live only in this page. Reloading it throws them away. You can save a changed archive as a new .MHK file. In it the edited resources are at the end, with their places in the index, and every other byte is the same.</p>';
   if (!EDITS.size && !EXE_EDIT) html += '<p class="note">Nothing has been edited. You can edit a string list, a picture, a frame, or a sound from its view in “Data”. “Mods” adds a mod.</p>';
   for (const [name, e] of EDITS) {
     html += `<h2 class="h">${esc(name)}</h2><ul>` + [...e.changes.values()].map(c => `<li><a href="#${name}/${mohawkTagLabel(c.tag)}/${c.id}">${mohawkTagLabel(c.tag)} ${c.id}</a> <span class="note">${esc(c.what)}</span> <a data-undo="${esc(name)}|${esc(c.tag)}|${c.id}">undo</a></li>`).join('') + '</ul>'
@@ -78,7 +78,7 @@ function renderChanges() {
 /* ---- editing a string list --------------------------------------------------- */
 
 function editStrings(entry, id, lines, body) {
-  body.innerHTML = '<p class="sub">Each string as the game shows it. You cannot add or remove strings. The characters are Windows-1252.</p>'
+  body.innerHTML = '<p class="sub">Each string is as it is in the game. You cannot add or remove strings. The characters are Windows-1252.</p>'
     + lines.map((t, i) => `<div class="field"><span class="label">${i}</span><textarea data-line="${i}" rows="${Math.min(12, 1 + Math.ceil(t.length / 70) + (t.match(/\n/g) || []).length)}">${esc(t)}</textarea></div>`).join('')
     + '<div class="tools"><button id="strApply">Apply</button> <button id="strCancel">Cancel</button> <span id="strErr" class="bad"></span></div>';
   $('strCancel').addEventListener('click', () => route());
@@ -126,7 +126,7 @@ async function editReadSound(file) {
   for (let i = 0; i < f.length; i++) out[i] = Math.max(0, Math.min(255, Math.round(f[i] * 127) + 128));
   return out;
 }
-/* A button that opens a file picker and hands the file on, with any failure shown beside it. */
+/* A button for a file picker. The visitor picks a file, and any failure is shown beside the button. */
 function editFileButton(box, label, accept, use) {
   const l = document.createElement('label');
   l.className = 'btn';
@@ -179,14 +179,14 @@ function soundTools(entry, arc, id, box) {
 
 /* The Fleen-parts mod (zb-mod-fleen.js, the extraction project's
    mod_fleen_parts.py) or, with `whole`, the whole-Fleens mod (mod_fleens.py),
-   run on the archives open, its resources put in as edits; ZOOMBINI.EXE,
+   run on each open archive, with its resources as edits; ZOOMBINI.EXE,
    given, has its big figure's anchors rewritten and is saved from Changes
    beside the archives. */
 let MOD_EXE = null;           // { name, bytes }: the EXE given
 let EXE_EDIT = null;          // { name, bytes, what }: the EXE as the mods rewrote it
 const MOD_FLEEN = { green: false, whole: false };
 let EXE_FLEEN = null;         // { bytes, what }: the EXE as the Fleen mod rewrote it
-const MOD_LEVEL4 = new Set(); // the level-4 patches put in (zb-mod-level4.js)
+const MOD_LEVEL4 = new Set(); // the level-4 patches in use (zb-mod-level4.js)
 
 /* The EXE edit from the mods that change it: the Fleen mod's anchors, then
    the level-4 patches, which change other bytes. */
@@ -210,7 +210,7 @@ function renderMods() {
   const missing = modArchives.filter(e => !e.bytes);
   const view = $('view');
   let html = '<h1>Mods</h1><div id="recolor"></div><h2 class="h">Fleens for Zoombinis</h2>'
-    + '<p>The “Fleen parts” choice gives every Zoombini a Fleen’s hair, eyes, nose, and feet. Each Zoombini variant receives the parts of the matching Fleen variant. The “Lime green” box also turns their skin a Fleen’s lemon-lime color. The “Whole Fleens” choice draws every Zoombini as a whole lemon-lime Fleen instead. Each one stands as a Fleen does at rest. It is half again as tall as a Zoombini. It stretches and squashes with the Zoombini’s step. Either choice changes every frame where the game draws a Zoombini. That includes walking, tumbling, Zoombinis far away, and the builder’s tiles. The mod rebuilds ZOOMBINI.MHK and PICKER.MHK. The big Zoombini in the builder also needs ZOOMBINI.EXE. A table in that file places the big Zoombini’s parts.</p>';
+    + '<p>The “Fleen parts” choice gives every Zoombini a Fleen’s hair, eyes, nose, and feet. Each Zoombini variant receives the parts of the matching Fleen variant. The “Lime green” box also turns their skin a Fleen’s lemon-lime color. The “Whole Fleens” choice draws every Zoombini as a whole lemon-lime Fleen instead. Each one stands as a Fleen does at rest. It is half again as tall as a Zoombini. It stretches and squashes with the Zoombini’s step. Either choice is a change to every frame with a Zoombini in it. That includes walking, tumbling, Zoombinis far away, and the builder’s tiles. The changed files are ZOOMBINI.MHK and PICKER.MHK. Choose ZOOMBINI.EXE too for the big Zoombini in the builder. The places of the big Zoombini’s parts are in a table in that file.</p>';
   if (missing.length) html += `<p class="note">The mod reads every snoid script on the disc to find which parts the game draws together. So the mod reads every archive. ${missing.length} more must come from archive.org. <a data-fetchall>Fetch them</a> (about 100 MB in all).</p>`;
   html += `<div class="tools"><label><input type="radio" name="modKind" value="parts"${MOD_FLEEN.whole ? '' : ' checked'}> Fleen parts</label>`
     + `<label><input type="radio" name="modKind" value="whole"${MOD_FLEEN.whole ? ' checked' : ''}> Whole Fleens</label>`
@@ -221,12 +221,12 @@ function renderMods() {
     + '<div id="modShow"></div>';
   const l4 = MOD_EXE ? zbLevel4State(MOD_EXE.bytes) : null;
   html += '<h2 class="h">Harder rules at level 4</h2>'
-    + '<p>These patches change three puzzles at the fourth level. Levels 1 to 3 stay the same. Each patch changes the 16-bit program ZOOMBINI.EXE. The 1996 US release installs that program and DOSBox runs it. Each patch was played to the end in the game. “Changes” saves the patched program.</p>'
+    + '<p>These patches change three puzzles at the fourth level. Levels 1 to 3 stay the same. Each patch is a change to the 16-bit program ZOOMBINI.EXE. The 1996 US release installs that program and DOSBox runs it. Each patch was played to the end in the game. “Changes” saves the patched program.</p>'
     + '<div class="tools">'
     + Object.entries(ZB_LEVEL4_NAMES).map(([k, n]) => `<label><input type="checkbox" data-level4="${k}"${MOD_LEVEL4.has(k) ? ' checked' : ''}${l4 && l4[k] === 'other' ? ' disabled' : ''}> ${esc(n)}</label>`).join('')
     + `<label class="btn">${MOD_EXE ? esc(MOD_EXE.name) : 'ZOOMBINI.EXE…'}<input type="file" id="modExe4" accept=".exe,.EXE" hidden></label>`
     + `<button id="level4Apply"${MOD_EXE ? '' : ' disabled'}>Apply</button> <span id="level4Err" class="bad"></span></div>`
-    + `<p class="note">${!MOD_EXE ? 'The patches need ZOOMBINI.EXE. It is in the game’s folder after installing or on the CD.'
+    + `<p class="note">${!MOD_EXE ? 'Choose ZOOMBINI.EXE for the patches. It is in the game’s folder after installing or on the CD.'
       : Object.values(l4).includes('other') ? 'The patches that are off need the 1996 US release’s ZOOMBINI.EXE, and this one differs where they go.'
       : MOD_LEVEL4.size ? `Applied: ${[...MOD_LEVEL4].map(k => ZB_LEVEL4_NAMES[k]).join('; ')}.` : 'No patch is applied.'}</p>`;
   view.innerHTML = html;
@@ -277,7 +277,7 @@ function modFleenApply() {
   exeRebuild();
   SSPRITES.clear();
 }
-/* Five Zoombinis as the archive now draws them, one of each variant. */
+/* Five Zoombinis as they are in the archive now, one of each variant. */
 function modShow() {
   const z = ARCHIVES.get('ZOOMBINI'), arc = z && z.bytes ? openedArchive(z) : null, box = $('modShow');
   if (!arc || !box) return;
@@ -303,7 +303,7 @@ const RECOLOR_PARTS = [['hair', 'Hair'], ['eyes', 'Eyes'], ['nose', 'Nose'], ['f
 function recolorMaker(box) {
   const z = ARCHIVES.get('ZOOMBINI'), p = ARCHIVES.get('PICKER');
   const missing = [z, p].filter(e => e && !e.bytes);
-  box.innerHTML = '<h2 class="h">Recolor a part</h2><p>Change one part’s colors everywhere the game draws it. That includes walking, tumbling, far away, and in the builder. One example is red Shaggy hair. Only colors that every scene shares can be used. One family of shades replaces another. Each shade is matched by brightness.</p>';
+  box.innerHTML = '<h2 class="h">Recolor a part</h2><p>Change one part’s colors everywhere it is in the game. That includes walking, tumbling, far away, and in the builder. One example is red Shaggy hair. Only colors that every scene shares can be used. One family of shades replaces another. Each shade is matched by brightness.</p>';
   if (!z || !p) { box.innerHTML += '<p class="note">This needs zoombini.mhk and picker.mhk, and they are not both open.</p>'; return; }
   if (missing.length) {
     box.innerHTML += `<p class="note">${missing.map(e => e.name.toLowerCase() + '.mhk').join(' and ')} ${missing.length > 1 ? 'are' : 'is'} not open. <a id="rcFetch">Fetch ${missing.length > 1 ? 'them' : 'it'}</a>${missing.includes(z) ? ' (24 MB)' : ''}.</p>`;
@@ -312,7 +312,7 @@ function recolorMaker(box) {
   }
   const zarc = openedArchive(z), R = RECOLOR, v = R.part === 'skin' ? 1 : R.z[R.part];
   const counts = zbRecolorColors(zarc, R.part === 'skin' ? 'body' : R.part, v);
-  // The families the part draws in, most drawn first; a part's list leaves out skin and black.
+  // The families the part draws in, most drawn first; skin and black are not in a part's list.
   const fams = new Map();
   for (const [c, n] of counts) { const f = zbRecolorFamilyOf(c); if (f && (R.part === 'skin' ? f.key === 'skin' : f.key !== 'skin')) fams.set(f.key, (fams.get(f.key) || 0) + n); }
   const own = [...fams].sort((a, b) => b[1] - a[1]).map(([k]) => k);

@@ -16,7 +16,7 @@ let bad = 0;
 for (const f of siteCopies) {
   const a = fs.readFileSync(path.join(ROOT, 'js', f));
   const bPath = path.join(macFilesDir, f);
-  if (!fs.existsSync(bPath)) { console.log(`FAIL ${f}: mac-files has no such file`); bad++; continue; }
+  if (!fs.existsSync(bPath)) { console.log(`FAIL ${f}: no such file in mac-files`); bad++; continue; }
   if (!a.equals(fs.readFileSync(bPath))) { console.log(`FAIL ${f}: differs from ${bPath}`); bad++; }
 }
 console.log(`${siteCopies.length} mac-* files, ${siteCopies.length - bad} identical to mac-files'`);

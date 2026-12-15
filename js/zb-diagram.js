@@ -1,6 +1,6 @@
 /* zb-diagram.js -- a puzzle's diagram (zb-puzzle.js) as SVG text.
    =========================================================================
-   Needs nothing. The page gives it the band's sprites and the trait
+   Needs nothing. Its inputs from the page are the band's sprites and the trait
    sprites as images (a data URL each, with the image's size and where its
    origin is), and the colors for the roles; utilities/diagram_shot.mjs
    gives it the same from node, to look at a diagram without the page.

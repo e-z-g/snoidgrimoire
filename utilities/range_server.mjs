@@ -1,5 +1,5 @@
-// A server of a build's folder that answers range requests as Cloudflare
-// R2 does, and counts the requests and bytes sent. It serves the files in
+// A server of a build's folder for range requests, like Cloudflare R2,
+// with a count of the requests and of the bytes out. It serves the files in
 // `paths`, and the index (snoidgrimoire-index.bin) where given. With `top`,
 // the build is the folder top.path under an index of builds, top.index.
 // S is the site's scripts (load.mjs).

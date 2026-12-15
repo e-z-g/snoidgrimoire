@@ -84,8 +84,8 @@ const ZB_FERRY_QUICK = 2000;
 /* A raft from an opened FERRY: its seats, in the program's order, each
    { x, y, w, h }, the rectangle its seat is drawn in. The raft script's
    first frame places a seat with each record of shape 1-3; each seat's
-   script draws its picture from its first record, which is where the
-   seat's corner goes. Kept for each archive. */
+   picture is at its script's first record, which is the place of the
+   seat's corner. Kept for each archive. */
 const zbFerryRaftsRead = new WeakMap();
 function zbFerryRaft(arc, script) {
   if (!arc) throw new Error('Captain Cajun’s Ferryboat: the deal needs FERRY opened, for its rafts');
@@ -116,7 +116,7 @@ function zbFerryRaftScript(level, n) {
   return 1510 + 5 * (level - 1) + (n < 16 || n > 20 ? 0 : n - 16);
 }
 
-/* Each seat's neighbors, by seat index, as the program finds them. */
+/* Each seat's neighbors, by seat index, as they are in the program. */
 function zbFerryNeighbors(seats, level) {
   const overlap = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
   return seats.map(({ x, y, w, h: ht }, k) => {
@@ -251,7 +251,7 @@ function zbFerryMatch(band, neighbors, seatCount, deadline = Infinity) {
   if (seatCount > n || seatCount > S) return { answer: 'no', seating: null };
   if (N > 32) return { answer: 'unknown', seating: null };
   const bit = v => 1 << v, all = N === 32 ? -1 : (1 << N) - 1;
-  /* Kept here: a global looked up in a hot loop is slow inside node's vm, where the checks run. */
+  /* Kept here: a global looked up in a hot loop is slow inside node's vm, the checks' home. */
   const { clz32, imul } = Math;
   const count = x => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return imul((x + (x >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24; };
   const first = x => 31 - clz32(x & -x);
@@ -570,12 +570,12 @@ ZB_PUZZLES.set('FERRY', {
       chances: 'As many tries as it takes, as at every level.' },
     { rule: 'The same rule, on four rows of four. Each seat is next to the seats on either side, in front and behind, so it has up to four neighbors.',
       chances: 'As many tries as it takes, as at every level.' },
-    { rule: 'The same rule, on four uneven rows of four. At this level the program also counts the seats diagonally in front and behind as neighbors, so a seat has up to six.',
+    { rule: 'The same rule, on four uneven rows of four. At this level the seats diagonally in front and behind are neighbors too, so a seat is beside up to six.',
       chances: 'As many tries as it takes, as at every level.' },
   ],
   /* Nothing on the raft is the program's to choose. */
   form(level, band, state) {
-    return [{ key: 'note', kind: 'note', note: `The program chooses nothing here. The raft is SCRB ${state.seatLayoutScrbId}, the one for ${band.length} Zoombinis at this level, and the rule is the same at every level.` }];
+    return [{ key: 'note', kind: 'note', note: `Nothing here is random. The raft is SCRB ${state.seatLayoutScrbId}, the one for ${band.length} Zoombinis at this level, and the rule is the same at every level.` }];
   },
   edit(level, band, state) { return Object.assign({}, state, { edited: true }); },
   solve(level, band, state, arc, opts = {}) {
@@ -584,7 +584,7 @@ ZB_PUZZLES.set('FERRY', {
     const found = zbFerrySeatBand(band, nb, t0 + budget * 0.4);
     const most = found.seated, engine = zbFerryEngine(band, nb), apart = zbFerryApart(nb);
     /* The seatings: one with no two side by side if the band is small
-       enough, then those the search finds, strongest links first. */
+       enough, then those from the search, strongest links first. */
     const list = [];
     if (most <= apart.most) {
       const seating = Array(nb.length).fill(-1);

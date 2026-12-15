@@ -56,7 +56,7 @@ for (const dev of [{ name: 'desktop', width: 1280, height: 800 }, { name: 'phone
     },
   });
   for (const e of pageErrors(r.console)) { bad++; console.log(`FAIL ${dev.name}: ${e.text} ${e.where || ''}`); }
-  if (!r.more) { bad++; console.log(`FAIL ${dev.name}: the page did not load`); continue; }
+  if (!r.more) { bad++; console.log(`FAIL ${dev.name}: the page is not loaded`); continue; }
   for (const [what, ok, extra] of r.more) { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${dev.name} ${what} ${extra ?? ''}`); }
 }
 console.log(`${disc.sent.requests} range requests, ${(disc.sent.bytes / 1e6).toFixed(1)} MB of the image read`);

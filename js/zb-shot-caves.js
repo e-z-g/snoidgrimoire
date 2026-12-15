@@ -21,8 +21,8 @@
    A symbol is a sprite of tBMP 10000, 5 x the trait's number from 0 + the
    value. Its place on the wall is ZB_SHOT_CAVES_CLUE_X and
    ZB_SHOT_CAVES_CLUE_Y, with the sprite centered across and REGS 201's
-   entry for the place subtracted from y. At level 1 the game hides each
-   symbol in turn for a moment when the puzzle opens.
+   entry for the place subtracted from y. At level 1 each symbol is
+   hidden in turn for a moment at the puzzle's start.
    The pegs are shape 25 of tBMP 6000, one for each mistake still
    allowed. SCRB 6004's first tick has all seven places, the lowest
    first, and with each mistake the lowest peg left falls. At the last
@@ -127,7 +127,7 @@ function zbShotCavesWall(env, picture, skip) {
 
 /* The level a wall shows, 1-4, or null where its symbols fit no level or
    too few of its places are read. Level 1 shows the top row in full, or
-   four of it while the game hides one. Level 2 shows two places of the
+   four of it while one is hidden. Level 2 shows two places of the
    top row, level 3 two of each row and level 4 none. */
 function zbShotCavesLevel(wall) {
   const count = row => row.filter(v => v > 0).length, unread = row => row.filter(v => v == null).length;
@@ -143,7 +143,7 @@ function zbShotCavesLevel(wall) {
    values the program deals at `level` (zbCavesPattern) that shows `wall`
    and gives each Zoombini of `onPath`, [{ z, seat }], a run of stones with
    its seat in it. `band` is every Zoombini, as traits. A group's stones
-   start where zbCavesSeats puts the first trait's value, and inside the
+   start at the first trait value's place in zbCavesSeats, and inside the
    group a Zoombini's run starts after those whose second trait comes
    earlier in its order. Returns { fitting, all, ways, rule }: `fitting`
    the number of them, `all` the number the level deals, `ways` how many
@@ -192,7 +192,7 @@ function zbShotCavesOrders(level, band, wall, onPath) {
   }
   const all = two ? 4 * 120 * 3 * 120 : 4 * 120;
   if (fitting > most) return { fitting, all, ways: null, rule: null };
-  /* the way a rule sends the band: for each stone, the first of the band that fits it */
+  /* the band's way under a rule: for each stone, the first of the band that fits it */
   const signs = new Set();
   for (const r of rules) {
     const seats = zbCavesSeats(band, r, two);
@@ -325,19 +325,19 @@ function zbShotCaves(frame, zoombinis) {
   const cap = t => t[0].toUpperCase() + t.slice(1);
   const symbols = (row, kind) => [1, 2, 3, 4, 5].filter(k => row[k - 1] > 0).map(k => `${zbTraitWith(kind, row[k - 1])} ${zbCavesOrdinal(k)}`);
   const top = wall.traits[0] ? symbols(wall.top, wall.traits[0]) : [], below = wall.traits[1] ? symbols(wall.below, wall.traits[1]) : [];
-  if (!top.length && !below.length) lines.push(wallRead ? 'The wall shows no symbols, as at level 4.' : 'The page could not read the wall.');
+  if (!top.length && !below.length) lines.push(wallRead ? 'The wall shows no symbols, as at level 4.' : 'The wall is unread.');
   else {
     lines.push(`The wall’s top row shows ${top.length ? zbWordsOr(top, 'and') : 'no symbols'}${below.length ? `, and the row below shows ${zbWordsOr(below, 'and')}` : ''}.`
       + (level === 1 && top.length === 5 ? ' That is the whole order, as level 1 gives it.'
-        : level === 1 ? ' Level 1 shows all five, and the game hides each in turn for a moment when the puzzle opens. The one hidden here is the value left over.'
+        : level === 1 ? ' Level 1 shows all five, and each is hidden in turn for a moment at the puzzle’s start. The one hidden here is the value left over.'
           : level ? ` The other places are empty, as at level ${level}.` : ''));
-    if (!wallRead) lines.push('Something covers part of the wall, so the page could not read every place.');
-    else if (!level) lines.push('No level shows these symbols, so the page gives no level.');
+    if (!wallRead) lines.push('Something covers part of the wall, so some places are unread.');
+    else if (!level) lines.push('No level shows these symbols, so the level is unknown.');
   }
   if (gateFalling) lines.push('The last peg has gone from the gate’s chain, and the gate is coming down.');
   else if (gateDown) {
     lines.push(`The gate has come down, so the last mistake allowed was made${level ? `, the ${['fourth', 'fifth', 'sixth', 'seventh'][level - 1]} at this level` : ''}. No one else can be placed.`);
-  } else if (pegs == null) lines.push('A peg on the gate’s chain is falling or hidden, so the page could not count the pegs.');
+  } else if (pegs == null) lines.push('A peg on the gate’s chain is falling or hidden, so the count of pegs is unknown.');
   else if (mistakes != null) {
     lines.push(`The gate’s chain has ${count(pegs, 'peg', 'pegs')} left. Level ${level} starts with ${ZB_SHOT_CAVES_NUMBERS[allowed]}, so ${mistakes ? count(mistakes, 'mistake was', 'mistakes were') : 'no mistakes were'} made.`);
   } else {
@@ -351,7 +351,7 @@ function zbShotCaves(frame, zoombinis) {
     if (waiting.length) parts.push(`${count(waiting.length, 'Zoombini', 'Zoombinis')} ${gateDown ? (waiting.length === 1 ? 'is' : 'are') + ' left behind the gate' : (waiting.length === 1 ? 'waits' : 'wait') + ' on the ledge'}`);
     if (moving.length) parts.push(`${count(moving.length, 'Zoombini is', 'Zoombinis are')} in the player’s hand or on the way to a stone`);
     lines.push(cap(parts.length > 1 ? `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}` : parts[0]) + '.');
-  } else lines.push('The page found no Zoombinis.');
+  } else lines.push('No Zoombinis are in view.');
   if (gateDown && band.length < 16) lines.push('The gate’s bars cover the Zoombinis behind it, and the page may have missed some of them.');
   if (open.length) lines.push(`${cap(open.length > 1 ? `stones ${zbWordsOr(open.map(String), 'and')} are` : `stone ${open[0]} is`)} open. A Zoombini put on a wrong stone falls through it and comes up at a stone of its group.`);
   else if (stonesUnread) lines.push('A stone is opening or closing.');
@@ -377,16 +377,16 @@ function zbShotCaves(frame, zoombinis) {
     const shown = row => [1, 2, 3, 4, 5].filter(k => row[k - 1] > 0);
     const base = `solve=CAVES${level === 1 ? '' : `&level=${level}`}&band=${zbBandCode(traits)}`;
     if (rule) {
-      /* the form's values (zbCavesForm), with a place the wall leaves empty as the rule has it */
+      /* the form's values (zbCavesForm), with a place empty on the wall set as in the rule */
       const set = { primary: rule.primary, order: rule.orders[0] };
       if (level === 2 || level === 3) set.shown = shown(wall.top);
       if (level >= 3) { set.secondary = rule.secondary; set.order2 = rule.orders[1]; }
       if (level === 3) set.shown2 = shown(wall.below);
       link = { hash: `${base}&set=${encodeURIComponent(JSON.stringify(set))}`, text: 'Take the Lion’s Lair apart with this order' };
     } else if (orders.fitting) link = { hash: base, text: `Take the Lion’s Lair apart for this band at level ${level}` };
-  } else if (level && !complete && band.length) lines.push('A trait is not read, so the page does not count the orders that fit.');
+  } else if (level && !complete && band.length) lines.push('A trait is not read, so the orders that fit are not counted.');
   else if (level && gateDown && !gateFalling && !open.length && !moving.length && !leaving) lines.push('The page may have missed Zoombinis behind the gate, so it does not count the orders that fit.');
-  else if (level && !settled) lines.push('The screenshot shows a move under way, so the page does not count the orders that fit.');
+  else if (level && !settled) lines.push('A move is under way in the screenshot, so the orders that fit are not counted.');
 
   return { zoombinis: band, state, lines, link };
 }

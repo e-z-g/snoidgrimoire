@@ -3,25 +3,25 @@
    =========================================================================
    Needs zb-shot.js and zb-puzzle-slides.js.
 
-   The field. The program draws each of the 117 cells (13 rows of 9) from
-   SLIDES tBMP 7000 with its corner at zbSlidesCellXY, each sprite at its
-   SCRB record minus (308, 152), the first record of SCRB 7000. A cell with
+   The field. Each of the 117 cells (13 rows of 9) is drawn from SLIDES
+   tBMP 7000 with its corner at zbSlidesCellXY, each sprite at its SCRB
+   record minus (308, 152), the first record of SCRB 7000. A cell with
    no stone is SCRB 7001, shape 97. Every other cell is SCRB 7000, and
-   of its shapes the program draws: shape 98, the gray stone, always; shape 109,
+   of its shapes these are drawn: shape 98, the gray stone, always; shape 109,
    red, over it for a satisfied joining stone, a base or a lit stone (110,
    blue, in level 4's other look); shape 103, the orange outline, for an
    empty stone to stand on; 74, 76, 75 or 73 for a joining stone that
    shows hair, eyes, nose or feet; and the arcs 24, 4 and 8 for a link to
-   the north-east, north-west and west, so that each link shows on one
-   of its two cells only.
-   zbShotSlidesCells compares each look with the frame at each cell. A
+   the north-east, north-west and west, so that each link is on one of its
+   two cells only.
+   In zbShotSlidesCells each look is compared with the frame at each cell. A
    stone with a Zoombini on it shows neither outline nor icon. It is gray
    until it lights and red or blue from then on.
 
    The Zoombinis. One on a stone stands at the cell's corner plus (24, -5),
    and the others wait or walk off the field. The base reader reads them,
-   and zbShotSlidesCovered marks the pixels their parts cover, so that the
-   stones between them still read. An arc or icon under a Zoombini is
+   and the pixels under their parts are marked (zbShotSlidesCovered), so
+   that the stones between them are still read. An arc or icon under a Zoombini is
    unread, and an arc unread counts as a link between a stone and a
    joining stone or within a base, which is what the deals always have.
 
@@ -333,7 +333,7 @@ function zbShotSlides(frame, zoombinis) {
   const level = f ? zbShotSlidesLevel(cells, f) : null;
   if (!stoneCells.length) {
     return { cells, kinds, level: null, stones, zoombinis: band, state: { cells: null },
-      lines: ['The page found no stones to stand on, so it could not read the field.'], link: null };
+      lines: ['No stones to stand on are in view, so the field is unread.'], link: null };
   }
   const unread = letters.filter(l => l === '?').length;
   const risen = cells.filter(c => c.look && c.height).length;
@@ -349,9 +349,9 @@ function zbShotSlides(frame, zoombinis) {
     return { cells, kinds, level: null, stones: null, zoombinis: band, lines, link: null,
       state: { level: null, cells: rows, risen, aboard: up.length, stayed: standing.length - up.length, off: waiting.length } };
   }
-  lines.push(`The field has ${stones.length} ${stones.length === 1 ? 'stone' : 'stones'} to stand on`
+  lines.push(`${stones.length === 1 ? 'There is' : 'There are'} ${stones.length} ${stones.length === 1 ? 'stone' : 'stones'} to stand on in the field`
     + `${level ? `, laid out as at level ${level}, ${ZB_LEVELS[level - 1]}` : ''}. The page numbers the stones in reading order, the top row first and each row from left to right.`);
-  if (unread) lines.push(`Something covers ${unread === 1 ? 'one cell' : `${unread} cells`} of the field, so the page reads ${unread === 1 ? 'it' : 'them'} as unknown and works out nothing that needs the whole field.`);
+  if (unread) lines.push(`Something covers ${unread === 1 ? 'one cell' : `${unread} cells`} of the field, so ${unread === 1 ? 'it is' : 'they are'} unknown. Nothing that depends on the whole field is worked out.`);
   lines.push(`${count(standing.length, 'Zoombini stands', 'Zoombinis stand')} on the stones and ${waiting.length === 1 ? 'one waits' : `${waiting.length || 'none'} wait`}.`);
   const lit = standing.filter(s => cells[s.cell].look !== 'gray');
   if (standing.length) lines.push(lit.length === standing.length ? `Every stone with a Zoombini on it is lit.`
@@ -387,7 +387,7 @@ function zbShotSlides(frame, zoombinis) {
           + (best ? ` One way, with the Zoombinis numbered as in the page’s table, is this. ${best.steps[0]}` : ''));
       }
     }
-  } else if (f) lines.push('Some Zoombini’s traits are unread, so the page does not work out which stones would rise.');
+  } else if (f) lines.push('Some Zoombini’s traits are unread, so the stones that would rise are unknown.');
   const state = { level, cells: rows, stones: stones.map(s => (s.zoombini ? code(s.zoombini) : null)), waiting: waiting.length,
     satisfied };
   if (solve) state.most = solve.most;

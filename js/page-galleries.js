@@ -1,4 +1,4 @@
-/* page-galleries.js -- Components: what the archives store, by kind, across
+/* page-galleries.js -- Components: what is in the archives, by kind, across
    every archive open. Each item links to its resource in Data, where it is
    shown whole, played or saved.
    =========================================================================
@@ -57,8 +57,8 @@ function galleryHead(view, title, sub, what) {
   if (b) b.addEventListener('click', () => gallerySaveAll(key, b));
 }
 
-/* A whole gallery saved, as grimoire saves one: every item of the archives
-   open as the file that its view saves (PNG, WAV, .mid, text), in one zip, a
+/* A whole gallery for the visitor to save, as in grimoire: every item of the archives
+   open as the file of its view's Save button (PNG, WAV, .mid, text), in one zip, a
    folder an archive. Each gallery's files, made one at a time. */
 const GALLERY_FILES = {
   async *pictures() {
@@ -178,7 +178,7 @@ const ZB_GALLERIES = {
       html += `<tr><td>${entry.name}</td><td><a href="${link(entry.name, 'tMID', r.id)}">${r.id}</a></td><td class="num">${fmtBytes(r.size)}</td><td class="tune" data-arc="${entry.name}" data-id="${r.id}"></td></tr>`;
     // The 2001 release has no MIDI. Its MUSIC has one recording, of Zoombini
     // Isle's tune, which the Sounds gallery lists with the other sounds. Its
-    // program requests every tune and plays only that one (its queue function
+    // program's requests are for every tune, but that one is the only one played (its queue function
     // at 0x4588d0 drops every music id but 30001).
     const notes = [];
     if (ARCHIVES.has('MUSIC')) notes.push(`The 2001 release has no tunes as MIDI. It plays one tune, a recording of Zoombini Isle’s, <a href="${link('MUSIC', '\0SND', 30001)}">MUSIC 30001</a>, and no music in the four puzzles that have tunes here.`);
@@ -227,7 +227,7 @@ const ZB_GALLERIES = {
   },
 
   scripts(view) {
-    galleryHead(view, 'Scripts', 'Every animation script. SCRS scripts move a snoid. Their layer order shows which kind of snoid. SCRB scripts move everything else.', 'Scripts');
+    galleryHead(view, 'Scripts', 'Every animation script. An SCRS script is a snoid’s. Its layer order shows which kind of snoid. An SCRB script is for anything else that moves.', 'Scripts');
     let html = '';
     for (const { entry, arc } of openArchives()) {
       const s = arc.list('SCRS'), b = arc.list('SCRB');
@@ -242,7 +242,7 @@ const ZB_GALLERIES = {
   },
 
   walks(view) {
-    galleryHead(view, 'Walks', 'The waypoints and paths that the Zoombinis walk along. Nine archives have them.', 'Walks');
+    galleryHead(view, 'Walks', 'The waypoints and paths that the Zoombinis walk along. They are in nine archives.', 'Walks');
     let html = '<table class="plain"><tr><th>archive</th><th>place</th><th>waypoints</th><th>paths</th></tr>';
     for (const { entry, arc } of openArchives()) for (const { id } of arc.list('NODE')) {
       const nodes = parseWalkNodes(arc.get('NODE', id)), paths = arc.has('PATH', id) ? parseWalkPaths(arc.get('PATH', id), nodes.length) : [];

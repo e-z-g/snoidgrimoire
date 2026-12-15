@@ -4,8 +4,8 @@
    Needs zb-mohawk.js, zb-bitmap.js, zb-script.js, zb-snoid.js, zb-journey.js
    and the puzzles (zb-puzzle-*.js).
 
-   This file finds a reference only in a field that is an id, as grimoire
-   finds one only where the format has an atom, never by scanning bytes:
+   A reference here is only ever a field that is an id, as in grimoire
+   a reference is only ever where the format has an atom, never by scanning bytes:
 
    - the formats: a script frame's sound (SCRS and SCRB end a frame with a
      sound id), which is a sound in the script's archive, else in
@@ -16,7 +16,7 @@
      point more than it has sprites (the points are one-based), taken when
      the pair has the sheet's id or is the only pair of that length; NODE
      and PATH of one id;
-   - what the site reads, and where: the map's picture, sheet and scripts,
+   - the site's inputs, and where they are: the map's picture, sheet and scripts,
      each place's picture and help, the town's layers, the puzzles' layouts,
      the snoids' sheets (ZB_SITE_READS).
 
@@ -28,7 +28,7 @@
 
 const zbXrefKey = (name, tag, id) => `${name}/${mohawkTagLabel(tag)}/${id}`;
 
-/* What the site reads, each with the view that reads it. */
+/* The site's inputs, each with its view. */
 function zbSiteReads() {
   const out = [], add = (name, tag, ids, by, href) => { for (const id of ids) out.push({ key: zbXrefKey(name, tag, id), by, href }); };
   const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);

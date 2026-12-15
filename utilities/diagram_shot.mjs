@@ -1,4 +1,4 @@
-// A puzzle's solutions and strategy drawn, as the page draws them, to look
+// A puzzle's solutions and strategy drawn, as they are on the page, to look
 // at without the page: an HTML file of the diagrams and a screenshot of it
 // in headless Chrome.
 //

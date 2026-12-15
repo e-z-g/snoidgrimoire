@@ -1,12 +1,12 @@
 /* zb-snoid.js -- the snoids, drawn from the disc: a Zoombini from
    ZOOMBINI.MHK, its five parts each a sprite of tBMP 3000 chosen by its
    trait; the tumbling Zoombini from tBMP 3100; a Fleen from FLEENS.MHK's
-   tBMP 4000. Each is put together the way the game puts it together, by a
+   tBMP 4000. Each is put together as in the game, by a
    snoid script and the sheet's registration points.
    =========================================================================
    Needs zb-mohawk.js, zb-bitmap.js and zb-script.js.
 
-   A sheet has every pose as a pair, facing one way and the other, and
+   In a sheet every pose is a pair, facing one way and the other, and
    each part's variants as blocks of poses. A snoid script's tick has five
    records, one a part, in the order its header's layout word gives
    (zb-script.js); a record's shape is the pose within that part's block,
@@ -15,7 +15,7 @@
    entry of each is not a sprite's). A snoid's traits pick the blocks: hair,
    eyes, nose and feet have five each, one a value; the body has one.
 
-   The layout word sets which snoid a script draws (tools/README.md § Scripts):
+   The layout word is the kind of snoid in a script (tools/README.md § Scripts):
    0 and 1 a Zoombini (1 in profile, the body and nose swapped), 2 the
    tumbling Zoombini, 3 a Fleen. A script's ticks close with events, and some
    of them turn the snoid round or change the layer order from the next tick
@@ -144,19 +144,19 @@ function zbSnoidTicks(script, facing = 0, place = null) {
   });
 }
 
-/* Which part each of a tick's records draws: [{ part, shape, x, y }], in
-   the order drawn, or [] for a tick that draws nothing (no records, or the
+/* The part for each of a tick's records: [{ part, shape, x, y }], in
+   the order drawn, or [] for an empty tick (no records, or the
    single record (0, 0, 0)). In the tumble a first record past pose 18 is
    an effect, as is any after the fifth part; an effect's shape is its pose
    in the whole sheet.
 
    Nine Zoombini ticks on the disc (FLEENS 7026-7030, NET 13003-13004) were
-   written for order 1, which their script never sets. Read in the order
-   the events give, as the program reads them, their nose is past its four
-   poses. There the body and nose swap, the rule animate.py fits to every
-   tick (tools/README.md § The profile swap), and the tick is marked
-   `fitted`. So the page draws them as their authors meant them, not as the
-   program draws them (the workbench's tools/README.md, "Why the nine are
+   written for order 1, which is never set in their script. In the order
+   of the events, as in the program, their nose is past its four
+   poses. There the body and nose swap, by animate.py's rule, fitted to
+   every tick (tools/README.md § The profile swap), and the tick is marked
+   `fitted`. So they are drawn here as their authors meant them, not as in
+   the program (the workbench's tools/README.md, "Why the nine are
    drawn in order 0"). */
 function zbSnoidParts(tick, effects = null) {
   const recs = tick.records;
@@ -186,19 +186,19 @@ function zbSnoidPlacements(sheet, traits, tick, missing = null) {
 }
 
 /* The trait values a script's feet fit: those whose block has every
-   feet pose the script draws (all five for most scripts). */
+   feet pose in the script (all five for most scripts). */
 function zbSnoidFeetFor(sheet, ticks) {
   const feetShapes = new Set();
   for (const t of ticks) for (const p of zbSnoidParts(t, sheet.effects)) if (p.part === 'feet') feetShapes.add(p.shape);
   return [1, 2, 3, 4, 5].filter(v => [...feetShapes].every(s => zbSnoidFrame('feet', v, s, 0, sheet.blocks) != null));
 }
-/* The feet a script is written for, by its number, where the scripts come
+/* The feet a script is written for, by its number, where the scripts are
    one for each feet in trait order, or null: ZOOMBINI's walks 105-129
-   (100 + 5 x feet + direction, as the program picks them) and feet shows
+   (100 + 5 x feet + direction, as in the program) and feet shows
    146-150; FLEENS's Fleen runs 4026-4055 (tools/animate.py's reading) and
    Zoombinis 7000-7009 and 7011-7045. A walk's feet may fit other blocks
-   too, being shorter than theirs, but the program never draws a walk with
-   other feet. */
+   too, being shorter than theirs, but in the program a walk is never drawn
+   with other feet. */
 function zbSnoidFeetOf(place, id) {
   if (place === 'ZOOMBINI') return id >= 105 && id <= 129 ? Math.floor((id - 105) / 5) + 1 : id >= 146 && id <= 150 ? id - 145 : null;
   if (place === 'FLEENS') {
@@ -232,8 +232,8 @@ function zbTraitImage(sheet, kind, value) {
   const f = zbSnoidFrame(kind, value, frame.records[k].shape);
   return zbSnoidCompose(sheet, [{ frame: f, x: 0, y: 0 }]);
 }
-/* A trait's icon, as an indexed image the same way. The game draws every
-   icon in one orange, so the noses' five are alike. */
+/* A trait's icon, as an indexed image the same way. In the game every
+   icon is in one orange, so the noses' five are alike. */
 function zbTraitIcon(sheet, kind, value) {
   const f = ZB_SNOID_ICON_BASE + 2 * (ZB_SNOID_ICONS.indexOf(kind) * 5 + value - 1);
   return zbSnoidCompose(sheet, [{ frame: f, x: 0, y: 0 }]);
@@ -253,8 +253,8 @@ function zbSnoidShown(ticks, effects = null) {
 /* A whole script, every tick as an indexed image of one size: { width,
    height, ox, oy, frames: [pixels], missing } with (ox, oy) where the
    script's origin falls and `missing` the parts its poses left out.
-   `ticks` is zbSnoidTicks's; a tick that draws nothing shows the one
-   zbSnoidShown returns. */
+   `ticks` is zbSnoidTicks's; an empty tick is shown as the one
+   from zbSnoidShown. */
 function zbSnoidMovie(sheet, traits, ticks) {
   const missing = [], placed = ticks.map(t => zbSnoidPlacements(sheet, traits, t, missing));
   const all = placed.flat();
@@ -292,8 +292,8 @@ function zbSnoidCompose(sheet, placed) {
   return zbSnoidPaint(sheet, placed, zbSnoidBox(sheet, placed));
 }
 
-/* A Zoombini's sounds: events 0xc9-0xf0 a tick closes with are a sound the
-   engine plays for the snoid (GETSNOIDSOUNDID, Mac CODE 8; tools/README.md
+/* A Zoombini's sounds: events 0xc9-0xf0 a tick closes with are a sound for
+   the snoid in the engine (GETSNOIDSOUNDID, Mac CODE 8; tools/README.md
    § Snoid sounds). 0xc9-0xda pick a kind; a kind 0-15 has 25 takes, one a
    hair and nose, so a Zoombini sounds the way it looks; 16 is one of FERRY
    and FLEENS's 1800-1814 at random, 17 is 99; 0xdb-0xf0 and 0xd1 are
@@ -310,9 +310,9 @@ function zbSnoidSound(event, z, random = Math.random) {
   return { archive: 'ZOOMBINI', id: base + ZB_SNOID_VOICE_HAIR[z.hair - 1] + (z.nose - 1) };
 }
 
-/* A Zoombini walking, as the program walks one (Mac CODE 8: NEXTPOINTONPATH
-   0x29ca-0x2bba picks the walk, SNOIDMOVEPROC moves it; ScummVM's
-   ZmbSnoid::calcPathSpeed reads the same). A leg's direction comes from its
+/* A Zoombini walking, as in the program (Mac CODE 8: the walk is from
+   NEXTPOINTONPATH 0x29ca-0x2bba, the move from SNOIDMOVEPROC; ScummVM's
+   ZmbSnoid::calcPathSpeed is the same). A leg's direction is from its
    slope, s = 1024 x (how far up the screen) / |dx|, ±1410 straight up or
    down: 0 at s <= -1409, 1 to -332, 2 below 332, 3 below 1409, else 4. So 0
    and 1 come down the screen toward the viewer, 2 goes across, and 3 and 4
@@ -367,8 +367,8 @@ function zbWalk(points, feet, lengths, tick = 0, facing = 0) {
   }
   return out;
 }
-/* A walking Zoombini's sprites on a tick of zbWalk: placed in the room. A
-   tick of its script that draws nothing shows the one before (zbSnoidShown). */
+/* A walking Zoombini's sprites on a tick of zbWalk: placed in the room. An
+   empty tick of its script is shown as the one before (zbSnoidShown). */
 function zbWalkPlacements(sheet, z, scripts, step) {
   const s = scripts[step.script];
   if (!s.shown) s.shown = zbSnoidShown(zbSnoidTicks(s));

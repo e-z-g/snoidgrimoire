@@ -4,7 +4,7 @@
 //   - a sheet with frames replaced by raw ones, and a REGS with values
 //     changed, rebuilt and written into the archive, are mohawk_write.py's
 //     to the byte (utilities/oracle.py write), resource and archive alike;
-//   - the written archive reads back: every resource but the changed is the
+//   - the written archive is read back: every resource but the changed is the
 //     same bytes, the changed frames are the pixels written, the rest of the
 //     sheet's frames as they were;
 //   - every string list on the disc writes back to the bytes it was read
@@ -72,7 +72,7 @@ reread.frames.forEach((f, k) => {
 });
 if (!same(back.get('REGS', 4000), regs)) fail('REGS 4000 reads back wrong');
 
-// Every string list writes back to its original bytes.
+// Every string list, written back, is its original bytes.
 let lists = 0;
 for (const n of archiveNames()) {
   const a = S.openMohawk(archiveBytes(n));

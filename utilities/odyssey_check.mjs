@@ -143,6 +143,6 @@ fs.closeSync(fd);
 const page = spawnSync('node', [path.join(ROOT, 'utilities', 'odyssey_page.mjs')], { encoding: 'utf8', timeout: 600000 });
 const pageOut = (page.stdout || '') + (page.stderr || '');
 if (page.status !== 0) { bad++; console.log(pageOut.split('\n').filter(l => /FAIL|Error/.test(l)).slice(0, 20).join('\n') || 'FAIL the page check'); }
-const pageNote = /^SKIP/m.test(pageOut) ? ' The page was not opened (' + pageOut.trim() + ').' : page.status === 0 ? ' The page opens it and shows every view, desktop and phone.' : '';
+const pageNote = /^SKIP/m.test(pageOut) ? ' The page was not opened (' + pageOut.trim() + ').' : page.status === 0 ? ' It is open in the page, with every view at a desktop width and a phone width.' : '';
 console.log(`${iso.length} files on the ISO in ${reads} reads, ${game.size} of the game's. ${bundles.length} bundles, ${entries} entries, ${frames} frames and ${lips} lip syncs, ${bad ? bad + ' wrong' : 'every one as io_bundle.py reads it, pixel for pixel'}. ${S.IO_PLACES.length} places' XML with ${helps} pages of help. ${scripts} scripts, ${statements} lines of source, as io_script.py prints them. ${drawn} steps of the characters walking and ${posed} standing, as io_snoid.py draws them.` + pageNote);
 process.exit(bad ? 1 : 0);

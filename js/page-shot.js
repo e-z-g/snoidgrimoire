@@ -1,6 +1,6 @@
 /* page-shot.js -- Scenario's "Screenshot" pane: a screenshot of the game,
-   given by the visitor, read back by js/zb-shot.js. The page draws the
-   frame it found, with each Zoombini numbered, and a table of the
+   given by the visitor, read back by js/zb-shot.js. The pane is the
+   frame found, with each Zoombini numbered, and a table of the
    Zoombinis. At the Allergic Cliffs it also gives the pegs left and the
    rules that fit, at the Stone Cold Caves the guardians' rules that fit,
    at Bubblewonder Abyss the grid, and at any other puzzle the sentences
@@ -25,10 +25,10 @@ SCENARIO_PANES.screenshot = function shotPane(view) {
     + 'At a puzzle it also shows the puzzle’s pieces as they stand and the hidden rules that fit them.</p>'
     + '<div class="shotdrop" id="shotDrop"><label class="btn">Choose a screenshot<input type="file" accept="image/*" id="shotFile" hidden></label>'
     + ' <span class="note">or drop one here or paste one.</span></div>'
-    + '<p class="note">The page reads a screenshot taken straight from the screen at any size. '
+    + '<p class="note">A screenshot taken straight from the screen is readable at any size. '
     + 'It also reads one that a browser or a forum enlarged or shrank with smoothing. It reads one saved as a JPEG too. '
     + 'Such a reading needs several seconds. A Zoombini mostly hidden behind others may go unread. '
-    + 'The page cannot read a photo of a screen.</p>'
+    + 'A photo of a screen is not readable.</p>'
     + '<div id="shotOut"></div>';
   $('shotFile').addEventListener('change', e => {
     const f = e.target.files[0];
@@ -57,7 +57,7 @@ document.addEventListener('paste', e => {
 });
 
 /* The archives a reading needs, opened. The ones not open come from
-   archive.org first, where the page has that source. */
+   archive.org first, where that source is open. */
 async function shotArchives() {
   const names = ['ZOOMBINI', ...ZB_SHOT_PLACES.map(p => p.key)];
   for (const n of names) {
@@ -73,7 +73,7 @@ async function shotArchives() {
 }
 
 async function shotTake(file) {
-  // With both games open, the 1996 reader goes first, since it matches the
+  // Where the visitor has opened both games, the 1996 reader is first, since it matches the
   // program's pixels exactly, and a picture it finds no place in is read
   // as the remake's. Each reading shows in the pane of the game it found.
   const both = typeof zbBothOpen === 'function' && zbBothOpen();
@@ -90,7 +90,7 @@ async function shotTake(file) {
     g.drawImage(bitmap, 0, 0);
     const rgba = g.getImageData(0, 0, c.width, c.height).data;
     const archives = await shotArchives();
-    if (!archives.has('ZOOMBINI')) throw new Error('ZOOMBINI.MHK is not open and the page reads the Zoombinis from it');
+    if (!archives.has('ZOOMBINI')) throw new Error('ZOOMBINI.MHK is not open. It is the source of the Zoombinis');
     // a pause, so that the note shows before the reading starts
     await new Promise(r => setTimeout(r, 30));
     const t = performance.now();
@@ -118,27 +118,27 @@ function shotShow() {
   const out = $('shotOut');
   if (!out || !SHOT_LAST) return;
   const L = SHOT_LAST;
-  if (L.error) { out.innerHTML = `<p class="bad">The page could not read ${esc(L.name)} (${esc(L.error)}).</p>`; return; }
+  if (L.error) { out.innerHTML = `<p class="bad">${esc(L.name)} is not readable (${esc(L.error)}).</p>`; return; }
   const r = L.read, s = r.shot;
   let html = `<h2>${esc(L.name)}</h2>`;
   const size = s.width === 640 && s.height === 480
     ? 'It shows the game’s whole 640 × 480 frame'
     : `It shows ${s.width} × ${s.height} of the game’s 640 × 480 frame`;
   const factor = `${s.scaleX.toFixed(3)} times${Math.abs(s.scaleX - s.scaleY) > 0.002 ? ` across and ${s.scaleY.toFixed(3)} down` : ''}`;
-  const same = Math.abs(s.scaleX - 1) < 0.001 && Math.abs(s.scaleY - 1) < 0.001, lossy = s.compressed ? ' Its colors are those of a compressed picture such as a JPEG. The page leaves a trait unread where the compression puts it in doubt.' : '';
+  const same = Math.abs(s.scaleX - 1) < 0.001 && Math.abs(s.scaleY - 1) < 0.001, lossy = s.compressed ? ' Its colors are those of a compressed picture such as a JPEG. A trait is unread where it is in doubt after the compression.' : '';
   const scale = s.smoothed ? (same ? `, at the game’s size.${lossy}` : `, ${s.scaleX < 1 ? 'shrunk to' : 'enlarged'} ${factor} with smoothing.${lossy}`)
     : same ? ', pixel for pixel.'
     : `, enlarged ${factor}.`;
   html += `<p>The screenshot is ${L.width} × ${L.height}${s.bars ? ', with plain bars around the frame' : ''}. ${size}${scale}`;
   if (!r.place) {
-    out.innerHTML = html + ' No picture of the game’s matches it. The page reads a screenshot of a puzzle, a camp, Zoombini Isle, the map, or a passage between places.</p>';
+    out.innerHTML = html + ' No picture of the game’s matches it. A readable screenshot is of a puzzle, a camp, Zoombini Isle, the map, or a passage between places.</p>';
     return;
   }
   const place = ZB_SHOT_PLACE_BY_KEY.get(r.place);
   const named = ZB_PLACE_BY_KEY.has(r.place) ? `<a href="#scenario/places/${r.place}">${esc(place.name)}</a>` : esc(place.name);
   html += ` ${ZB_PLACE_BY_KEY.has(r.place) ? 'The place is' : 'It shows'} ${named}, in the ${r.windows ? 'Windows' : 'Mac'} program’s colors.`
     + ` <a href="#${r.place}/tBMP/${r.picture}">${r.place} tBMP ${r.picture}</a> matches ${Math.round(100 * r.fit)}% of its pixels.`
-    + ` ${r.zoombinis.length ? `The page found ${plural(r.zoombinis.length, 'Zoombini')}.` : 'The page found no Zoombinis.'}`
+    + ` ${r.zoombinis.length ? `It shows ${plural(r.zoombinis.length, 'Zoombini')}.` : 'It shows no Zoombinis.'}`
     + ` <span class="note">${L.seconds.toFixed(1)} s</span></p>`;
   html += '<div class="wide" id="shotFrame"></div>';
   if (r.puzzle && r.place === 'BRIDGE') html += shotBridgeHtml(r);
@@ -189,7 +189,7 @@ function shotDrawFrame(box, r) {
   box.appendChild(c);
 }
 
-/* What a reader in a separate file found (zb-shot.js, "A place's
+/* The result of a reader in a separate file (zb-shot.js, "A place's
    reader"): its sentences, and its link to take the puzzle apart. */
 function shotPuzzleHtml(r, place) {
   const P = r.puzzle;
@@ -247,7 +247,7 @@ function shotDrawZoombinis(out, r) {
 function shotBridgeHtml(r) {
   const P = r.puzzle;
   let html = '<h2>Allergic Cliffs</h2><p>';
-  if (P.gateFit < 0.8) html += 'Something covers the gate. The page cannot count its pegs. ';
+  if (P.gateFit < 0.8) html += 'Something covers the gate. Its pegs are uncounted.';
   else if (P.pegsGone === 0) html += 'The gate has all six pegs. The cliffs have not sneezed at anyone. ';
   else html += `The gate has lost ${P.pegsGone} of its 6 pegs. The cliffs have sneezed ${P.pegsGone === 1 ? 'once' : `${P.pegsGone} times`}. `;
   const counts = [];
@@ -283,7 +283,7 @@ function shotBridgeHtml(r) {
 function shotMaze2Html(r) {
   const P = r.puzzle;
   let html = '<h2>Bubblewonder Abyss</h2>';
-  if (!P.layout) return html + '<p>The page could not match the grid to one of the game’s layouts.</p>';
+  if (!P.layout) return html + '<p>The grid is none of the game’s layouts.</p>';
   const small = P.layout === ZB_MAZE2_SMALL_LAYOUT, arrows = P.cells.filter(c => c.type === 2);
   html += `<p>The grid is <a href="#MAZE2/REGS/${P.layout}">MAZE2 REGS ${P.layout}</a>, `
     + (small ? 'level 4’s layout for a band under five' : `the ${P.variant ? 'second' : 'first'} layout of level ${P.level}, ${esc(ZB_LEVELS[P.level - 1])}`) + '.';
@@ -343,7 +343,7 @@ function shotTunnelsHtml(r) {
   return html;
 }
 
-/* A pair of rules in the shape the caves' form on the solve page reads
+/* A pair of rules in the shape of the input to the caves' form on the solve page
    (zb-puzzle-tunnels.js's form and edit). */
 function shotTunnelsForm(l, pair) {
   const set = { left: pair[0].leftMatches ? 'with' : 'without' };
@@ -358,7 +358,7 @@ function shotTunnelsForm(l, pair) {
   return set;
 }
 
-/* A rule in the shape the cliffs' form on the solve page reads
+/* A rule in the shape of the input to the cliffs' form on the solve page
    (zb-puzzle-bridge.js's form and edit). */
 function shotBridgeForm(level, f) {
   const upper = f.upperMatches ? 'with' : 'without';

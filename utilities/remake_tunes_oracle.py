@@ -1,7 +1,7 @@
-"""The remake's tunes found in the soundtrack, in numpy. remake_check.mjs
-compares zb-tunes.js with it. The tunes are the AudioClips that UnityPy decodes
-through FMOD, written as WAV files into <out>, where the check reads them
-too. The reading is zb-tunes.js's: 12 pitch classes of mono samples at
+"""The remake's tunes found in the soundtrack, in numpy, the oracle for
+zb-tunes.js in remake_check.mjs. The tunes are the AudioClips as decoded by
+UnityPy through FMOD, written as WAV files into <out>, the folder for the
+check too. The reading is zb-tunes.js's: 12 pitch classes of mono samples at
 8 kHz, frames of 2,048 samples 1,024 apart, three windows of 10 s from a
 tune's start slid along every track, and a tune found where two windows
 match one track (a cosine over 0.6) as far apart as in the tune, within

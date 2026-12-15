@@ -7,7 +7,7 @@
 //   - every family maps onto every other shade for shade, darkest to
 //     darkest and lightest to lightest, into the shared range only;
 //   - every part's variant (and skin) names frames inside its sheets, and
-//     each recolored sheet reads back with only those frames changed, and
+//     each recolored sheet, read back, is changed only in those frames, and
 //     only in the colors mapped.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

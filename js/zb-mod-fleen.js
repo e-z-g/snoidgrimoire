@@ -1,6 +1,6 @@
 /* zb-mod-fleen.js -- the Fleen-parts mod: the game's Zoombinis given the
    Fleens' hairstyles, eyes, noses and feet (Zoombini part v becomes Fleen
-   part v) in every frame the game draws them, and, made green, the Fleens'
+   part v) in every frame they are in, and, made green, the Fleens'
    lemon-lime skin. Its output is the resources to write into a copy of the
    game: ZOOMBINI.MHK's three Zoombini sheets and their registration points,
    PICKER.MHK's builder tiles and big figure, and ZOOMBINI.EXE's anchors for
@@ -522,8 +522,8 @@ function zbFleenModSheet(z, bmp) {
   return a;
 }
 
-/* Counters, per hair pose, of the body and eye poses the scripts draw with
-   it, over every archive but the MIDI ones, by file name; and the same of
+/* Counters, per hair pose, of the body and eye poses beside it in the
+   scripts, over every archive but the MIDI ones, by file name; and the same of
    the tumbling Zoombini's (layout 2), whose record 1 the Python counts as
    its "body" (mod_fleen_parts.pairings). */
 function zbFleenModPairings(archives) {

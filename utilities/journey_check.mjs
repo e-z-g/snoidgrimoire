@@ -3,16 +3,16 @@
 // not from the site:
 //
 //   - every place's, route's and level's name is the string the program
-//     shows, at the offset ScummVM's kV11US_NETextEntries gives, in
+//     shows, at the offset in ScummVM's kV11US_NETextEntries, in
 //     reference/zombs-lair/HDD/ZOOMBINI/ZOOMBINI.EXE (the case and the line
 //     breaks aside), and ZB_ARCHIVES calls each place's archive the same;
-//   - each icon zbJourneyMap reads out of SCRB 1000 is the place ScummVM's
-//     map page gives that shape, and the page's click point for it is
+//   - each icon read out of SCRB 1000 (zbJourneyMap) is the place of that
+//     shape on ScummVM's map page, and the page's click point for it is
 //     inside it, in RODMAP and in MAP;
 //   - each stretch of road is the one ScummVM's names for the shapes say,
 //     and the two places it runs between are the two icons that come
 //     nearest its painted pixels;
-//   - each place's background is the one its page class draws in
+//   - each place's background is the one in its page class's
 //     setBackgroundBitmap, and its picture fills 640 x 480 in a palette of
 //     the same id.
 import fs from 'node:fs';
@@ -43,12 +43,12 @@ else {
   let n = 0;
   for (const [k, arch] of Object.entries(KEY)) {
     const p = S.ZB_PLACE_BY_KEY.get(arch), programName = at.get(k);
-    if (!programName) { fail(`kV11US_NETextEntries has no k${k}`); continue; }
-    if (!same(p.name, programName)) fail(`${arch} is "${p.name}". The program has "${programName}"`); else n++;
+    if (!programName) { fail(`kV11US_NETextEntries: no k${k}`); continue; }
+    if (!same(p.name, programName)) fail(`${arch} is "${p.name}". In the program it is "${programName}"`); else n++;
     if (S.ZB_ARCHIVES[arch].place !== p.name) fail(`ZB_ARCHIVES calls ${arch} "${S.ZB_ARCHIVES[arch].place}", the journey "${p.name}"`);
   }
-  S.ZB_ROUTES.forEach((r, i) => { const programName = at.get('Route' + (i + 1)); if (!same(r.name, programName)) fail(`route ${i + 1} is "${r.name}". The program has ${JSON.stringify(programName)}`); else n++; });
-  S.ZB_LEVELS.forEach((l, i) => { const programName = at.get('Level' + (i + 1)); if (!same(l, programName)) fail(`level ${i + 1} is "${l}". The program has ${JSON.stringify(programName)}`); else n++; });
+  S.ZB_ROUTES.forEach((r, i) => { const programName = at.get('Route' + (i + 1)); if (!same(r.name, programName)) fail(`route ${i + 1} is "${r.name}". In the program it is ${JSON.stringify(programName)}`); else n++; });
+  S.ZB_LEVELS.forEach((l, i) => { const programName = at.get('Level' + (i + 1)); if (!same(l, programName)) fail(`level ${i + 1} is "${l}". In the program it is ${JSON.stringify(programName)}`); else n++; });
   console.log(`names: ${n} of 24 are the program's`);
 }
 

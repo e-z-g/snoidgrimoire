@@ -266,7 +266,7 @@ function zbShotSmoke(frame, zoombinis) {
       const alike = pairs.every(([a, b]) => zbSmokeSame(zbSmokeThrough(a, left), zbSmokeThrough(b, right)));
       if (cartSide.length || mirrorSide.length) lines.push(`With the filters as they stand and every part read as a value given, ${pairs.length === 2 ? 'the pairs' : 'the Zoombini and its reflection'} ${alike ? 'look' : 'do not look'} the same in the center crystal.`);
     }
-    lines.push('A filter that steps a trait shows one value of it in a screenshot, so the page reads each part shown as a value the filter gives.');
+    lines.push('A screenshot of a filter that steps a trait shows one value of it, so each part shown is read as one of the filter’s values.');
   }
   if (center[0] || center[1]) lines.push(`The center crystal shows ${center.map(c => (c ? zbShotSmokeCode(c.traits) : 'nothing')).join(' and ')}.`);
 

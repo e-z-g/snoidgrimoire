@@ -170,8 +170,8 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
         if (!images.every(valid)) { bad('a reflection is not a Zoombini'); break; }
         const sources = pair ? [q0, q1] : [q0];
         const passes = (l, r) => sources.every((s, i) => judge(s, images[i], l.map(j => filters[j]), r.map(j => filters[j])));
-        // A lone Zoombini's grid may not work, as the program writes its slip
-        // (zbSmokeGrid); then no placement may pass, and the port must find none.
+        // A lone Zoombini's grid may not work, since the program's slip is
+        // there (zbSmokeGrid); then no placement may pass, and the port must find none.
         if (passes([0, 1], [2, 3])) madeWorks++;
         else if (band.length === 1) slipped++;
         else { bad('the placement the grid was made for does not pass the judge'); break; }

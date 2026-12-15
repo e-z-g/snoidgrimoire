@@ -15,8 +15,8 @@
 
    The wall is 5 rows of 5 sections at levels 1 and 2, and at levels 3
    and 4 5 rows of 5 columns, each column 5 squares wide (125 in all). The
-   rule gives each row a value and each column a value, and at levels 3
-   and 4 each square within a column too; each is a value of one of the
+   rule is a value for each row and a value for each column, and at levels
+   3 and 4 for each square within a column too; each is a value of one of the
    mudball's choices, dealt as orders of the five values:
      level 1: the mudball's color picks the row and its shape the
               column, or the other way round (a coin toss);
@@ -43,7 +43,7 @@
    tank at 0x436244 (one more at level 4, then the number of marks, then
    7), each launch taking one at 0x436731 and the launcher stopping only
    once the count is below zero (0x436741), so the player has one mudball
-   more than the count (ScummVM's onPostRenderFrame tests the same), the rule at 0x437702 and the
+   more than the count (the same test is in ScummVM's onPostRenderFrame), the rule at 0x437702 and the
    lookup of where a mudball lands at 0x438920. Every draw is as ScummVM
    has it, in the same order, including the third value drawn for each
    row, checked for repeats at levels 3 and 4 and then never used (the
@@ -53,7 +53,7 @@
    other branch never runs (ScummVM draws it and drops it). One difference:
    at level 3 the program looks where a mudball lands through the six ways
    of level 4 by the one last drawn at level 4 in the same session, never
-   reset (0 when the program starts, at 0x4b09d0), where ScummVM always
+   reset (0 at the program's start, at 0x4b09d0), where ScummVM always
    uses the first; a deal here follows the program if the journey object
    it is given has been through a level 4 deal (journey.netWay). The Mac
    program's INSTALLTARGETS witnesses the same three things: the unused
@@ -94,7 +94,7 @@ function zbNetGroups(n) {
   while (excess > 0) {
     for (let i = 0; i < sizes.length && excess > 0; i++) if (sizes[i] >= 2) { sizes[i]--; excess--; }
     // Never taken with 16 or fewer, where trimming always settles it; the
-    // program tests its list of marks here instead of the groups, which
+    // program's test here is of its list of marks instead of the groups, which
     // comes to the same.
     if (excess > 0 && !sizes.some(s => s > 1)) return new Array(n).fill(1);
   }
@@ -112,7 +112,7 @@ function zbNetRotate(list, k) {
    subs, step, dots, labels, way }. rows, cols and subs give each section
    (row-major, 25 or 125, row 1 at the top and column 1 at the left) the
    value of the choice that picks its row, column and square; dots is how
-   many Zoombinis each section sends, 0 for none. */
+   many Zoombinis go over at each section, 0 for none. */
 function zbNetRule(level, groups, rnd, way3 = 0) {
   const high = level >= 3, cells = high ? 125 : 25;
   const rows = new Array(cells).fill(0), cols = new Array(cells).fill(0), subs = new Array(cells).fill(0);
@@ -128,7 +128,7 @@ function zbNetRule(level, groups, rnd, way3 = 0) {
       for (let i = 0; i < 5; i++) { rows[5 * k + i] = a; cols[5 * i + k] = b; }
     } else {
       // Row k, column k, and square k of every column; the square's value
-      // is b, the column's, as the program has it, and c is not used.
+      // is b, the column's, as in the program, and c is not used.
       for (let i = 0; i < 25; i++) rows[25 * k + i] = a;
       for (let p = 0; p < 5; p++) for (let i = 0; i < 5; i++) cols[25 * p + 5 * k + i] = b;
       for (let r = 0; r < 5; r++) for (let p = 0; p < 5; p++) subs[25 * p + 5 * r + k] = b;
@@ -310,8 +310,8 @@ function zbNetDiagram(level, band, marks, { hits = new Set(), misses = [], mudba
 
 /* The ways the hidden rule could be, as the player can tell them apart:
    which choice picks the row, column and square (axes), the rotation, and
-   whether the squares follow the columns' order (tied, as the program's
-   rule always has them at levels 3 and 4), each with what the shots so far
+   whether the squares follow the columns' order (tied, as they always are
+   in the program's rule at levels 3 and 4), each with what the shots so far
    have shown of the orders: per order, each value's place, -1 while
    unknown (the last found by elimination once four are known). Values not
    yet fired are all alike to the player, so this is all the player can
@@ -386,7 +386,7 @@ function zbNetCount(e) {
 const zbNetComplete = e => !e.R.includes(-1) && !e.C.includes(-1) && (!e.Q || !e.Q.includes(-1));
 
 /* The wall with the rule unknown. The player sees the marks and knows the
-   band, and plays for the worst of the rules left. The play is fixed and
+   band, and plays for the worst of the rules still possible. The play is fixed and
    guarantees everyone: first the mudballs of the values 0, 0, 0, then 1, 1,
    1, then 2 and 3 (each value in every choice), which whatever the rule
    leaves every order known under each way the axes and rotation could be
@@ -397,7 +397,7 @@ const zbNetComplete = e => !e.R.includes(-1) && !e.C.includes(-1) && (!e.Q || !e
    amount); then each mark's mudball. That is at most five shots that
    need hit nothing, and the tank has eight spare (nine at level 4), so
    every mark is hit and the whole band crosses: no play can do better,
-   and the worst rule cannot make this one do worse. The marks come from
+   and under the worst rule this play is no worse. The marks come from
    the deal (opts.state); without one they are dealt from seed 1. */
 function zbNetStrategy(level, band, opts = {}) {
   const knows = opts.knows === 'form' ? 'form' : 'program', n = band.length, groups = zbNetGroups(n);
@@ -494,8 +494,8 @@ ZB_PUZZLES.set('NET', {
       chances: 'A mudball for each marked section and eight more, as at level 1.' },
     { rule: 'A wall of 5 rows and 5 columns, with each column 5 squares wide. The mudball’s color picks the row, its shape picks the column, and the shape’s color picks the square within the column, each in an order picked at random. The shape and the shape’s color use the same order. There is one marked square for each group of the band.',
       chances: 'A mudball for each marked square and eight more, as at level 1.',
-      notes: ['The program picks a third order and checks it for repeats, but never uses it. So the squares within a column go in the column’s order. ScummVM does the same.',
-        'Which choice picks the row, the column and the square follows the way last picked at level 4 in the same session (or the first way if there was none), because the program never resets it. ScummVM always uses the first way, with color for the row, shape for the column and the shape’s color for the square.'] },
+      notes: ['A third order is dealt and checked for repeats, but it is never used. So the squares within a column are in the column’s order. ScummVM is the same.',
+        'Which choice picks the row, the column and the square is the way last picked at level 4 in the same session (or the first way if there was none), because it is never reset. ScummVM always uses the first way, with color for the row, shape for the column and the shape’s color for the square.'] },
     { rule: 'As at level 3, but which of the three choices picks the row, the column and the square is one of six ways picked at random. Each square to the right within a column shifts the row values 2 or 3 places down (picked once), wrapping around.',
       chances: 'The tank has a mudball for each marked square and nine more.',
       notes: ['The program also tosses a coin here but sets it to zero before checking it. So the other branch, which would shift the square’s values instead, never runs. ScummVM tosses the coin and ignores it.'] },
@@ -568,7 +568,7 @@ ZB_PUZZLES.set('NET', {
     if (level === 2 || level === 4) fields.push({ key: 'step', label: level === 2 ? 'Each row down, the columns move right by' : 'Each square to the right, the rows move down by', kind: 'choice', value: rule.step, options: [2, 3].map(v => ({ value: v, label: `${v} places` })) });
     const cellOptions = [...Array(high ? 125 : 25).keys()].map(c => ({ value: c, label: zbNetCellWords(rule, c) }));
     groups.forEach((size, i) => fields.push({ key: `mark${i + 1}`, label: `Mark ${i + 1}, for ${size}`, kind: 'choice', value: rule.at[i], options: cellOptions }));
-    fields.push({ key: 'note', kind: 'note', note: `The marks send the band over in groups of ${zbWordsOr(groups.map(String), 'and')}, which depend on its size and cannot be changed.${high ? ' The squares within each column follow the columns’ order, as the program’s rule always does.' : ''}${level === 3 ? ' The program uses the first way at level 3 unless a level 4 visit earlier in the session picked another.' : ''}` });
+    fields.push({ key: 'note', kind: 'note', note: `The marks send the band over in groups of ${zbWordsOr(groups.map(String), 'and')}, which depend on its size and cannot be changed.${high ? ' The squares within each column are always in the columns’ order.' : ''}${level === 3 ? ' The way at level 3 is the first, unless a level 4 visit earlier in the session picked another.' : ''}` });
     return fields;
   },
   edit(level, band, state, values) {
@@ -590,7 +590,7 @@ ZB_PUZZLES.set('NET', {
     let step = 0;
     if (level === 2 || level === 4) {
       step = Number(values.step);
-      if (step !== 2 && step !== 3) throw new Error('The program moves them 2 or 3 places.');
+      if (step !== 2 && step !== 3) throw new Error('The step is 2 or 3 places.');
     }
     const at = groups.map((_, i) => Number(values[`mark${i + 1}`]));
     if (at.some(c => !(c >= 0 && c < cells) || !Number.isInteger(c))) throw new Error('Each mark must be on the wall.');

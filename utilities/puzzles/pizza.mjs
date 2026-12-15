@@ -96,7 +96,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands })
   // ---- the judging and the chances ---------------------------------------
   const judge = scummMatch(/classifySubmittedMeal\(TrollOrderLine orderLine\) const \{([\s\S]*?)\n\}/, cpp, 'classifySubmittedMeal')[1];
   const cls = [...judge.matchAll(/(?:if \(([^)]+)\)\s*)?return SubmittedMealClassification::k\w+?(\d\d);/g)].map(m => [m[1] || '', Number(m[2])]);
-  if (!same(cls, [['nonMatching == 1', 0], ['1 < nonMatching', 4], ['orderCount == matching', 2], ['', 1]])) fail(`classifySubmittedMeal reads ${JSON.stringify(cls)}`);
+  if (!same(cls, [['nonMatching == 1', 0], ['1 < nonMatching', 4], ['orderCount == matching', 2], ['', 1]])) fail(`classifySubmittedMeal: ${JSON.stringify(cls)}`);
   const cases = [[[0, 2], [0, 2], 2], [[0, 2], [0], 1], [[0, 2], [], 1], [[0, 2], [0, 1], 0], [[0, 2], [1, 3], 4], [[0, 2], [0, 2, 5], 0], [[], [], 2], [[], [4], 0]];
   for (const [wants, meal, expected] of cases) if (S.zbPizzaJudge(wants, meal) !== expected) fail(`zbPizzaJudge(${wants}, ${meal}) is ${S.zbPizzaJudge(wants, meal)}, ScummVM ${expected}`);
   scummMatch(/debugGetChances\(\) const \{[\s\S]*?ZmbChanceType::kMistake, _initialMistakeAllowance,/, cpp, 'debugGetChances');
@@ -106,7 +106,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands })
 
   // ---- ZOOMBINI.EXE: each level's numbers, a run of word stores ----------
   // mov word ptr [addr], imm is C7 06 then the address and the value. The
-  // program stores the slots at 896c, the threshold at 896e, the minimum at
+  // program's slots are at 896c, the threshold at 896e, the minimum at
   // 8970, the forgiven meals at 8968 and the trolls at 8960, 8962 and 8964.
   const runs = [];
   for (let i = 0; i + 6 <= exe.length; i++) {

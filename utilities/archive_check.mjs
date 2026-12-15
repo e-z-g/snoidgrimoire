@@ -1,4 +1,4 @@
-// The container: every archive's directory as openMohawk reads it, against
+// The container: every archive's directory as read by openMohawk, against
 // the extraction project's mohawk_archive.py -- every type, id, file index,
 // name, offset and size.
 import { spawnSync } from 'node:child_process';

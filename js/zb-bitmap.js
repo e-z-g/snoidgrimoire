@@ -215,8 +215,8 @@ const ZB_WINDOWS_COLORS = {
    magenta in any slot neither fills, so that it shows. */
 /* The Windows programs brighten every color a palette loads, each
    component c to c + 31 - c/8, 0 staying 0 (brightenPalette, zbtools
-   platform.cpp:543-557; the 16-bit 1.1 program does it too). The Mac
-   program shows the colors as stored: its hook for this, PDLIGHTENUP
+   platform.cpp:543-557; the same is true of the 16-bit 1.1 program). In
+   the Mac program the colors are as stored: its hook for this, PDLIGHTENUP
    (CODE 4 0xba0), is empty. The art was made on Macs, and the rule is close
    to moving a Mac screen's gamma of 1.8 to a PC's 2.2, so on a screen of
    today the brightened colors look about as the stored ones did on a Mac.

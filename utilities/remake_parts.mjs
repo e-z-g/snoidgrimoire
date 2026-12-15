@@ -1,4 +1,4 @@
-// The remake's Zoombini parts drawn as the page draws them
+// The remake's Zoombini parts, drawn as in the page
 // (ZMB_CharacterLibrary.swf), each clip at one frame, saved as PNG with the
 // origin's place, for the screenshot reader to be fitted against.
 //

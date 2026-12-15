@@ -10,10 +10,10 @@
    The marks. A marked section is SCRB 9000 + its section (9025 + its
    square at levels 3 and 4), one record of tBMP 9000 that draws the stone
    lit, shape 1-25 (26-150), with its corner at the record's x and y. Over
-   it the program draws the dots, shape 150 + the count (153 + the count at
+   it are the dots, shape 150 + the count (153 + the count at
    levels 3 and 4), at the same x and y minus the shape's registration
-   point (REGS 9000 and 9001). zbShotNetMarks draws the lit stone at every
-   section and reads a mark where it fits, then the count of dots that fits
+   point (REGS 9000 and 9001). In zbShotNetMarks the lit stone is drawn at every
+   section and a mark is read where it fits, then the count of dots that fits
    best. Dots under a mudball are unread.
 
    The mudballs landed. A mudball that has landed is SCRB 7023 (levels 1
@@ -24,8 +24,8 @@
    in brown, while no shape's color is chosen (levels 1 and 2), and shape
    6 + its slot + 12 x the slot of its color otherwise. The slots are
    ScummVM's kColOffsets1 for the shape and kColOffsets2 for a color.
-   zbShotNetShots draws the five splashes at every section and reads one
-   where it fits, then the shape on it.
+   In zbShotNetShots the five splashes are drawn at every section, and one
+   is read where it fits, then the shape on it.
 
    The machine. Each row of buttons is SCRB 10002 + the value chosen (the
    shape's color, levels 3 and 4), 10007 + the value (the shape) or 10012
@@ -33,7 +33,7 @@
    shows the chosen button pressed. The mud tank at rest is the last frame
    of SCRB 7046 - n, for n of 0 to 15 mudballs in it, and the launcher has
    one more mudball in it, shape 66 + 22 x the slot of its color at (474,
-   278). zbShotNetMachine reads each.
+   278). zbShotNetMachine is the reader of each.
 
    The Zoombinis. One waiting stands at one of ZB_SHOT_NET.waiting, one
    over the wall at one of ZB_SHOT_NET.over, and one on the launcher's
@@ -136,8 +136,8 @@ function zbShotNetMarks(env, high, skip, shots) {
 /* The mudballs landed: [{ cell, color, shape, inner, fit, drawings }], each value
    0-4 as zb-puzzle-net.js numbers them, `inner` (the shape's color) null
    where the shape is brown, and `shape` null where the shape on the
-   splash is hidden. `drawings` are the splash's and the shape's, as
-   zbShotDrawing gives them. */
+   splash is hidden. `drawings` are the splash's and the shape's, in
+   zbShotDrawing's form. */
 function zbShotNetShots(env, high, skip) {
   const { sprites, regs } = zbShotNetSheet(env.arc, ZB_SHOT_NET.ballSheet, ZB_SHOT_NET.ballRegs);
   const at = high ? ZB_SHOT_NET.high : ZB_SHOT_NET.low, splash = ZB_SHOT_NET.splash[high ? 1 : 0], [sx, sy] = ZB_SHOT_NET.symbolAt[high ? 1 : 0];
@@ -201,7 +201,7 @@ function zbShotNetMachine(env, high, skip) {
 /* What the mudballs landed show of the rule at a level: the ways it could
    be (zbNetStructures, with all six ways at level 3, since the program
    never resets the way drawn at level 4), each with the orders learned, as
-   zbNetApply leaves them. A mudball whose shape is unread is left out. */
+   they are after zbNetApply. A mudball whose shape is unread is left out. */
 function zbShotNetRules(level, shots) {
   const ways = level === 3 ? ZB_NET_WAYS.map(axes => ({ axes, step: 0, tied: true })) : zbNetStructures(level, 'program');
   let left = ways.map(zbNetFresh);
@@ -220,8 +220,8 @@ function zbShotNetRules(level, shots) {
    `shots` zbShotNetShots's, `machine` zbShotNetMachine's, `rules` for
    each level in `levels` the ways left (zbShotNetRules) and `aims` for
    each mark not hit the mudball that hits it, as [shape's color, shape,
-   mudball's color], where every rule left at every level gives the same
-   one, or null. It sets `where` on each Zoombini. */
+   mudball's color], where that mudball is the same under every remaining
+   rule at every level, or null. It sets `where` on each Zoombini. */
 function zbShotNet(frame, zoombinis) {
   const env = zbShotEnv(frame), high = frame.picture === 5001, skip = zbShotCovered(zoombinis);
   const over = [], plank = [], waiting = [], moving = [];
@@ -281,17 +281,17 @@ function zbShotNet(frame, zoombinis) {
     + (unreadDots ? ` A mudball covers the dots of ${unreadDots === 1 ? 'one mark' : `${unreadDots} marks`}.` : '')
     + (high && shots.length ? ' A mudball covers the whole square it lands on, so a mark hit there is unread.' : ''));
   if (shots.length) {
-    lines.push(`${count(shots.length, 'section shows', 'sections show')} a mudball landed: ${shots.map(s => `${shotWords(s)} on ${cellWords(s.cell)}`).join('; ')}.`);
+    lines.push(`A mudball landed on ${count(shots.length, 'section', 'sections').toLowerCase()} (${shots.map(s => `${shotWords(s)} on ${cellWords(s.cell)}`).join(', ')}).`);
     const hidden = shots.filter(s => s.shape == null).length;
-    if (hidden) lines.push(`The shape on ${hidden === 1 ? 'one mudball' : `${hidden} mudballs`} is hidden, so the page leaves ${hidden === 1 ? 'it' : 'them'} out of the rule.`);
+    if (hidden) lines.push(`The shape on ${hidden === 1 ? 'one mudball' : `${hidden} mudballs`} is hidden, so ${hidden === 1 ? 'it is' : 'they are'} not part of the rule.`);
   } else lines.push('No mudball has landed on the wall.');
   const ch = machine.chosen;
   if (ch[1] != null && ch[2] != null && (!high || ch[0] != null)) lines.push(`The machine is set to ${zbNetMudballWords([high ? ch[0] : null, ch[1], ch[2]])}.`);
-  else lines.push('The page could not read every button chosen on the machine.');
+  else lines.push('Some buttons chosen on the machine are unread.');
   if (machine.tank != null) {
     lines.push(`The tank has ${count(machine.tank, 'mudball').toLowerCase()} in it${machine.tank === 15 ? ', as many as it can show, so it may have more' : ''}`
       + `${machine.loaded != null ? `, and the launcher has a ${ZB_NET_COLORS[machine.loaded]} one` : ''}.`);
-  } else lines.push('The tank is moving or hidden, so the page leaves the mudballs left unread.');
+  } else lines.push('The tank is moving or hidden, so the count of mudballs left is unread.');
   lines.push(`${count(over.length, 'Zoombini is', 'Zoombinis are')} over the wall, ${plank.length} on the plank by the launcher and ${waiting.length} waiting`
     + `${moving.length ? `, and ${moving.length} ${moving.length === 1 ? 'is' : 'are'} on the way` : ''}. Zoombinis that stand behind others, in the waiting group or over the wall, may be missing.`);
   if (!levels.length) {

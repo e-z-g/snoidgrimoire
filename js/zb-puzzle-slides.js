@@ -24,7 +24,7 @@
               a stone showing the trait they share, and a Zoombini with no
               partner stands alone on a stone. The pairs and single stones
               go in rows, one to a row.
-     level 2: chains of three. From the first Zoombini the program finds
+     level 2: chains of three. After the first Zoombini comes
               one that shares a trait with it (trying the traits from one
               drawn at random each time), then one that shares a trait with
               that one, and starts the next chain from the last Zoombini it
@@ -80,8 +80,8 @@
    4 deal records, not part of the deal. Every step, loop order and draw is as ScummVM has
    it, with three exceptions (marked below): the pairing's retries at
    level 1 swap the program's shared copy of the traits, not a local one,
-   which changes nothing the page shows; level 4's first search reads one
-   entry past the sorted list; and the program writes the wrong id for a
+   which is of no effect here; level 4's first search is one
+   entry too long for the sorted list; and the id written is wrong for a
    Zoombini it stands on a spare stone at level 4, which only its typed
    "sovle" cheat uses. The tables are in ZOOMBINI.EXE too, and
    utilities/puzzles/slides.mjs compares them with both.
@@ -137,8 +137,8 @@ const ZB_SLIDES_L4_PATHS = [10, 11, 12, 13, 14, 15, 28, 29, 30, 31, 32, 33, 34, 
   64, 65, 66, 67, 68, 69, 70, 82, 83, 84, 85, 86, 87, 88, 100, 101, 102, 103, 104, 105];
 const ZB_SLIDES_L4_RISING = [10, 12, 14, 29, 31, 33, 46, 48, 50, 52, 65, 67, 69, 82, 84, 86, 88, 101, 103, 105];
 const ZB_SLIDES_L4_FALLING = [11, 13, 15, 28, 30, 32, 34, 47, 49, 51, 64, 66, 68, 70, 83, 85, 87, 100, 102, 104];
-/* Level 4: where the first search stands more Zoombinis (the program's
-   table starts with 55, which it skips), and where it stands any left
+/* Level 4: where the first search stands more Zoombinis (the first entry
+   of the program's table is 55, which is skipped), and where it stands any left
    over. The program copies only the first twenty of the second; the last
    two are never reached, as twenty stones hold any band. */
 const ZB_SLIDES_L4_CASCADE = [40, 76, 23, 95, 42, 78, 38, 74, 21, 93, 19, 91];
@@ -186,7 +186,7 @@ function zbSlidesField(level, band, rnd) {
     mask: new Array(ZB_SLIDES_CELLS).fill(0),
     // The program's globals as a deal finds them: the traits by place in
     // the band, and the sorted list all 0, with a seventeenth entry for the
-    // word after it, also 0 then, which level 4's first search reads.
+    // word after it, also 0 then, which is in level 4's first search.
     traits: band.map(z => ZB_TRAIT_KINDS.map(k => z[k])),
     sorted: new Array(17).fill(0),
     cursor: 0,
@@ -232,8 +232,8 @@ function zbSlidesLinks(f) {
    tries, so after a first try that leaves two or more single (one is
    allowed if the band is odd) it always makes all ten tries and uses the
    last. It swaps the traits in its shared copy, which nothing else at
-   level 1 reads; this function makes a copy and tracks which Zoombini is
-   where in it. */
+   level 1 reads; here the traits are in a copy, with a record of which
+   Zoombini is where in it. */
 function zbSlidesPairs(f) {
   const { n, rnd } = f, T = f.traits.map(t => t.slice()), who = [...Array(n).keys()];
   let cursor = rnd.number(3), singles = 0, groups = [];
@@ -479,8 +479,8 @@ function zbSlidesEntrance(f, baseCell) {
 }
 
 /* Level 4: stand anyone still waiting on the first free stones of
-   ZB_SLIDES_L4_SPARE (reassignDeadSlots, 0x448619). The program writes the
-   id of the word before its list of ids instead of the Zoombini's: the
+   ZB_SLIDES_L4_SPARE (reassignDeadSlots, 0x448619). The id written is that
+   of the word before the program's list of ids, not the Zoombini's: the
    stone is right, and the record of who stands there is wrong. */
 function zbSlidesSpare(f) {
   for (const cell of ZB_SLIDES_L4_SPARE) {
@@ -714,10 +714,10 @@ function zbSlidesBuild(level, band, rnd) {
       zbSlidesSort(f);
       // A chain to the left: stones 55, 57, 59, 61 and then 44, up the
       // diagonal. Each joining stone shows the first trait shared by two
-      // Zoombinis the program finds by looking the sorted list up in itself
-      // (so the k-th stone's is the sorted list's entry at the sorted
-      // list's k-th entry); it stands the band on the stones in band
-      // order, which need not satisfy them, and this page gives the order
+      // Zoombinis, by a lookup of the sorted list in itself (so the k-th
+      // stone's is the sorted list's entry at the sorted list's k-th
+      // entry); in the program the band stands on the stones in band
+      // order, which need not satisfy them, and the order here is one
       // that does.
       const cells = ZB_SLIDES_L4_CHAIN, joins = ZB_SLIDES_L4_CHAIN_JOINS;
       f.state[54] = f.base;
@@ -1129,7 +1129,7 @@ function zbSlidesSolve(level, band, state, opts = {}) {
     // Stone by stone out from the entrances; stones no entrance leads to
     // can never rise and are left empty.
     // One entrance's stones all before the next's, so each ring is settled
-    // before the search moves on.
+    // before the next in the search.
     const order = [], seenS = new Set();
     g.stones.forEach((_, i) => {
       if (!g.entrance[i] || seenS.has(i)) return;
@@ -1281,7 +1281,7 @@ function zbSlidesSolve(level, band, state, opts = {}) {
     ];
     if (shared.length) steps.push(`The marked stones are satisfied, since ${zbWordsOr(shared, 'and')}.`);
     steps.push(behind.length ? `${behind.length === 1 ? 'Zoombini' : 'Zoombinis'} ${zbPlacesWords(behind)} ${behind.length === 1 ? 'stays' : 'stay'} behind.` : 'Everyone is on a stone that rises.');
-    if (zbSlidesZone(level, g, place, risen)) steps.push('With four on the entrance’s row and all four risen, the band enters the psychedelic ZB Zone. The program shows that on the screen and cycles the colors.');
+    if (zbSlidesZone(level, g, place, risen)) steps.push('With four on the entrance’s row and all four risen, the band enters the psychedelic ZB Zone. Those words are on the screen, and the colors cycle.');
     return {
       title: `${crosses.length === n ? `All ${n}` : `${crosses.length} of ${n}`} cross, ${inv === 0 ? 'in band order' : `${inv} pair${inv === 1 ? '' : 's'} out of band order`}`,
       steps, crosses, inv,
@@ -1296,7 +1296,7 @@ function zbSlidesSolve(level, band, state, opts = {}) {
       'The simplest arrangement is the one nearest band order. Reading the stones in their numbered order, it has the fewest pairs of Zoombinis out of band order.',
       'Swapping two Zoombinis that look alike gives the same way, and those who stay behind count the same wherever they wait.',
       ways == null ? 'The ways could not all be counted in the time allowed.' : `${ways} way${ways === 1 ? '' : 's'} in all to put ${most} on stones that rise.`,
-      ...(complete ? [] : ['The search ran out of time. The simplest found are listed, and there may be simpler ones.']),
+      ...(complete ? [] : ['The search is incomplete, since its time was up. The simplest found are listed, and there may be simpler ones.']),
     ],
   };
 }
@@ -1374,13 +1374,13 @@ ZB_PUZZLES.set('SLIDES', {
     { rule: 'Three rings of up to six stones, each entered at its right-hand stone, and the stones rise both ways around. The band is sorted by how many others share a trait with each Zoombini. Each ring’s two ends get the two most sociable Zoombinis left, in one of three ring orders picked at random. Their neighbors are found starting from the least sociable. Stones no one was found for are dropped, or kept with plain stones on either side if the band needs them.',
       chances: 'As many tries as it takes, as at every level.',
       notes: ['A stone rises if either way around its ring is satisfied, so one unsatisfied marked stone need not hold anyone back.'] },
-    { rule: 'One network of up to 26 stones on a pattern of diamonds, entered at the middle of the right side. The program places the band outward from the entrance, with each Zoombini sharing a trait with the Zoombini next to it. Then it clears the paths no one was placed on. Five or fewer Zoombinis get a single chain instead.',
+    { rule: 'One network of up to 26 stones on a pattern of diamonds, entered at the middle of the right side. The band stands outward from the entrance, with each Zoombini sharing a trait with the Zoombini next to it. Then it clears the paths no one was placed on. Five or fewer Zoombinis get a single chain instead.',
       chances: 'As many tries as it takes, as at every level.',
       notes: ['A coin toss first picks one of two looks for the stones. It does not change the rule.',
         'A stone rises if any way to it from the entrance is satisfied.',
-        'Only in the program, not in ScummVM. When exactly four Zoombinis stand on the network, on the four stones of the entrance’s row, and all four rise, the program writes “You have entered the psychedelic ZB Zone!” on the screen and cycles the colors, once per visit (0x4451a3 from 0x4452b6, 0x448d00). A band of four at this level always reaches it when it succeeds. ScummVM cycles the colors but writes nothing.',
+        'Only in the program, not in ScummVM. When exactly four Zoombinis stand on the network, on the four stones of the entrance’s row, and all four rise, “You have entered the psychedelic ZB Zone!” is on the screen and the colors cycle, once per visit (0x4451a3 from 0x4452b6, 0x448d00). A band of four at this level always reaches it when it succeeds. ScummVM cycles the colors but writes nothing.',
         'In a few bands in ten thousand, no two Zoombinis next to each other on the program’s sorted list share a trait, and its first search goes wrong. It either puts a Zoombini on the entrance stone while still finding it another stone, or puts no one there and sets the stone to the traits of a Zoombini that is not there. ScummVM leaves the stone empty in the second case.',
-        'For three to five Zoombinis, the program marks each stone of the chain for two Zoombinis, found by searching its sorted list against itself. It then puts the band on the stones in band order, which may not satisfy the marks. The marks can always be satisfied, and the arrangement shown here satisfies them.'] },
+        'For three to five Zoombinis, each stone of the chain is marked for two Zoombinis, found by searching the program’s sorted list against itself. The band then stands on the stones in band order, which may not satisfy the marks. The marks can always be satisfied, and the arrangement shown here satisfies them.'] },
   ],
   deal(level, band, rnd) {
     const { f, solution, groups } = zbSlidesBuild(level, band, rnd);

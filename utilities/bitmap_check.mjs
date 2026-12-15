@@ -46,7 +46,7 @@ for (const name of archiveNames()) {
   const brighten = c => (c ? c + 31 - Math.floor(c / 8) : 0);
   const wrong = shown.findIndex((rgb, i) => rgb.some((v, k) => v !== (i >= 10 && i <= 245 ? brighten(pal[i][k]) : pal[i][k])) || rgb.some(v => v < 0 || v > 255));
   if (wrong >= 0) { bad++; console.log(`FAIL the Windows colors at index ${wrong}`); }
-  if (pal[100][1] !== 188) { bad++; console.log('FAIL zbWindowsPalette changed the palette it was given'); }
+  if (pal[100][1] !== 188) { bad++; console.log('FAIL the palette given to zbWindowsPalette is different after it'); }
 }
-console.log(`${bitmaps} bitmaps (${sheets} sheets), ${frames} frames (${bad ? bad + ' differ' : 'every one pixel for pixel as mohawk_bmp.py'}), and the Windows colors brightened as the program does`);
+console.log(`${bitmaps} bitmaps (${sheets} sheets), ${frames} frames (${bad ? bad + ' differ' : 'every one pixel for pixel as mohawk_bmp.py'}), and the Windows colors brightened as in the program`);
 process.exit(bad ? 1 : 0);

@@ -11,7 +11,7 @@
 //     set aside at level 4, the draws for the marks, the labels and the
 //     way, one shot used for each launch) and what the port follows the
 //     program in instead (ScummVM resets the way at level 3);
-//   - the program stores nothing of this rule as a table, so there is none
+//   - nothing of this rule is a table in the program, so there is none
 //     to find in ZOOMBINI.EXE;
 //   - over bands of 16 down to 1 at each level, the groups add up to the
 //     band in the program's pattern, the tank has one mudball per mark
@@ -54,7 +54,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   scummMatch(/_axisRuleRotationStep = _vm->_rnd->getRandomNumber\(0, 1\) \+ 2;\s*\/\/[^\n]*\n\s*_vm->_rnd->getRandomNumber\(0, 1\);/, cpp, 'the coin set aside at level 4');
   scummMatch(/pos = _vm->_rnd->getRandomNumber\(0, \(kPuzzleLevel3 <= _puzzleLevel\) \? 124 : 24\);\s*\} while \(_targetLaunchCounts\[pos\] != 0\);/, cpp, 'the marks drawn');
   scummMatch(/if \(_vm->_rnd->getRandomBool\(\)\) \{\s*_rowAxisSelectorIdx = 2;\s*_columnAxisSelectorIdx = 1;/, cpp, 'the coin for the labels');
-  // The program never resets the way at level 3; ScummVM does, and the port follows the program when it can.
+  // In the program the way at level 3 is never reset. In ScummVM it is, and the port is like the program where possible.
   scummMatch(/_axisSelectorPermutationIdx = _vm->_rnd->getRandomNumber\(0, 5\);\s*else\s*_axisSelectorPermutationIdx = 0;/, cpp, 'the way, drawn at level 4 and reset otherwise');
 
   // ---- deals -----------------------------------------------------------------
@@ -77,7 +77,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
       const trimmed = out.slice();
       for (let e = excess, i = 0; e > 0 && i < trimmed.length; i++) if (trimmed[i] >= 2) { trimmed[i]--; e--; }
       if (!same(st.targetLaunchBatchSizes, n === 1 ? [1] : trimmed) || st.targetLaunchBatchSizes.reduce((a, b) => a + b, 0) !== n) why.push(`groups ${st.targetLaunchBatchSizes}`);
-      // The page shows one mudball more than the count, as the launcher stops only below zero.
+      // On the page the tank is one mudball more than the count, as the launcher is empty only below zero.
       if (st.initialShotAllowance !== st.targetCount + 7 + (level === 4 ? 1 : 0) || !d.setup.some(s => s.includes(`has ${st.initialShotAllowance + 1} mudballs`))) why.push('the tank');
       // The marks.
       const marks = [...Array(cells).keys()].filter(i => rule.dots[i]);
@@ -119,7 +119,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
       if (level === 4) {
         seenWays.add(rule.way);
         if (new Set(rule.labels).size !== 3 || journey.netWay !== rule.way) why.push('level 4\'s labels or way');
-        // A level 3 deal after it in the same journey looks through the same way, as the program does.
+        // A level 3 deal after it in the same journey looks through the same way, as in the program.
         const after = P.deal(3, band, S.zbRandom(seed), journey);
         if (after.state.axisSelectorPermutationIdx !== rule.way) why.push('level 3 does not reuse the last way');
       } else if (rule.way !== 0) why.push(`level ${level} looks through way ${rule.way}`);
@@ -218,7 +218,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
           if (nd.crossed < st.guaranteed) why.push(`a branch has ${nd.crossed} across`);
           bench.walks++;
         }
-        // The branch a whole rule makes, for the rule dealt and for rules of
+        // The branch for a whole rule, for the rule dealt and for rules of
         // the kind the player allows, each move judged here and answered by
         // the puzzle, which must match.
         const Hs = S.zbNetStructures(level, knows), untied = level >= 3 && knows === 'form';
@@ -256,7 +256,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   }
   if (bench.slowest > 500) fail(`a strategy step took ${bench.slowest} ms`);
 
-  print(`names, ways and tank as ScummVM's (the program has no table of this rule). ${dealt} deals over bands of 16 to 1, groups, tank and orders of each level as the program's, `
+  print(`names, ways and tank as ScummVM's (there is no table of this rule in the program). ${dealt} deals over bands of 16 to 1, groups, tank and orders of each level as the program's, `
     + `workbench: ${bench.trips} forms given back, ${bench.solved} solved, the strategy's proof held for ${bench.lemma} whole rules (every one the program can deal at levels 1 to 3), ${bench.walks} random branches and ${bench.followed} rules' branches (the dealt one among them) all taking the whole band, the puzzle's answer the check's at every move and ${bench.played} played to the end, slowest step ${bench.slowest} ms; `
     + `every mudball on a different section, the answer's mudball on each of ${landed} marks`);
 }

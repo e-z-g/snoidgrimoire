@@ -1,10 +1,10 @@
 /* page-tabs.js -- the tab tree, as Cythera's grimoire has it: World, the
    map, where a visit starts; Scenario, what the game assembles out of its
    files (the places, the puzzles, the snoids, the town); Components, what
-   the archives store, by kind and across every archive (page-galleries.js);
+   is in the archives, by kind and across every archive (page-galleries.js);
    Data, the files themselves, archive by archive (page-browse.js).
    =========================================================================
-   The tab follows the address: #journey and #place= are World's; #scenario
+   The tab is the address's:#journey and #place= are World's; #scenario
    and #scenario/<pane>, with #solve= and #town, Scenario's; #components and
    #components/<gallery> Components'; an archive's address (#FLEENS,
    #FLEENS/tBMP/4000) Data's. Every view links to the others: a gallery's
@@ -170,8 +170,8 @@ const SCENARIO_PANES = {
 
   snoids(view) {
     const z = ARCHIVES.get('ZOOMBINI'), zarc = z && z.bytes ? openedArchive(z) : null;
-    let html = '<h1>Snoids</h1><p class="sub">Snoid is Brøderbund’s word for a character built from five parts. The parts come from a sprite sheet. Scripts move them.</p>';
-    // Which scripts draw which snoid, from every archive open.
+    let html = '<h1>Snoids</h1><p class="sub">Snoid is Brøderbund’s word for a character built from five parts. The parts are from a sprite sheet. Their moves are in scripts.</p>';
+    // The scripts of each snoid, from every open archive.
     const scripts = {};
     for (const { entry, arc } of openArchives()) for (const { id } of arc.list('SCRS')) {
       let s;
@@ -183,7 +183,7 @@ const SCENARIO_PANES = {
       const by = scripts[kind] || {}, n = Object.values(by).reduce((a, l) => a + l.length, 0);
       html += `<h2 class="h">${esc(K.name[0].toUpperCase() + K.name.slice(1))}</h2>`
         + `<p class="note"><a href="#${K.archive}/tBMP/${K.sheet}">tBMP ${K.sheet}</a> in ${K.archive}. Its registration points are in <a href="#${K.archive}/REGS/${K.regs}">REGS ${K.regs}</a>–${K.regs + 1}. `
-        + (n ? `${plural(n, 'script')} draw it.` : kind === 'small' ? 'No script uses it. The band waiting at Hotel Dimensia is drawn as this kind of snoid.' : 'Its scripts are in archives that are not open.') + '</p>';
+        + (n ? `It is in ${plural(n, 'script')}.` : kind === 'small' ? 'It is in no script. The band waiting at Hotel Dimensia is drawn as this kind of snoid.' : 'Its scripts are in archives that are not open.') + '</p>';
       if (kind === 'zoombini' || kind === 'fleen') html += `<div class="traits" data-kind="${kind}"></div>`;
       for (const [arch, ids] of Object.entries(by)) html += `<div class="ids"><span class="note">${arch}</span>${ids.map(id => `<a href="#${arch}/SCRS/${id}">${id}</a>`).join('')}</div>`;
     }
@@ -207,7 +207,7 @@ const SCENARIO_PANES = {
   },
 
   characters(view) {
-    let html = '<h1>Characters</h1><p class="sub">The puzzles’ characters other than the Zoombinis and the Fleens. Feature scripts draw each one whole from a separate sprite sheet. The names of the moments follow ScummVM’s names for the scripts.</p>';
+    let html = '<h1>Characters</h1><p class="sub">The puzzles’ characters other than the Zoombinis and the Fleens. Each one is whole in feature scripts on a separate sprite sheet. The names of the moments are ScummVM’s names for the scripts.</p>';
     for (const C of ZB_CHARACTERS) {
       const place = ZB_PLACE_BY_KEY.get(C.archive), open = ARCHIVES.has(C.archive);
       html += `<h2 class="h">${esc(C.name)}</h2><p>${esc(C.about)} <span class="note">${place ? esc(place.name) + ' · ' : ''}`
@@ -255,8 +255,8 @@ const SCENARIO_PANES = {
 
 /* ---- cross-references -------------------------------------------------------- */
 
-/* The references among the archives open (zb-xref.js), worked out again when
-   another archive comes in; a sheet's registration points an archive at a
+/* The references among the open archives (zb-xref.js), worked out again
+   with each new archive; a sheet's registration points an archive at a
    time, as its resources are viewed. */
 let XREF = null, XREF_SIG = '', SITE_READS = null;
 const XREF_PAIRS = new WeakMap();

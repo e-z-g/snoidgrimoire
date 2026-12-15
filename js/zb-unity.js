@@ -12,7 +12,7 @@
    id aligned to 4, start, size, type index), the script types, the
    external files, the reference types and a user string. Each object's
    bytes are at the data offset plus its start.
-   The remake's files store no type trees, so an object is read by its
+   No type trees are in the remake's files, so an object is read by its
    class's tree for Unity 6000.0.63, with a field aligned to 4 after it
    where the tree marks it. The fields after a MonoBehaviour's header need
    its script's layout, so only the header is read (its object, enabled,
@@ -165,7 +165,7 @@ function zbUnityValue(r, node) {
   return out;
 }
 
-/* An object's fields, or null where its class has no tree here. A
+/* An object's fields, or null where no tree for its class is here. A
    MonoBehaviour gives its header only. `bytes` are that object's bytes
    alone. */
 function zbUnityRead(sf, obj, bytes) {
@@ -186,8 +186,8 @@ function zbUnityRead(sf, obj, bytes) {
 }
 
 /* A MonoBehaviour's fields after its header (`rest`), read by its script
-   class's layout in `layouts`, the table zbIl2cppLayouts (zb-il2cpp.js)
-   builds. Throws when the class has no layout or the read does not end at
+   class's layout in `layouts`, the table from zbIl2cppLayouts (zb-il2cpp.js).
+   Throws when no layout for the class is there or the read does not end at
    the end of `rest`. */
 function zbUnityScriptFields(layouts, className, rest, little = true) {
   if (!layouts[className]) throw new Error(`no layout for ${className}`);

@@ -75,23 +75,23 @@ const ZB_REMAKE_PUZZLES = {
     ],
     levels: [
       ['One trait value, such as a propeller. Zoombinis with it go over one bridge, and the rest go over the other.',
-        'The game picks a Zoombini of the band at random, then one of its four traits. The rule is that Zoombini’s value of the trait.',
+        'The rule is a random Zoombini’s value of a random one of its four traits.',
         'A coin toss sets which bridge is for the Zoombinis with the value.'],
       ['One trait with either of two values, such as a red or a blue nose.',
         'The first value comes from a random Zoombini of the band, as at level 1. The second is another random Zoombini’s value of the same trait.',
-        'When the two Zoombinis share the value, the game draws any other value of the trait instead. So the second value may be one that nobody in the band has.'],
+        'When the two Zoombinis share the value, the second value is any other value of the trait instead. So the second value may be one that nobody in the band has.'],
       ['Either of two traits’ values, such as sleepy eyes or a cap.',
         'Each value comes from a Zoombini of the band picked at random, and the two traits differ.'],
       ['Any of three traits’ values, such as a tuft, one eye or roller skates.',
         'Each value comes from a Zoombini of the band picked at random, and the three traits differ.'],
     ],
     differs: [
-      'The 1996 game counts how many Zoombinis each possible rule sends one way and picks a rule that splits the band near half. The remake does no counting, so a rule may send the whole band over one bridge.',
+      'In the 1996 game the rule is one that splits the band near half. In the remake there is no such count, so the whole band may be on one bridge.',
       'At least one Zoombini always has the first value, because the value comes from a Zoombini of the band.',
       'In 1996 the cliffs pass their level 1 split on to the Stone Cold Caves. The readings found no such link in the remake.',
     ],
     unread: [
-      'The readings name the routines that draw a trait and a value but did not read their bodies. That each draws from all five values is an assumption.',
+      'The readings name the routines for a random trait and value but not what is in them. That all five values are possible in each is an assumption.',
     ],
     source: 'cliffs.md',
   },
@@ -204,7 +204,7 @@ const ZB_REMAKE_PUZZLES = {
         'The game mirrors each map at random, apart from the other two. Each route’s tattoo is fixed in the stored map, and the twelve toads line up on the bank in a random order.',
         'Some routes break. The game repaints every pad of a broken route with a random value, so the route no longer runs through. How many break depends on the band’s size.'],
       ['As at level 1, and the game then swaps 5 random pairs of pads across the three maps. The player has a wand to swap pads.'],
-      ['As at level 2, but one family’s map turns a quarter, so its routes run from the top row down. Crabs walk down them from two places on the top row, and that family’s toads have no route.',
+      ['As at level 2, but one family’s map is a quarter turn around, so its routes are from the top row down. Crabs walk down them from two places on the top row, and that family’s toads have no route.',
         'The crabs’ family is the shapes, the shapes or patterns, or any of the three, by the band’s size. A new crab comes every 20 seconds.',
         'The game swaps 7 random pairs of pads, in the two maps that are not the crabs’.'],
       ['As at level 3, with crabs from three places on the top row and a new crab every 10 seconds.',
@@ -219,8 +219,8 @@ const ZB_REMAKE_PUZZLES = {
     ],
     unread: [
       'The table by band size that sets how many routes break and which families the crabs may use. Its values are in static data the readings did not open.',
-      'Whether the game picks the four stored maps of each family at random, as the code reading has it, or one for each level, as their number suggests.',
-      'Where the crabs start. The code reading puts their starts on the top row, and the stored maps mark them on the pond’s edges.',
+      'Whether the pick among each family’s four stored maps is random, as in the code reading, or one for each level, as their number suggests.',
+      'Where the crabs start. In the code reading their starts are on the top row, and in the stored maps they are on the pond’s edges.',
       'How many Zoombinis ride each toad, and what the show at the start does with the wand.',
     ],
     source: 'toads.md, stored-data.md',
@@ -240,7 +240,7 @@ const ZB_REMAKE_PUZZLES = {
         'A Zoombini with no match has a stone to itself.'],
       ['Chains of three, one to a row. The middle stone is for the Zoombini that shares traits with the most others, and the two ends are for its matches that share traits with the fewest.',
         'Zoombinis with no match have stones to themselves. A band of five or fewer has level 1’s pairs instead.'],
-      ['Three rings, filled with chains of three and pairs as at level 2. The game starts at one of the rings’ roots, picked at random, and goes around the three in turn.',
+      ['Three rings, filled with chains of three and pairs as at level 2. The start is at a random one of the rings’ roots, and the order is around the three in turn.',
         'Stones that no one fills stay empty. A band of five or fewer has level 1’s pairs instead.'],
       ['One network, built outward from the center. The center is for the Zoombini that shares traits with the most others. Next to it go its best-connected match and the second most connected Zoombini.',
         'The game grows the network from there and picks among the open places at random. A band of five or fewer has level 1’s pairs instead.'],
@@ -271,7 +271,7 @@ const ZB_REMAKE_PUZZLES = {
     ],
     levels: [
       ['A Fleen’s hair, eyes, nose and feet match its Zoombini’s, trait for trait. Each trait’s five values map to the Fleen’s by a random shuffle that always moves at least one value.',
-        'The game picks the shuffles again on every visit. The three Fleens on the beehive branch are those of three Zoombinis picked at random.'],
+        'The shuffles are new on every visit. The three Fleens on the beehive branch are those of three Zoombinis picked at random.'],
       ['As at level 1, with fewer places on the waiting branch.'],
       ['The traits are mixed as well. The four traits form one cycle, so every Fleen trait matches a different Zoombini trait. For example, the Zoombini’s hair may show as the Fleen’s nose, its nose as the feet, its feet as the eyes and its eyes as the hair.',
         'The values map by a shuffle, as at level 1.'],
@@ -303,7 +303,7 @@ const ZB_REMAKE_PUZZLES = {
     ],
     levels: [
       ['One trait, such as the nose. The hotel has five trunks, and each room is for one value of the trait, set by the first Zoombini in it.',
-        'The game picks the trait at random. If the band shows all five values of two or more traits, the trait must be one where the band shows at least four values.'],
+        'The trait is random. If the band shows all five values of two or more traits, the trait must be one where the band shows at least four values.'],
       ['Two different traits, one for the floor and the other for the trunk, so each room is for one pair of values.',
         'The game picks and tests both traits as at level 1.'],
       ['Two traits for floor and trunk, as at level 2. If the band shows four or more values of two or more traits, both traits must be among those.',
@@ -318,7 +318,7 @@ const ZB_REMAKE_PUZZLES = {
     unread: [
       'How many floors the hotel has at each level. The number is in static data the readings did not open.',
       'The rule at the door, line by line.',
-      'Which count the level 1 test reads. The readings inferred it from the code’s layout.',
+      'Which count is in the level 1 test. The readings inferred it from the code’s layout.',
     ],
     source: 'hotel.md, stored-data.md',
   },
@@ -333,7 +333,7 @@ const ZB_REMAKE_PUZZLES = {
     ],
     levels: [
       ['A wall of 5 by 5 sections. The mudball’s color picks the row and its shape picks the column, or the other way around, at random. Each uses an order of the five values picked at random.',
-        'The marked sections come from a stored table by band size, with marks of 3, 2 and 1 dots. The dots add up to the band, one for each Zoombini, and the game places the marks at random. A band of 16 has two marks of 3 dots, four of 2 and two of 1.'],
+        'The marked sections are from a stored table by band size, with marks of 3, 2 and 1 dots. The dots add up to the band, one for each Zoombini, and the marks are in random places. A band of 16 has two marks of 3 dots, four of 2 and two of 1.'],
       ['As at level 1, but the values shift by 1 to 4 places, picked at random, from one row or column to the next. So the pattern runs diagonally. A coin toss picks which of two ways the shift runs.'],
       ['A wall of 5 rows and 5 columns, with each column 5 squares wide. The mudball’s color, its shape and the shape’s color each pick one of the three, paired at random. Each uses an order of the five values picked at random.',
         'Nothing shifts at this level.'],
@@ -368,7 +368,7 @@ const ZB_REMAKE_PUZZLES = {
       ['As at level 3, probably with nothing on the wall.'],
     ],
     differs: [
-      'In 1996 the nose comes first in the first Lion’s Lair after the program starts, at any level. In the remake it comes only at level 1, on the first visit in a saved game.',
+      'In 1996 the nose is first in the first Lion’s Lair after the player starts the program, at any level. In the remake it comes only at level 1, on the first visit in a saved game.',
       'In 1996 a Zoombini put on a wrong stone moves to a right one and goes on. In the remake it drops away.',
     ],
     unread: [
@@ -382,7 +382,7 @@ const ZB_REMAKE_PUZZLES = {
   SMOKE: {
     name: 'Mirror Machine',
     chances: [
-      'The game counts no chances. Each Zoombini has one ride.',
+      'There is no count of chances. Each Zoombini has one ride.',
       'As at level 1.',
       'As at level 1.',
       'As at level 1.',
@@ -412,7 +412,7 @@ const ZB_REMAKE_PUZZLES = {
   MAZE2: {
     name: 'Bubblewonder Abyss',
     chances: [
-      'The game counts no chances. A Zoombini whose bubble falls into a whirlpool does not cross.',
+      'There is no count of chances. A Zoombini whose bubble falls into a whirlpool does not cross.',
       'As at level 1.',
       'As at level 1.',
       'As at level 1.',
