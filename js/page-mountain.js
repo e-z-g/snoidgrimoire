@@ -89,9 +89,9 @@ function mountainThumb(pic, w = 160, h = 120) {
 }
 
 /* An .anm's view put together: the body, then each part's value in turn,
-   all at one origin. values[part] is a value from 1 to 5. The program
-   draws them in this order too, the body, feet, nose, hair and eyes, each
-   over the one before (FUN_0045d580). */
+   all at one origin. values[part] is a value from 1 to 5. In the program
+   the order is the same, the body, feet, nose, hair and eyes, each over
+   the one before (FUN_0045d580). */
 function mountainFirstValues(parts) { return parts.map(v => v[0]); }
 function mountainParts(b, slots, view, values, frame) {
   let out = null;
