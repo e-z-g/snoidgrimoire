@@ -53,7 +53,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
     if (!l.notes || !l.notes.some(n => /music stops/.test(n))) fail(`level ${i + 1} has no note on the music halt`);
   });
   scummMatch(/_\("Hotel Dimensia: Fix MIDI background music halt bug"\)/, scumm('zoombini_dialogs.cpp'), 'the MIDI halt option\'s name');
-  scummMatch(/const bool stopMidiAfterDrop = !_vm->getRelInfo\(\)\.isFamily\(ZmbReleaseInfo::kTlcV2\) && !ConfMan\.getBool\(MohawkMetaEngine_Zoombini::kOptionFixHotelMidiHaltBug\);/, scumm('zoombini_pages/puzzle_hotel.cpp'), 'the halt, not for the 2001 release');
+  scummMatch(/const bool stopMidiAfterDrop = !_vm->getRelInfo\(\)\.isFamily\(ZmbReleaseInfo::Family::kTlcV20\) && !ConfMan\.getBool\(MohawkMetaEngine_Zoombini::kOptionFixHotelMidiHaltBug\);/, scumm('zoombini_pages/puzzle_hotel.cpp'), 'the halt, not for the 2001 release');
   if (!/Hotel Dimensia: Fix MIDI background music halt bug/.test(S.ZB_HOTEL_MIDI)) fail('the note on the music halt lacks ScummVM\'s option\'s name as it is now');
 
   // ---- the traits' order --------------------------------------------------------

@@ -101,7 +101,9 @@ for (const name of ['RODMAP', 'MAP']) {
 
 // ---- the pictures, against the page classes --------------------------------
 let pics = 0;
-for (const f of fs.readdirSync(path.join(SCUMM, 'zoombini_pages')).filter(f => f.endsWith('.cpp'))) {
+// The hidden mini-games (easteregg_sa.cpp, easteregg_sb.cpp) open PICKER for
+// their art, and they are no place on the journey.
+for (const f of fs.readdirSync(path.join(SCUMM, 'zoombini_pages')).filter(f => f.endsWith('.cpp') && !f.startsWith('easteregg_'))) {
   const text = src('zoombini_pages/' + f);
   const arch = [...text.matchAll(/openArchive\((?:[^;]*?: )?ZMB_MHK_(\w+)\)/g)].find(a => S.ZB_PLACE_BY_KEY.has(a[1]));
   const body = /::setBackgroundBitmap\(\) \{([\s\S]*?)\n\}/.exec(text);

@@ -175,7 +175,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   }
   const claimFrame = Number(scummMatch(/snoid->getLastFrameIdx\(\) != (\d)\)/, cpp, 'the claim frame')[1]);
   if (claimFrame !== S.ZB_MAZE2_CLAIM) fail(`ScummVM claims a square on frame ${claimFrame}, the port on ${S.ZB_MAZE2_CLAIM}`);
-  scummMatch(/if \(count == 1\) \{\s*firstRunner = runnerIdx;\s*\} else if \(count == 2\) \{/, cpp, 'the collision pairing');
+  scummMatch(/if \(count == 1\) \{\s*_collisionCandidateCount\[rs\.row\]\[rs\.col\] = count;\s*_collisionCandidateRunnerIdx\[rs\.row\]\[rs\.col\] = runnerIdx;\s*return;\s*\}\s*if \(count == 2 &&/, cpp, 'the collision pairing');
   scummMatch(/if \(rs\.direction == kMazeDirection00_West\)\s*rs\.col = rs\.oldCol - 1;/, cpp, 'where a launch to the left starts');
   const firstSquares = S.ZB_MAZE2_SEATS.map((st, seat) => { const [r, c, d] = S.zbMaze2SeatStart(seat); return d === 0 ? [r, c - 1] : d === 1 ? [r + 1, c] : d === 2 ? [r, c + 1] : [r - 1, c]; });
   if (firstSquares.some((sq, seat) => !same(sq, S.ZB_MAZE2_SEATS[seat][2] === 0 ? [S.ZB_MAZE2_SEATS[seat][0], S.ZB_MAZE2_SEATS[seat][1] - 1] : S.ZB_MAZE2_SEATS[seat].slice(0, 2)))) fail('a launch\'s first square is not its start square in the program');

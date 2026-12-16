@@ -5,7 +5,7 @@
 //     ScummVM's setDifficultyParams, read from its text, and the installed
 //     ZOOMBINI.EXE sets the same, a run of word stores per level;
 //   - the toppings' order and which go on the sundae are ScummVM's
-//     MealIngredient, and level 2 leaves out the slot ScummVM does;
+//     ToppingKind, and level 2 leaves out the slot ScummVM does;
 //   - the judging is classifySubmittedMeal's, case by case, and the
 //     chances are debugGetChances' _initialMistakeAllowance;
 //   - level 2's coin, the ties in the sharing out, the troll who gives two
@@ -45,9 +45,9 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands })
   if (!same(trolls, L.map(l => l.trolls))) fail(`the levels have ${L.map(l => l.trolls)} trolls, ScummVM ${trolls}`);
 
   // ---- the toppings ----------------------------------------------------
-  const kinds = [...h.matchAll(/\/\*\* ([^*]*?) on the (pizza|sundae)\. \*\/\s*kMealIngredient([A-Za-z]+)\d\d = (\d+)/g)]
+  const kinds = [...h.matchAll(/\/\*\* ([^*]*?) on the (pizza|sundae)\. \*\/\s*kToppingKind([A-Za-z]+)\d\d = (\d+)/g)]
     .map(m => ({ word: m[3].toLowerCase(), on: m[2], slot: Number(m[4]) }));
-  if (kinds.length !== 8 || kinds.some((k, i) => k.slot !== i)) fail(`read ${kinds.length} toppings from ScummVM's MealIngredient, not eight in order`);
+  if (kinds.length !== 8 || kinds.some((k, i) => k.slot !== i)) fail(`read ${kinds.length} toppings from ScummVM's ToppingKind, not eight in order`);
   kinds.forEach((k, i) => {
     const toppingWord = S.ZB_PIZZA_TOPPINGS[i].replace(/^an? /, '').replace(/ /g, '');
     if (!toppingWord.endsWith(k.word)) fail(`topping ${i} is "${S.ZB_PIZZA_TOPPINGS[i]}", ScummVM's ${k.word}`);

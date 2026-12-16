@@ -68,11 +68,15 @@
    are set in zoombini_pages/interactive_base.cpp routeNonOccupiedToRestingPack,
    the map's colors as they are read in interactive_rodmap.cpp
    buildPageRouteLevelMap, and which pack entries are live by the packs' skip flags
-   (ZmbStateActivePack). The Mac layouts come from the branch's later
-   commit a08d796, whose ZmbStateFile::sync, ZmbStateStoredEntry::sync,
+   (ZmbStateActivePack). The Mac layouts come from the branch's commit
+   a08d796, whose ZmbStateFile::sync, ZmbStateStoredEntry::sync,
    ZmbStateActiveEntry::sync, ZmbRosterFile::sync and getSaveFormat read
-   Mac saves; that commit's header gives no Mac offsets. The field names
-   are those of the earlier commit fdaa2fb, the commit in the checks.
+   Mac saves; the header gives no Mac offsets. The field names are those
+   of commit 30441aa, the commit in the checks, which reads the same
+   layouts. At that commit the magic (kWindowsMagic 0x006B,
+   kMacintoshMagic 0x006A) and TLC's byte after twinGenStatus have no
+   member, so the names here are the site's: magic and v2TwinGenStatusPad
+   (fdaa2fb's _magic006B and _v2TwinGenStatusPad).
    utilities/save_check.mjs reads and writes back a save from the 1996
    US program, byte for byte, and checks that every Mac layout reads to its
    size. It also reads a save made by the US v1.1 Mac program, the Mac
@@ -205,18 +209,18 @@ function zbSaveActivePack(s, o, layout) {
    the other Mac layouts one after it, as TLC has. */
 function zbSaveSync(s, f, layout) {
   const { tlc, counters } = layout;
-  s.u16be(f, 'magic006B');
+  s.u16be(f, 'magic');
   s.u16be(f, 'autoStickyDelay');
-  for (const k of ['flagSfxEnable', 'flagBgmEnable', 'flagStickyMouseEnable', 'flagCursorVisible', 'flagDebug', 'flagAutoStickyMouse']) s.u8(f, k);
+  for (const k of ['flagSfxEnable', 'flagBgmEnable', 'flagStickyMouseEnable', 'flagHideCursorDuringDrag', 'flagDebug', 'flagAutoStickyMouse']) s.u8(f, k);
   if (tlc) {
     s.u8(f, 'tlcTouchSenseEnable');
     s.u8(f, 'tlcHelpAudioEnable');
     s.u16le(f, 'v2TransitionsDisable');
-    s.numbers(f, 'v2FleensTraitValueRotations', 4, s.u8);
+    s.numbers(f, 'v2FleensTraitValRotations', 4, s.u8);
     s.numbers(f, 'v2FleensTraitDestSlots', 4, s.u8);
   } else {
     s.u16le(f, 'v1TransitionsDisable');
-    s.numbers(f, 'v1FleensTraitValueRotations', 4, s.u8);
+    s.numbers(f, 'v1FleensTraitValRotations', 4, s.u8);
     s.numbers(f, 'v1FleensTraitDestSlots', 4, s.u8);
   }
   s.numbers(f, 'bcOneMushroomColors', 5, s.u16le);
@@ -379,12 +383,12 @@ function zbSaveRoster(bytes) {
   if (bytes.length !== ZB_SAVE_ROSTER_SIZE) throw new Error(`a roster is ${ZB_SAVE_ROSTER_SIZE} bytes, but this is ${bytes.length}`);
   const mac = ((bytes[0] << 8) | bytes[1]) === ZB_SAVE_MAGIC.mac;
   const s = zbSaveSerializer(bytes, false, undefined, mac), head = {};
-  s.u16le(head, 'magic006B'); s.u16le(head, 'nextSaveFileNameCounter'); s.u16le(head, 'saveEntryCount');
+  s.u16le(head, 'magic'); s.u16le(head, 'nextSaveFileNameCounter'); s.u16le(head, 'saveEntryCount');
   s.array(head, 'entries', 50, (a, i) => { s.bytes(a[i], 'saveName', 23); s.bytes(a[i], 'fileName', 9); });
-  if (head.magic006B !== ZB_SAVE_MAGIC.win && !mac) throw new Error(`not a Zoombinis roster (its magic is 0x${head.magic006B.toString(16)})`);
+  if (head.magic !== ZB_SAVE_MAGIC.win && !mac) throw new Error(`not a Zoombinis roster (its magic is 0x${head.magic.toString(16)})`);
   const str = b => { const e = b.indexOf(0); return e < 0 ? null : ZB_TEXT_DECODER.decode(b.subarray(0, e)); };
   const used = head.entries.slice(0, Math.min(head.saveEntryCount, 50)).map((e, index) => ({ index, name: str(e.saveName), file: str(e.fileName) }));
-  return Object.assign(used, { magic: head.magic006B, mac, next: head.nextSaveFileNameCounter, count: head.saveEntryCount, entries: head.entries });
+  return Object.assign(used, { magic: head.magic, mac, next: head.nextSaveFileNameCounter, count: head.saveEntryCount, entries: head.entries });
 }
 
 /* A roster in zbSaveRoster's form, back to its 1,606 bytes: the header

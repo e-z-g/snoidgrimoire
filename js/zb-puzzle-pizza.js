@@ -67,7 +67,7 @@
 */
 
 /* The toppings by slot, as they read after "wants", in the words of
-   ScummVM's MealIngredient; 0-4 go on the pizza and 5-7 on the sundae. */
+   ScummVM's ToppingKind; 0-4 go on the pizza and 5-7 on the sundae. */
 const ZB_PIZZA_TOPPINGS = ['olives', 'green peppers', 'pepperoni', 'mushrooms', 'cheese',
   'a cherry', 'whipped cream', 'chocolate sauce'];
 const ZB_PIZZA_SUNDAE_FROM = 5;

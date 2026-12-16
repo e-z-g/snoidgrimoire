@@ -44,13 +44,13 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   scummMatch(/_targetSnoidOrdinals\[0\] = _vm->_rnd->getRandomNumber\(1, zmbCount\);\s*if \(zmbCount == 1\) \{\s*_matchedTargetCount = 2;[\s\S]*?\} else if \(zmbCount == 2\) \{\s*_matchedTargetCount = 1;/, setup, 'the first place and the count already lured');
   scummMatch(/if \(2 <= zmbCount\) \{\s*do \{\s*_targetSnoidOrdinals\[1\] = _vm->_rnd->getRandomNumber\(1, zmbCount\);\s*\} while \(_targetSnoidOrdinals\[1\] == _targetSnoidOrdinals\[0\]\);/, setup, 'the second place');
   scummMatch(/if \(3 <= zmbCount\) \{\s*do \{\s*_targetSnoidOrdinals\[2\] = _vm->_rnd->getRandomNumber\(1, zmbCount\);\s*\} while \(_targetSnoidOrdinals\[2\] == _targetSnoidOrdinals\[0\] \|\| _targetSnoidOrdinals\[2\] == _targetSnoidOrdinals\[1\]\);/, setup, 'the third place');
-  const rot = scummMatch(/if \(traitValueRotations\[0\] == 0((?: \|\| _puzzleLevel == kPuzzleLevel\d)+)\) \{\s*for \(int i = 0; i < 4; i\+\+\)\s*traitValueRotations\[i\] = static_cast<byte>\(_vm->_rnd->getRandomNumber\((\d), (\d)\)\);/, setup, 'the turns');
+  const rot = scummMatch(/if \(traitValRotations\[0\] == 0((?: \|\| _puzzleLevel == kPuzzleLevel\d)+)\) \{\s*for \(int i = 0; i < 4; i\+\+\)\s*traitValRotations\[i\] = static_cast<byte>\(_vm->_rnd->getRandomNumber\((\d), (\d)\)\);/, setup, 'the turns');
   const rotLevels = [...rot[1].matchAll(/kPuzzleLevel(\d)/g)].map(m => Number(m[1]));
   if (rot[2] !== '1' || rot[3] !== '5') fail(`ScummVM draws the turns from ${rot[2]} to ${rot[3]}`);
   const mix = scummMatch(/if \(_puzzleLevel <= kPuzzleLevel(\d)\) \{\s*for \(int i = 0; i < 4; i\+\+\)\s*traitDestSlots\[i\] = 0;\s*\} else if \(traitDestSlots\[0\] == 0((?: \|\| _puzzleLevel == kPuzzleLevel\d)+)\) \{[\s\S]*?traitDestSlots\[0\] = static_cast<byte>\(_vm->_rnd->getRandomNumber\((\d), (\d)\)\);\s*[\s\S]*?uint32 poolState = 1u << \(traitDestSlots\[0\] - 1\);\s*for \(int i = 1; i < 4; i\+\+\)\s*traitDestSlots\[i\] = static_cast<byte>\(_vm->_rnd->getNonRepeatRandom\(4, poolState\) \+ 1\);/, setup, 'the mixing');
   const clearTo = Number(mix[1]), mixLevels = [...mix[2].matchAll(/kPuzzleLevel(\d)/g)].map(m => Number(m[1]));
   if (mix[3] !== '2' || mix[4] !== '4') fail(`ScummVM draws hair's Fleen trait from ${mix[3]} to ${mix[4]}`);
-  scummMatch(/static_cast<byte>\(\(_traitValueRotations\[traitIndex\] \+ zmbTrait\[traitIndex\] - 2\) % 5 \+ 1\);\s*transformedTrait\[_traitDestinationKinds\[traitIndex\]\] = value;/, cpp, 'the Fleen value');
+  scummMatch(/static_cast<byte>\(\(_traitValRotations\[traitKindIdx\] \+ zmbTrait\[traitKindIdx\] - 2\) % 5 \+ 1\);\s*transformedTrait\[_traitDestinationKinds\[traitKindIdx\]\] = value;/, cpp, 'the Fleen value');
   const hive = Number(scummMatch(/kSpecialPositionCount = (\d+);/, cpp, 'the beehive\'s places')[1]);
   if (hive !== S.ZB_FLEENS_HIVE) fail(`ScummVM's beehive has ${hive} places, the port ${S.ZB_FLEENS_HIVE}`);
 
@@ -72,7 +72,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   if (hivePlaces !== S.ZB_FLEENS_HIVE || hivePlaces + branchPlaces < 16) fail(`FLEENS REGS 5000 has ${hivePlaces} places and 5001 ${branchPlaces}`);
 
   // ---- the names ----------------------------------------------------------
-  const scummNames = scummMatch(/kTraitValueNames\[4\]\[5\] = \{([\s\S]*?)\};/, h, 'kTraitValueNames')[1];
+  const scummNames = scummMatch(/kTraitValNames\[4\]\[5\] = \{([\s\S]*?)\};/, h, 'kTraitValNames')[1];
   const rows = [...scummNames.matchAll(/\{([^}]*)\}/g)].map(m => [...m[1].matchAll(/"(\w+)"/g)].map(n => n[1]));
   if (rows.length !== 4 || rows.some(r => r.length !== 5)) fail('read ScummVM\'s Fleen trait names wrong');
   KINDS.forEach((k, i) => rows[i].forEach((name, v) => {

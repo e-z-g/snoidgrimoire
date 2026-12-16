@@ -98,7 +98,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
 
   // ---- the rule and the chances ------------------------------------------------------
   const judge = scummMatch(/bool ZoombiniPuzzleFerry::testAdjacentMatch\([\s\S]*?\n\}\n/, cpp, 'testAdjacentMatch')[0];
-  scummMatch(/for \(int16 slot = 0; slot < 8 && valid; slot\+\+\)[\s\S]*?valid = false;\s*for \(int16 traitIdx = 0; traitIdx < 4; traitIdx\+\+\) \{\s*if \(droppedSnoid->_trait\[traitIdx\] == neighborSnoid->_trait\[traitIdx\]\)/, judge, 'every neighbor sharing a trait');
+  scummMatch(/for \(int16 slot = 0; slot < 8 && valid; slot\+\+\)[\s\S]*?valid = false;\s*for \(int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx\+\+\) \{\s*if \(droppedSnoid->_trait\[traitKindIdx\] == neighborSnoid->_trait\[traitKindIdx\]\)/, judge, 'every neighbor sharing a trait');
   scummMatch(/ZmbChanceInfo ZoombiniPuzzleFerry::debugGetChances\(\) const \{[\s\S]*?ZmbChanceType::kInfinite/, cpp, 'debugGetChances');
   if (!/As many tries as it takes/.test(P.levels[0].chances)) fail('the chances do not say there is no limit');
 

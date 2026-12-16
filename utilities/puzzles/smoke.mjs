@@ -71,8 +71,8 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   if (stacks[3]?.Grid !== S.ZB_SMOKE_GRID[2] || stacks[4]?.Grid !== S.ZB_SMOKE_GRID[3]) fail(`ScummVM's grids are ${stacks[3]?.Grid} and ${stacks[4]?.Grid} runners`);
   if (S.ZB_SMOKE_REFLECTIONS.length !== S.ZB_SMOKE_REFLECTION_COUNT) fail('a reflection without a place');
   // The reflections: 1-5 as dealt on arrival, 1-4 when dealt again (level 1's note).
-  scummMatch(/case RunnerType::kCliff01:\s*for \(int16 traitIdx = 0; traitIdx < 4; traitIdx\+\+\)\s*tempState\.traits\[traitIdx\] = _vm->_rnd->getRandomNumber\(1, 5\);/, cpp, 'the reflections\' values');
-  scummMatch(/for \(int16 traitIdx = 0; traitIdx < 4; traitIdx\+\+\)\s*state->traits\[traitIdx\] = _vm->_rnd->getRandomNumber\(1, 4\);/, cpp, 'the reflections\' values when dealt again');
+  scummMatch(/case RunnerType::kCliff01:\s*for \(int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx\+\+\)\s*tempState\.traits\[traitKindIdx\] = _vm->_rnd->getRandomNumber\(1, 5\);/, cpp, 'the reflections\' values');
+  scummMatch(/for \(int16 traitKindIdx = 0; traitKindIdx < 4; traitKindIdx\+\+\)\s*state->traits\[traitKindIdx\] = _vm->_rnd->getRandomNumber\(1, 4\);/, cpp, 'the reflections\' values when dealt again');
   if (!/rnd\.range\(1, 5\)/.test(fnText('zbSmokeReflection'))) fail('the port does not deal reflections 1-5');
   // Where the two part (level 1's note): ScummVM draws the match from all eight when dealing again.
   if (!/int16 randTarget = \(0 < cliffCount\) \? _vm->_rnd->getRandomNumber\(cliffCount - 1\) : 0;/.test(cpp))
@@ -101,7 +101,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   if (!/byte valuePool\[8\];/.test(gsrc) || [...gsrc.matchAll(/int16 lastValueIndex = (\d+);/g)].some(m => m[1] !== '5') || /last = [^5]/.test(gport)) fail('the grid\'s value pools are not 1-5');
   // The judge, and the chances.
   scummMatch(/for \(int16 traitRowIdx = 7; 3 < traitRowIdx; traitRowIdx--\)/, cpp, 'compareTwoOrderLines\' mirror side');
-  scummMatch(/state->traits\[cycleTrait - 1\] = val \+ 1;\s*if \(5 < state->traits\[cycleTrait - 1\]\)\s*state->traits\[cycleTrait - 1\] = 1;/, cpp, 'a step');
+  scummMatch(/state->traits\[cycleTraitKindNum - 1\] = val \+ 1;\s*if \(5 < state->traits\[cycleTraitKindNum - 1\]\)\s*state->traits\[cycleTraitKindNum - 1\] = 1;/, cpp, 'a step');
   if (/debugGetChances/.test(cpp) || !/None are counted/.test(P.levels[0].chances)) fail('ScummVM counts chances here, or the port\'s chances count some');
   scummMatch(/if \(_placedZmbCount == _pageLoadedZmbCount\)/, cpp, 'the page ending when every Zoombini has ridden');
 

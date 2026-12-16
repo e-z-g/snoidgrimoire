@@ -53,7 +53,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   const shown = [5, 2, 4, 0];
   // The music.
   scummMatch(/if \(routeLevel < 3 \|\| ConfMan\.getBool\(MohawkMetaEngine_Zoombini::kOptionFixCavesL4MidiSilentBug\)\)/, cpp, 'the level 4 music');
-  const base = Number(scummMatch(/kResMidi30025_CavesBgmBase = (\d+),/, h, 'the tunes\' base')[1]);
+  const base = Number(scummMatch(/kSysResMidi30025_CavesBgmBase = (\d+),/, scumm('zoombini_page.h'), 'the tunes\' base')[1]);
   const M = site({ files: ['js/mac-bytes.js', 'js/zb-mohawk.js'] });
   for (const a of ['MIDIMPC', 'MIDIMAC']) if (!M.openMohawk(archiveBytes(a)).has('tMID', base + 3)) fail(`${a} has no tMID ${base + 3}`);
   if (!P.levels[3].notes.some(n => n.includes(`tMID ${base + 3}`))) fail('level 4\'s notes do not name its tune');

@@ -79,9 +79,11 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   scummMatch(/if \(_puzzleLevel == kPuzzleLevel4\) \{\s*int16 randVal = _vm->_rnd->getRandomNumber\(0, 1\);/, cpp, 'level 4\'s look, drawn first');
   // The program's first search at level 4 has no such stop; the port follows the program.
   scummMatch(/if \(_pageLoadedZmbCount <= snoidIdx \+ 1\)\s*break;\s*if \(!checkFirstTraitMatch\(snoidIdx \+ 1, snoidIdx\)\)/, cpp, 'the first search\'s stop one short');
-  // The program's words at level 4, which ScummVM does not have.
+  // The program's words at level 4, which ScummVM writes too since ce22c1b,
+  // at the program's test: stones 57, 59 and 61 risen and four on the stones.
   const zone = 'You have entered the psychedelic ZB Zone!';
-  if (!find(exe, [...zone].map(ch => ch.charCodeAt(0))).length || /psychedelic/.test(cpp + h) || !P.levels[3].notes.some(t => t.includes(zone))) fail('the ZB Zone is not the program\'s alone, or the note does not quote it');
+  if (!find(exe, [...zone].map(ch => ch.charCodeAt(0))).length || !cpp.includes(`"${zone}"`) || !P.levels[3].notes.some(t => t.includes(zone))) fail('the ZB Zone\'s words are not in the program and ScummVM, or the note does not quote them');
+  scummMatch(/_puzzleLevel != kPuzzleLevel4 \|\|\s*!cellStateIs\(57, kCellLocked\) \|\| !cellStateIs\(59, kCellLocked\) \|\| !cellStateIs\(61, kCellLocked\)\)[\s\S]*?return occupiedSlots == 4;/, cpp, 'the ZB Zone\'s test');
   if (!/debugGetChances\(\) const \{[\s\S]*?ZmbChanceType::kInfinite/.test(cpp) || !/As many tries as it takes/.test(P.levels[0].chances)) fail('ScummVM counts chances at Stone Rise, or the port does');
 
   // ---- the program's tables, in ZOOMBINI.EXE ----------------------------------
@@ -248,6 +250,6 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   }
   print(`tables as ScummVM's, and in ZOOMBINI.EXE (0x${(at[0] || 0).toString(16)}. 0x${(found[0] || 0).toString(16)} to 0x${(found[3] || 0).toString(16)}. 0x${(judged[0] || 0).toString(16)}, before "Slides.MHK"); `
     + `${counts.deals} deals over bands of 16 to 1, every placement one stone each, every marked stone satisfied, all risen by the program's judge, `
-    + `${counts.caught} wrong swaps caught. ${counts.quirks} where the program goes astray. The ZB Zone's words in ZOOMBINI.EXE and not in ScummVM; `
+    + `${counts.caught} wrong swaps caught. ${counts.quirks} where the program goes astray. The ZB Zone's words in ZOOMBINI.EXE and ScummVM, at the same test; `
     + `workbench: ${bench.trips} forms given back, ${bench.solved} solved (${bench.edited} after edits, ${bench.short} short of the whole band, ${bench.zone} solutions entering the ZB Zone), ${bench.brute} held to trying every placement`);
 }

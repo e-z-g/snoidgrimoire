@@ -64,7 +64,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   if (!same(squares, [20 * 20, 40 * 40, 150 * 150])) fail(`ScummVM scores ${squares} pairs, not the rules squared`);
 
   // Level 4's order: ScummVM's loops, second value innermost; the port's first value changes fastest.
-  const scummFastSecond = /for \(byte firstTraitValue = 1; firstTraitValue <= 5;[^{]*\{\s*for \(byte secondTraitValue = 1;/.test(cpp);
+  const scummFastSecond = /for \(byte firstTraitVal = 1; firstTraitVal <= 5;[^{]*\{\s*for \(byte secondTraitVal = 1;/.test(cpp);
   const r4 = S.zbTunnelsRules(4);
   const portFastFirst = same(r4[1], [{ kind: 'feet', values: [2] }, { kind: 'nose', values: [1] }]) && same(r4[5], [{ kind: 'feet', values: [1] }, { kind: 'nose', values: [2] }]);
   if (!scummFastSecond) fail('ScummVM no longer lists level 4 with the second trait fastest. See whether it now follows the program');
