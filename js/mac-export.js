@@ -16,8 +16,8 @@
 function zipDosStamp(d) {
   return {
     time: ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF,
-    // Before 1980 is unrepresentable in a DOS timestamp, and a clock that is
-    // badly wrong should not produce an archive that fails to open.
+    // Before 1980 is unrepresentable in a DOS timestamp, and an archive
+    // should still open when the clock is badly wrong.
     date: (((Math.max(1980, d.getFullYear()) - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF
   };
 }
@@ -27,7 +27,7 @@ function zipDosStamp(d) {
  * `deflated` is optional and is the ONLY thing that made this writer grow past
  * "stored": a Delver archive halves under deflate, where the galleries this was
  * written for (PNG, WAV) do not move at all. The caller compresses -- browsers
- * have CompressionStream and this file has no business owning a compressor --
+ * have CompressionStream, and a compressor is no business of this file --
  * and passes both, because the header still needs the uncompressed size and
  * the CRC of the ORIGINAL bytes. Without it the entry is stored uncompressed,
  * as every entry was before the option was added. */
@@ -97,7 +97,7 @@ function buildZipParts(files) {
   return parts.concat(centrals, [eocd]);
 }
 
-/* Every save in both pages goes through here. Revoking the object URL in the
+/* Every save in both pages is made here. Revoking the object URL in the
  * same tick as .click() cancels the download in Firefox, which is the kind of
  * bug that only shows up on someone else's machine. */
 function dlBlob(blob, filename) {
