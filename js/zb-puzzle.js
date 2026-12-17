@@ -240,14 +240,33 @@ function zbPracticeBand(rnd, n = 16) {
   return band;
 }
 
-/* A practice puzzle from the generator's state as the player closes the map: the
-   band, then the puzzle dealt straight after it from the same run of
-   numbers, as the game deals it (seen at the Allergic Cliffs and Pizza
-   Pass with a program patched to start practice mode from a seed). The
-   result is the puzzle's deal with two more fields, the band and seed,
-   which is the state as the puzzle starts to deal. */
+/* The puzzles where the band is loaded before the deal starts. For each
+   Zoombini loaded there is a draw of random(0, 64), an idle phase
+   (ScummVM's ZoombiniPage::loadSnoidsFromPack, zoombini_page.cpp). The
+   order is in each puzzle's loadFeatures. At the Stone Cold Caves the
+   band is loaded first too, and their deal() makes those draws itself.
+   Pizza Pass and Fleens! are dealt before the band is loaded. Nothing at
+   the ferry is dealt at random. At Hotel Dimensia's level 1, after the
+   session's first visit, Ulla's greeting is a draw of random(1, 3) before
+   the band, and no practice deal here makes that draw. */
+const ZB_PRACTICE_BAND_FIRST = new Set(['BRIDGE', 'CAVES', 'SLIDES', 'LILLY', 'MAZE2', 'SMOKE', 'HOTEL']);
+/* Mudball Wall's rule is dealt after the opening animation
+   (puzzle_net.cpp, "generate rules" once the column labels' animation
+   ends), with the animation's draws in between at the pace of the frames.
+   So no seed gives the rule. */
+const ZB_PRACTICE_UNSEEDED = new Set(['NET']);
+
+/* A practice puzzle from the generator's state as the player closes the
+   map: the band, then an idle phase for each Zoombini where the band is
+   loaded first, then the puzzle, all from the same run of numbers, as in
+   the game. In the game, with a program patched to start practice mode
+   from a seed, the deal was this one at the Allergic Cliffs at all four
+   levels and at Pizza Pass. The result is the puzzle's deal with two
+   more fields, the band and seed, which is the state as the puzzle starts
+   to deal. */
 function zbPracticeDeal(key, level, seed, n = 16, open = () => null) {
   const rnd = zbRandom(seed), band = zbPracticeBand(rnd, n), P = ZB_PUZZLES.get(key);
+  if (ZB_PRACTICE_BAND_FIRST.has(key)) for (let i = 0; i < n; i++) rnd.range(0, 64);
   const dealSeed = rnd.state;
   return Object.assign({ band, seed: dealSeed }, P.deal(level, band, zbRandom(dealSeed), {}, P.archive ? open(P.archive) : undefined));
 }

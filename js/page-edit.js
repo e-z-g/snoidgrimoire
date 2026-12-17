@@ -187,11 +187,12 @@ let EXE_EDIT = null;          // { name, bytes, what }: the EXE as the mods rewr
 const MOD_FLEEN = { green: false, whole: false };
 let EXE_FLEEN = null;         // { bytes, what }: the EXE as the Fleen mod rewrote it
 const MOD_LEVEL4 = new Set(); // the level-4 patches in use (zb-mod-level4.js)
+let MOD_PRACTICE_SEED = null; // the practice seed in use, or null
 
 /* The EXE edit from the mods that change it: the Fleen mod's anchors, then
-   the level-4 patches, which change other bytes. */
+   the level-4 patches and the practice seed, which change other bytes. */
 function exeRebuild() {
-  if (!MOD_EXE || (!EXE_FLEEN && !MOD_LEVEL4.size)) { EXE_EDIT = null; return; }
+  if (!MOD_EXE || (!EXE_FLEEN && !MOD_LEVEL4.size && !MOD_PRACTICE_SEED)) { EXE_EDIT = null; return; }
   const names = [...MOD_LEVEL4], what = [];
   let bytes = EXE_FLEEN ? EXE_FLEEN.bytes : MOD_EXE.bytes;
   if (EXE_FLEEN) what.push(EXE_FLEEN.what);
@@ -199,10 +200,22 @@ function exeRebuild() {
     bytes = zbLevel4Patch(bytes, names);
     what.push(`at level 4, ${names.map(n => ZB_LEVEL4_NAMES[n]).join('; ')}`);
   }
+  if (MOD_PRACTICE_SEED) {
+    bytes = zbPracticeSeedPatch(bytes, MOD_PRACTICE_SEED);
+    what.push(`practice mode from seed ${MOD_PRACTICE_SEED}`);
+  }
   EXE_EDIT = { name: MOD_EXE.name, bytes, what: what.join('. ') };
 }
+/* A new ZOOMBINI.EXE given: the patches start again from it. */
+async function modExeGiven(f) {
+  MOD_EXE = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) };
+  EXE_FLEEN = null; MOD_LEVEL4.clear(); MOD_PRACTICE_SEED = null;
+  exeRebuild(); renderMods();
+}
 
-function isModsHash() { return location.hash === '#mods'; }
+/* #mods, or #mods&seed=N from a VVH Max deal for practice mode's band. */
+function isModsHash() { return /^#mods(&|$)/.test(location.hash); }
+function modsSeedOfHash() { const n = +new URLSearchParams(location.hash.slice(1)).get('seed'); return n >= 1 && n < 2 ** 32 ? n : null; }
 function renderMods() {
   $('crumbs').innerHTML = '<span>Data</span><span class="sep">›</span><span>Mods</span>';
   renderSide({ name: '#mods' }, { archive: null, tag: null, id: null });
@@ -229,11 +242,32 @@ function renderMods() {
     + `<p class="note">${!MOD_EXE ? 'Choose ZOOMBINI.EXE for the patches. It is in the game’s folder after installing or on the CD.'
       : Object.values(l4).includes('other') ? 'The patches that are off need the 1996 US release’s ZOOMBINI.EXE, and this one differs where they go.'
       : MOD_LEVEL4.size ? `Applied: ${[...MOD_LEVEL4].map(k => ZB_LEVEL4_NAMES[k]).join('; ')}.` : 'No patch is applied.'}</p>`;
+  const ps = MOD_EXE ? zbPracticeSeedState(MOD_EXE.bytes) : null, seedAsked = modsSeedOfHash();
+  html += '<h2 class="h">Practice mode from a seed</h2>'
+    + '<p>In practice mode each band and each puzzle are dealt from the clock. With this patch they are dealt from a seed each time the player closes the map. So a puzzle at VVH Max that was searched for practice mode’s band can be played in the game. The seed is on that puzzle’s page. The patch is a change to ZOOMBINI.EXE. It can be applied with the level 4 patches.</p>'
+    + '<div class="tools">'
+    + `<label>Seed <input id="practiceSeed" inputmode="numeric" size="11" value="${MOD_PRACTICE_SEED || seedAsked || (ps && ps.seed) || ''}"></label>`
+    + `<label class="btn">${MOD_EXE ? esc(MOD_EXE.name) : 'ZOOMBINI.EXE…'}<input type="file" id="modExe5" accept=".exe,.EXE" hidden></label>`
+    + `<button id="practiceApply"${MOD_EXE && ps.state !== 'other' ? '' : ' disabled'}>Apply</button>`
+    + `${MOD_PRACTICE_SEED ? ' <button id="practiceOff">Remove</button>' : ''} <span id="practiceErr" class="bad"></span></div>`
+    + `<p class="note">${!MOD_EXE ? 'Choose ZOOMBINI.EXE for the patch.'
+      : ps.state === 'other' ? 'This ZOOMBINI.EXE differs at the patch’s places. The patch is for the 1996 US release’s program.'
+      : MOD_PRACTICE_SEED ? `Applied: practice mode from seed ${MOD_PRACTICE_SEED}.`
+      : ps.state === 'patched' ? `This program already starts practice mode from seed ${ps.seed}.` : 'The patch is not applied.'}</p>`;
   view.innerHTML = html;
-  $('modExe4').addEventListener('change', async e => {
-    const f = e.target.files[0];
-    if (f) { MOD_EXE = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; EXE_FLEEN = null; MOD_LEVEL4.clear(); exeRebuild(); renderMods(); }
+  $('modExe4').addEventListener('change', e => { if (e.target.files[0]) modExeGiven(e.target.files[0]); });
+  $('modExe5').addEventListener('change', e => { if (e.target.files[0]) modExeGiven(e.target.files[0]); });
+  $('practiceApply').addEventListener('click', () => {
+    $('practiceErr').textContent = '';
+    const seed = Number($('practiceSeed').value.trim());
+    try {
+      zbPracticeSeedPatch(MOD_EXE.bytes, seed);
+      MOD_PRACTICE_SEED = seed;
+      exeRebuild();
+      renderMods();
+    } catch (x) { $('practiceErr').textContent = x.message; }
   });
+  if (MOD_PRACTICE_SEED) $('practiceOff').addEventListener('click', () => { MOD_PRACTICE_SEED = null; exeRebuild(); renderMods(); });
   $('level4Apply').addEventListener('click', () => {
     $('level4Err').textContent = '';
     const chosen = [...view.querySelectorAll('[data-level4]')].filter(b => b.checked).map(b => b.dataset.level4);
@@ -248,10 +282,7 @@ function renderMods() {
   recolorMaker($('recolor'));
   $('modGreen').addEventListener('change', e => { MOD_FLEEN.green = e.target.checked; });
   for (const r of view.querySelectorAll('[name=modKind]')) r.addEventListener('change', e => { MOD_FLEEN.whole = e.target.value === 'whole'; renderMods(); });
-  $('modExe').addEventListener('change', async e => {
-    const f = e.target.files[0];
-    if (f) { MOD_EXE = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; EXE_FLEEN = null; MOD_LEVEL4.clear(); exeRebuild(); renderMods(); }
-  });
+  $('modExe').addEventListener('change', e => { if (e.target.files[0]) modExeGiven(e.target.files[0]); });
   $('modApply').addEventListener('click', () => {
     $('modErr').textContent = '';
     setStatus(MOD_FLEEN.whole ? 'Applying the whole Fleens…' : 'Applying the Fleen parts…');

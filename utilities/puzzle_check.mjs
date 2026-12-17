@@ -117,6 +117,22 @@ const bands = (n, seed, sizes = [16]) => {
   }
   print(`practice: seed 12345 deals ${S.zbWordsOr(checked, 'and')} as the game dealt`);
 }
+// What the game dealt at the Allergic Cliffs at each level with the program
+// patched to start practice mode from seed 3788696195 (16 December 2026),
+// each rule shown by the debug key A. Before the rule, each of the 16
+// Zoombinis' idle phase is a draw. Without those draws, level 4's rule
+// differs.
+if (S.ZB_PUZZLES.has('BRIDGE')) {
+  const seen = [
+    [1, 'hair 4', true], [2, 'nose 4/5', false], [3, 'eyes 2, hair 4', false], [4, 'nose 4, eyes 5, hair 1', false],
+  ];
+  for (const [level, words, upper] of seen) {
+    const s = S.zbPracticeDeal('BRIDGE', level, 3788696195, 16, open).state;
+    const rule = s.rule.map(t => `${t.kind} ${t.values.join('/')}`).join(', ');
+    if (rule !== words || s.matchingTraitsUseUpperLane !== upper) fail(`practice: seed 3788696195's cliffs at level ${level} are ${rule} on the ${s.matchingTraitsUseUpperLane ? 'upper' : 'lower'} bridge, not the game's ${words} on the ${upper ? 'upper' : 'lower'}`);
+  }
+  print('practice: seed 3788696195 deals the cliffs at all four levels as the game dealt');
+}
 
 // ---- every puzzle ---------------------------------------------------------
 const dir = path.join(ROOT, 'utilities', 'puzzles');

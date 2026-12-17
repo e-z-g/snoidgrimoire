@@ -52,6 +52,37 @@ let stopped = false;
 try { S.zbLevel4Patch(other, ['caves']); } catch { stopped = true; }
 if (!stopped) fail('a program with other bytes was patched');
 
-console.log(`level 4: ${Object.entries(alone).map(([k, v]) => `${k} ${v.length} bytes`).join(', ')}, each the script's, and ${changed.length} together`);
+// Practice mode from a seed, against tools/mod_practice_seed.py: two seeds,
+// the second on the first's output, as the script reseeds a patched program.
+const seedOut = (src, seed) => {
+  const r = spawnSync('python3', [path.join(tools, 'mod_practice_seed.py'), src, '/dev/stdout', String(seed)], { maxBuffer: 1 << 22 });
+  return r.status === 0 ? new Uint8Array(r.stdout.subarray(0, exe.length)) : null;
+};
+let seedBytes = 0;
+if (S.zbPracticeSeedState(exe).state !== 'stock') fail('the installed program does not read as stock for the practice seed');
+const first = seedOut(exePath, 12345);
+if (!first) fail('mod_practice_seed.py did not run');
+else {
+  const mine = S.zbPracticeSeedPatch(exe, 12345), wrong = differ(mine, first);
+  if (wrong.length) fail(`practice seed 12345: ${wrong.length} bytes differ from the script's, the first at 0x${wrong[0].toString(16)}`);
+  seedBytes = differ(exe, first).length;
+  const st = S.zbPracticeSeedState(mine);
+  if (st.state !== 'patched' || st.seed !== 12345) fail(`practice seed: the patched program reads as ${st.state} with seed ${st.seed}`);
+  const again = S.zbPracticeSeedPatch(mine, 0xdeadbeef);
+  const tmp = path.join(ROOT, 'utilities', '.level4-seed.exe');
+  fs.writeFileSync(tmp, mine);
+  const second = seedOut(tmp, 0xdeadbeef);
+  fs.rmSync(tmp);
+  if (!second || differ(again, second).length) fail('practice seed: reseeding a patched program differs from the script\'s');
+  if (S.zbPracticeSeedState(again).seed !== 0xdeadbeef) fail('practice seed: the new seed does not read back');
+  const both = S.zbPracticeSeedPatch(all, 12345);
+  if (differ(both, all).length !== seedBytes || S.zbLevel4State(both).cliffs !== 'patched') fail('practice seed: with the level-4 patches it changes other bytes');
+  const bad = new Uint8Array(exe); bad[S.ZB_PRACTICE_SEED_PATCH[2][0]] ^= 0xff;
+  let refused = false;
+  try { S.zbPracticeSeedPatch(bad, 1); } catch { refused = true; }
+  if (!refused || S.zbPracticeSeedState(bad).state !== 'other') fail('practice seed: a program with other bytes was patched');
+}
+
+console.log(`level 4: ${Object.entries(alone).map(([k, v]) => `${k} ${v.length} bytes`).join(', ')}, each the script's, and ${changed.length} together. The practice seed is ${seedBytes} bytes, the script's for two seeds.`);
 if (fails) { console.log(`${fails} failed`); process.exit(1); }
 console.log('ok');

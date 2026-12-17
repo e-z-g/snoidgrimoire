@@ -9,7 +9,9 @@
              of three traits.
      pizza   tools/mod_pizza_share.py. At Pizza Pass two trolls or all
              three may wish for the same topping.
-   Levels 1 to 3 stay the same.
+   Levels 1 to 3 stay the same. Below them is one more patch to the same
+   program, for practice mode from a seed (tools/mod_practice_seed.py), so
+   that a deal found on the page can be played in the game.
    =========================================================================
    Needs mac-bytes.js (crc32).
 
@@ -44,6 +46,55 @@ const ZB_LEVEL4_PATCHES = {
     [0x4822b, 300, 0x8cb2d037, 'ba0100d3e28bc8b80100d3e00bc23b46fc74083b46fa74033b46f8c357d1e7f7df8bceb80100d3e0f7d02143fc5fc3ffff000033c08946fc8946fa8946f833f68bde03db83bfbe89007430b80200e8c9fe8bf8e8bb00833e668903751e897ef633ff3b7ef6740eb8e803e8adfe3d4d017303e89c004783ff037ce7463b366c897cbee946fe8b46fce82dfe8bf08b46fae825fe8bd88b46f8e81dfe33ff3bde7e08473bc37e0a47eb073bc67e03bf0200e8fffee8dffe0f8279ff8946f68bc8be0100d3e6e8ebfee8c5fe0f8265ff8946f2e84e00e9ecfe8b46f68b4ef4e820ff0f844fff8b46f28b4ef4e813ff0f8442ff8b46f28b4ef0e806ff0f8435ff8b46f68b4ef0e8f9fe0f8428ffe813fee93d0057d1e7f7df8bceb80100d3e00943fc5fc38bc8b80100d3e00bf0c3'],
   ],
 };
+
+/* Practice mode from a seed, the workbench's tools/mod_practice_seed.py
+   (PROGRAM.md, "The builds"). In segment 48's seeding (file 0x8a600) a
+   jump is over the call to the clock, and the state is set to a seed kept
+   in that code. In the map's closing (segment 15 0x49e, file 0x2fc9e) the
+   "seed pending" word is set. So each practice puzzle opened deals its band
+   and then the puzzle from the seed (zbPracticeDeal). The run at 0x8a617 is
+   mov eax, SEED; nop, so its four middle bytes are the seed, little-endian,
+   at 0x8a619. */
+const ZB_PRACTICE_SEED_PATCH = [
+  [0x8a60d, 2, 0xce4858b5, 'eb08'],
+  [0x8a617, 7, 0x76ebf93d, '66b8SEED90'],
+  [0x2fc9e, 30, 0xf7a80230, 'a11c840bc07502b010c41e34212689872ea9c706ae520100909090909090'],
+];
+const ZB_PRACTICE_SEED_AT = 0x8a619;
+
+function zbPracticeSeedHex(seed) {
+  return zbLevel4Hex([seed & 0xff, seed >>> 8 & 0xff, seed >>> 16 & 0xff, seed >>> 24]);
+}
+
+/* The practice seed patch's state in a program: { state: 'stock',
+   'patched' or 'other', seed }, with the seed where it is patched. */
+function zbPracticeSeedState(exe) {
+  let stock = 0, patched = 0;
+  for (const [at, n, crc, hex] of ZB_PRACTICE_SEED_PATCH) {
+    const here = exe.subarray(at, at + n), h = zbLevel4Hex(here);
+    if (here.length !== n) continue;
+    if (crc32(here) === crc) stock++;
+    else if (hex.includes('SEED') ? h.slice(0, 4) === '66b8' && h.slice(12) === '90' : h === hex) patched++;
+  }
+  const n = ZB_PRACTICE_SEED_PATCH.length;
+  if (stock === n) return { state: 'stock', seed: null };
+  if (patched !== n) return { state: 'other', seed: null };
+  const s = ZB_PRACTICE_SEED_AT;
+  return { state: 'patched', seed: (exe[s] | exe[s + 1] << 8 | exe[s + 2] << 16 | exe[s + 3] << 24) >>> 0 };
+}
+
+/* A copy of the program whose practice mode deals from seed (1 to
+   4294967295). In a program patched already, only the seed is new. */
+function zbPracticeSeedPatch(exe, seed) {
+  if (!(seed >= 1 && seed < 2 ** 32 && Number.isInteger(seed))) throw new Error('The seed is a whole number from 1 to 4294967295.');
+  if (zbPracticeSeedState(exe).state === 'other') throw new Error('This ZOOMBINI.EXE differs where the practice seed goes. The patch is for the 1996 US release’s 16-bit ZOOMBINI.EXE, 951,824 bytes.');
+  const out = new Uint8Array(exe);
+  for (const [at, , , pattern] of ZB_PRACTICE_SEED_PATCH) {
+    const hex = pattern.replace('SEED', zbPracticeSeedHex(seed));
+    for (let i = 0; i < hex.length; i += 2) out[at + i / 2] = parseInt(hex.slice(i, i + 2), 16);
+  }
+  return out;
+}
 
 /* Each patch's name on the page. */
 const ZB_LEVEL4_NAMES = {

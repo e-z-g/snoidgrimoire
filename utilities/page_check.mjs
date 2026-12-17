@@ -229,6 +229,23 @@ const VIEWS = [
     return Object.values(st).every(s => s === 'patched') && kept && MOD_LEVEL4.size === 3
       && /Applied: Allergic Cliffs/.test(document.getElementById('view').textContent) && /at level 4/.test(EXE_EDIT.what);
   })()`],
+  // The practice seed from a VVH Max link, applied with the three level-4 patches.
+  ['mods&seed=3788696195', `(() => {
+    const input = document.getElementById('practiceSeed');
+    if (!input || !document.getElementById('practiceApply')) return false;
+    if (!window.__seed) {
+      if (input.value !== '3788696195') return false;
+      window.__seed = true;
+      document.getElementById('practiceApply').click();
+      return false;
+    }
+    const ps = zbPracticeSeedState(EXE_EDIT.bytes);
+    return ps.state === 'patched' && ps.seed === 3788696195 && Object.values(zbLevel4State(EXE_EDIT.bytes)).every(s => s === 'patched')
+      && /Applied: practice mode from seed 3788696195/.test(document.getElementById('view').textContent) && /from seed 3788696195/.test(EXE_EDIT.what);
+  })()`],
+  // VVH Max over practice mode's seeds, at the cliffs: the tab, the seed found and the link to Mods.
+  ['solve=BRIDGE&level=max&practice=1', `/&deal=\\d+/.test(location.hash) && /practice=1/.test(location.hash) && document.querySelector('#spanel [data-sact="practice"].on') && document.querySelector('#spanel a[href^="#mods&seed="]') && !document.querySelector('#spanel .bad')`],
+  ['solve=NET&level=max&deal=5&practice=1', `/level 4’s rules/.test(document.getElementById('spanel').textContent) && !/practice=1/.test(location.hash) && !document.querySelector('#spanel [data-sact="practice"]')`],
   ['changes', "/Whole Fleens/.test(document.getElementById('view').textContent) && document.getElementById('saveExe') && (() => { for (let n = 0; EDITS.size && n < 10; n++) { const a = document.querySelector('#view [data-undo$=\"||\"]'); if (!a) break; a.click(); } document.querySelector('#view [data-exe-undo]').click(); return !EDITS.size && !EXE_EDIT; })()"],
   // A saved game: the test one, opened as a person would, its band and places shown, then its roads on the map.
   ['saves', `(() => {

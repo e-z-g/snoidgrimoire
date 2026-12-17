@@ -36,7 +36,13 @@
        returns .progress(), { tried, distinct, best, done }; best is
        { seed, deal, score }. from seeds the run of seeds tried; budget is
        the whole search's milliseconds; each deal has a budget too (for a
-       solve and a strategy). */
+       solve and a strategy).
+     zbHardestSearch(key, null, open, { practice: n, ... })
+       the same over practice mode's seeds (zbPracticeDeal): each seed is
+       the state as the player closes the map, and the band of n is drawn
+       from it before the puzzle, so the band is the seed's and not given.
+       best.seed is that seed, for a program patched to start practice
+       mode from it (zb-mod-level4.js, zbPracticeSeedPatch). */
 
 const ZB_HARDEST_NAME = 'VVH Max';
 const ZB_HARDEST_LEVEL = 4;
@@ -89,13 +95,13 @@ function zbHardestSearch(key, band, open = () => null, opts = {}) {
         const seed = nextSeed();
         tried++;
         let deal;
-        try { deal = zbDealOne(key, ZB_HARDEST_LEVEL, seed, band, open); }
+        try { deal = opts.practice ? zbPracticeDeal(key, ZB_HARDEST_LEVEL, seed, opts.practice, open) : zbDealOne(key, ZB_HARDEST_LEVEL, seed, band, open); }
         catch (e) { error = e.message; done = true; break; }
-        const id = JSON.stringify(deal.state);
+        const id = JSON.stringify(opts.practice ? [deal.band, deal.state] : deal.state);
         if (!seen.has(id)) {
           seen.add(id);
           let score = null;
-          try { score = zbHardestScore(key, band, deal, open, each); } catch (e) { error = e.message; }
+          try { score = zbHardestScore(key, deal.band, deal, open, each); } catch (e) { error = e.message; }
           if (score && (!best || zbHardestCompare(score, best.score) < 0)) best = { seed, deal, score };
         }
         /* A puzzle the seed makes no difference to is done immediately; one

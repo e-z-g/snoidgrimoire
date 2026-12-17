@@ -27,7 +27,7 @@
    $, esc, ARCHIVES, ensureBytes, openedArchive and sharedColors it uses;
    page-browse.js's route() calls solveRoute. */
 
-const SVIEW = { key: null, level: 1, seed: 1, size: 16, band: null, set: null, view: 'known', knows: 'program', path: [], pick: 0, stage: 'diagram' };
+const SVIEW = { key: null, level: 1, seed: 1, size: 16, band: null, practice: false, set: null, view: 'known', knows: 'program', path: [], pick: 0, stage: 'diagram' };
 let SDEALT = null, SSOLVED = null, SSTRAT = null, SNODES = [], SERROR = null, SPUZZLE = null;
 /* VVH Max: the search under way ({ search, token }), the
    last one's progress, and the dealt puzzle's score. */
@@ -43,8 +43,9 @@ function solveRules() { return SVIEW.level === 5 ? ZB_HARDEST_LEVEL : SVIEW.leve
 function solveHashFor() {
   const v = SVIEW, q = [`solve=${v.key}`];
   if (v.level !== 1) q.push(`level=${v.level === 5 ? 'max' : v.level}`);
+  if (v.level === 5 && v.practice) q.push('practice=1');
   if (v.seed) q.push(`deal=${v.seed}`);
-  if (v.band) q.push(`band=${zbBandCode(v.band)}`);
+  if (v.band && !(v.level === 5 && v.practice)) q.push(`band=${zbBandCode(v.band)}`);
   else if (v.size !== 16) q.push(`size=${v.size}`);
   if (v.set) q.push(`set=${encodeURIComponent(JSON.stringify(v.set))}`);
   if (v.view === 'unknown') q.push('view=unknown');
@@ -71,7 +72,9 @@ function solveApplyHash() {
   SVIEW.seed = seed > 0 && seed < 2 ** 32 ? seed : SVIEW.level === 5 ? 0 : 1 + Math.floor(Math.random() * 0x7fffffff);
   const size = +q.get('size');
   SVIEW.size = size >= 1 && size <= 16 ? size : 16;
-  SVIEW.band = zbBandFromCode(q.get('band'));
+  // VVH Max for practice mode's band: deal is the seed as the player closes the map
+  SVIEW.practice = SVIEW.level === 5 && q.get('practice') === '1' && !ZB_PRACTICE_UNSEEDED.has(SVIEW.key);
+  SVIEW.band = SVIEW.practice ? null : zbBandFromCode(q.get('band'));
   try { SVIEW.set = q.get('set') ? JSON.parse(q.get('set')) : null; } catch (e) { SVIEW.set = null; }
   SVIEW.view = q.get('view') === 'unknown' ? 'unknown' : 'known';
   SVIEW.knows = q.get('knows') === 'form' ? 'form' : 'program';
@@ -102,7 +105,7 @@ function solveCompute() {
   SPUZZLE = P; SERROR = null; SSOLVED = null; SSTRAT = null; SNODES = []; SHARDSCORE = null;
   const arc = P.archive ? solveOpen(P.archive) : undefined, level = solveRules();
   try {
-    SDEALT = v.level === 5 ? zbDealOne(v.key, level, v.seed, solveHardBand(), solveOpen)
+    SDEALT = v.level === 5 ? (v.practice ? zbPracticeDeal(v.key, level, v.seed, v.size, solveOpen) : zbDealOne(v.key, level, v.seed, solveHardBand(), solveOpen))
       : v.band ? zbDealFor(v.key, v.level, v.seed, v.band, solveOpen) : zbDealAt(v.key, v.level, v.seed, v.size, solveOpen);
   } catch (e) { SERROR = `The puzzle could not be dealt (${e.message}).`; SDEALT = null; return; }
   if (v.level === 5) try { SHARDSCORE = zbHardestScore(v.key, SDEALT.band, SDEALT, solveOpen); } catch (e) { SHARDSCORE = null; }
@@ -331,9 +334,20 @@ function solveHardWords(score, n) {
     + `.${score.ways !== Infinity ? ` There ${score.ways === 1 ? 'is 1 way' : `are ${score.ways.toLocaleString()} ways`} across. The` : ' The'} simplest solution has ${score.steps} step${score.steps === 1 ? '' : 's'}.`;
 }
 function solveHardHtml(band) {
-  const last = SHARDLAST && SHARDLAST.key === SVIEW.key && SHARDLAST.seed === SVIEW.seed ? SHARDLAST : null;
-  let html = `<p class="note">This uses level 4’s rules. The program dealt them for this band from seed ${SVIEW.seed}. The seed is the random number generator’s state when the puzzle starts dealing.`
-    + `${last ? ` It is the hardest of ${last.distinct.toLocaleString()} different deal${last.distinct === 1 ? '' : 's'} (${last.tried.toLocaleString()} seeds tried${last.stopped ? ' before it stopped early' : ''}).` : ''}</p>`;
+  const v = SVIEW, place = ZB_PLACE_BY_KEY.get(v.key);
+  const last = SHARDLAST && SHARDLAST.key === v.key && SHARDLAST.seed === v.seed && SHARDLAST.practice === v.practice ? SHARDLAST : null;
+  let html = ZB_PRACTICE_UNSEEDED.has(v.key) ? '' : `<div class="tabs"><a data-sact="ownband" class="${v.practice ? '' : 'on'}">This band</a>`
+    + `<a data-sact="practice" class="${v.practice ? 'on' : ''}">Practice mode’s band</a></div>`;
+  if (v.practice) {
+    html += `<p class="note">This uses level 4’s rules. In practice mode this band and then the puzzle are dealt from seed ${v.seed}. The seed is the random number generator’s state when the player closes the map.`
+      + `${last ? ` It is the hardest of ${last.distinct.toLocaleString()} different deals (${last.tried.toLocaleString()} seeds tried${last.stopped ? ' before it stopped early' : ''}).` : ''}</p>`
+      + `<p class="note">Apply the seed to ZOOMBINI.EXE in <a href="#mods&seed=${v.seed}">Mods</a> (“Practice mode from a seed”) to play it. Then start the game. Press Ctrl-P on the map for practice mode. Pick the fourth level and then ${esc(place.name)}.`
+      + `${v.size !== 16 ? ` A band of ${v.size} is only in debug mode. There the player presses the - key on the map to shrink the band.` : ''}`
+      + ' Some puzzles are dealt from what an earlier visit in the session left. So play this one first after starting the game.</p>';
+  } else {
+    html += `<p class="note">This uses level 4’s rules. The program dealt them for this band from seed ${v.seed}. The seed is the random number generator’s state when the puzzle starts dealing.`
+      + `${last ? ` It is the hardest of ${last.distinct.toLocaleString()} different deal${last.distinct === 1 ? '' : 's'} (${last.tried.toLocaleString()} seeds tried${last.stopped ? ' before it stopped early' : ''}).` : ''}</p>`;
+  }
   if (last && last.distinct === 1) html += '<p class="note">Every seed deals this puzzle the same way because nothing in it is drawn at random.</p>';
   if (SHARDSCORE) html += `<p class="note">${esc(solveHardWords(SHARDSCORE, band.length))}</p>`;
   return html;
@@ -342,14 +356,14 @@ function solveHardHtml(band) {
 /* Deal level 4 over and over for the band, a slice at a time, and keep
    the hardest; then show it as any dealt puzzle. */
 function solveHardSearch() {
-  const v = SVIEW, key = v.key, band = solveHardBand(), token = {};
-  v.band = band;
-  const search = zbHardestSearch(key, band, solveOpen, { from: 1 + Math.floor(Math.random() * 0x7fffffff) });
+  const v = SVIEW, key = v.key, practice = v.practice, band = practice ? null : solveHardBand(), token = {};
+  if (!practice) v.band = band;
+  const search = zbHardestSearch(key, band, solveOpen, { from: 1 + Math.floor(Math.random() * 0x7fffffff), practice: practice ? v.size : 0 });
   SHARD = { token, search, stop: false };
   const show = p => {
     $('spanel').innerHTML = `<h2>${esc(ZB_PLACE_BY_KEY.get(key).name)}: ${esc(ZB_HARDEST_NAME)}</h2>`
-      + `<p class="note working">Dealing level 4 for this band again and again to find the hardest deal. So far it has tried ${p.tried.toLocaleString()} seeds and found ${p.distinct.toLocaleString()} different deals.</p>`
-      + (p.best ? `<p class="note">Hardest so far: ${esc(solveHardWords(p.best.score, band.length))}</p>` : '')
+      + `<p class="note working">${practice ? 'Dealing practice mode’s band and level 4 from seed after seed' : 'Dealing level 4 for this band again and again'} to find the hardest deal. So far ${p.tried.toLocaleString()} seeds are tried and ${p.distinct.toLocaleString()} different deals found.</p>`
+      + (p.best ? `<p class="note">Hardest so far: ${esc(solveHardWords(p.best.score, p.best.deal.band.length))}</p>` : '')
       + '<div class="actions"><button data-sact="hardstop">Stop</button></div>';
   };
   const step = () => {
@@ -362,7 +376,7 @@ function solveHardSearch() {
       return;
     }
     v.seed = p.best.seed;
-    SHARDLAST = { key, seed: v.seed, tried: p.tried, distinct: p.distinct, stopped: !p.done };
+    SHARDLAST = { key, seed: v.seed, practice, tried: p.tried, distinct: p.distinct, stopped: !p.done };
     solveWriteHash();
     solveRoute();
   };
@@ -421,7 +435,7 @@ function wireSolve() {
     const t = e.target, v = SVIEW;
     if (t.id === 'spuzzle') { v.key = t.value; v.set = null; if (v.level === 5) v.seed = 0; return solveRedo(); }
     if (t.id === 'slevel') {
-      if (+t.value === 5 && SDEALT) { v.band = SDEALT.band; v.seed = 0; }
+      if (+t.value === 5 && SDEALT) { v.band = SDEALT.band; v.seed = 0; v.practice = false; }
       else if (v.level === 5) v.seed = 1 + Math.floor(Math.random() * 0x7fffffff);
       v.level = +t.value; v.set = null; return solveRedo();
     }
@@ -431,7 +445,7 @@ function wireSolve() {
       const band = (v.band || SDEALT.band).map(z => Object.assign({}, z));
       band[+t.dataset.i][t.dataset.trait] = +t.value;
       v.band = band;
-      if (v.level === 5) v.seed = 0;
+      if (v.level === 5) { v.seed = 0; v.practice = false; }
       return solveRedo();
     }
     if (t.dataset.field) {
@@ -455,6 +469,12 @@ function wireSolve() {
     if (d.sact === 'hardstop') { if (SHARD) SHARD.stop = true; return; }
     const band = () => (v.band || SDEALT.band).map(z => Object.assign({}, z));
     const hard = v.level === 5;
+    // practice mode's band is the seed's, so a band changed by hand is the visitor's
+    if (['add', 'dice'].includes(d.sact) || d.drop) v.practice = false;
+    if (d.sact === 'practice' || d.sact === 'ownband') {
+      v.practice = d.sact === 'practice'; v.band = v.practice ? null : SDEALT.band; v.size = 16; v.seed = 0; v.set = null;
+      return solveRedo();
+    }
     if (d.sact === 'add') { const b = band(); b.push(zbDealBand(zbRandom(Date.now() & 0x7fffffff), 1)[0]); v.band = b; if (hard) v.seed = 0; return solveRedo(); }
     if (d.sact === 'dice') {
       const n = (v.band || SDEALT.band).length;
@@ -463,7 +483,7 @@ function wireSolve() {
       v.set = null; return solveRedo();
     }
     if (d.sact === 'dealband') { v.size = v.band.length; v.band = null; return solveRedo(); }
-    if (d.sact === 'redeal') { if (!v.band) v.band = SDEALT.band; v.seed = hard ? 0 : 1 + Math.floor(Math.random() * 0x7fffffff); v.set = null; return solveRedo(); }
+    if (d.sact === 'redeal') { if (!v.band && !(hard && v.practice)) v.band = SDEALT.band; v.seed = hard ? 0 : 1 + Math.floor(Math.random() * 0x7fffffff); v.set = null; return solveRedo(); }
     if (d.sact === 'unset') { v.set = null; return solveRedo(); }
     if (d.sact === 'sprites') { ensureBytes(ARCHIVES.get('ZOOMBINI')).then(() => { SSPRITES.clear(); solveDraw(); }); return solveDraw(); }
     if (d.drop) { const b = band(); b.splice(+d.drop, 1); v.band = b; if (hard) v.seed = 0; return solveRedo(); }
