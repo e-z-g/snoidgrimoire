@@ -58,7 +58,7 @@ code, .mono { font: 12.5px/1.35 var(--mono); }
 #drop .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
 #start ul { color: var(--dim); padding-left: 20px; margin: 6px 0; }
 #start li { margin: 3px 0; }
-#remote, #remakeRemote, #mountainRemoteStart, #odysseyRemoteStart { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+#remote, #bundleRemote, #remakeRemote, #mountainRemoteStart, #odysseyRemoteStart { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 #remakeAddress { width: min(100%, 420px); font: inherit; padding: 4px 6px; }
 
 /* ---- the browser ---- */
@@ -353,9 +353,9 @@ ol.sols li p { margin: 3px 0; color: var(--text); font-size: 13px; }
       picture, sprite sheet, sound, tune, palette, cursor, string, walk, and animation script in
       the game’s Mohawk archives.</p>
     <div id="drop">
-      <div>Drop the game's <code>.MHK</code> archives, its <code>DATA</code> folder, or its CD image here. You can also drop the 2015 remake's <code>Zoombinis.app</code> or Android APKs here. The CD image or folder of <i>Mountain Rescue</i> or <i>Island Odyssey</i> works too.</div>
+      <div>Drop the game's <code>.MHK</code> archives, its <code>DATA</code> folder, its CD image, or the Zomb's Lair bundle here. You can also drop the 2015 remake's <code>Zoombinis.app</code> or Android APKs here. The CD image or folder of <i>Mountain Rescue</i> or <i>Island Odyssey</i> works too.</div>
       <div class="row">
-        <label class="btn">Files…<input id="pickFiles" type="file" multiple accept=".mhk,.MHK,.iso,.ISO" hidden></label>
+        <label class="btn">Files…<input id="pickFiles" type="file" multiple accept=".mhk,.MHK,.iso,.ISO,.exe,.EXE,.7z" hidden></label>
         <label class="btn">DATA folder…<input id="pickFolder" type="file" webkitdirectory hidden></label>
         <label class="btn">2015 remake’s app or APKs…<input id="pickApk" type="file" multiple hidden></label>
         <label class="btn">2015 remake’s folder…<input id="pickRemake" type="file" webkitdirectory hidden></label>
@@ -364,6 +364,7 @@ ol.sols li p { margin: 3px 0; color: var(--text); font-size: 13px; }
     <ul>
       <li>The game’s CD has 22 archives in its <code>DATA</code> folder. They run from <code>BASECAMP.MHK</code> to <code>ZOOMBINI.MHK</code>.</li>
       <li>A CD image (<code>.iso</code>) works as it is. The archives are read from its <code>DATA</code> folder.</li>
+      <li>The Zomb's Lair bundle works as it is too. Its name is <code>Logical Journey of the Zoombinis.exe</code>, and it is 245 MB. It is a Windows program with the game's CD image and the installed game in it. The page unpacks the CD image and the installed <code>ZOOMBINI.EXE</code> in about 20 seconds on a desktop. Then Mods has that program.</li>
       <li><i>Zoombinis Mountain Rescue</i> (2001), the second game, opens from its CD image (<code>.iso</code>), with “Files…”, or from the disc's folder or its <code>Data</code> folder.</li>
       <li><i>Zoombinis Island Odyssey</i> (2002), the third game, opens from its CD image (<code>.iso</code>), with “Files…”, or from the disc's folder.</li>
       <li>The 2015 remake opens from its <code>Zoombinis.app</code> dropped on the page. A Mac’s folder picker shows an app as one file, but in it ⌘⇧G and the app’s path, such as <code>/Applications/Zoombinis.app/</code>, goes inside the app, and the picker then accepts it as a folder.</li>
@@ -376,6 +377,13 @@ ol.sols li p { margin: 3px 0; color: var(--text); font-size: 13px; }
         archive.org's 1996 disc instead. The page fetches the archive you open first. Then it fetches
         the rest from archive.org (about 100 MB in all). They are saved in your browser.</p>
       <button id="useRemote">Read archive.org's copy</button>
+    </div>
+    <div id="bundleRemote">
+      <p>Or read the 1996 US release from the Internet Archive’s copy of the Zomb's Lair bundle.
+        The page fetches all 245 MB of it and unpacks the CD image and the installed
+        <code>ZOOMBINI.EXE</code>. The archives are saved in your browser. The next visit
+        fetches nothing.</p>
+      <button id="useBundleRemote">Read archive.org's 1996 bundle</button>
     </div>
     <div id="mountainRemoteStart">
       <p>Or read the Internet Archive’s copy of <i>Mountain Rescue</i>’s CD. The list of
@@ -474,6 +482,7 @@ ol.sols li p { margin: 3px 0; color: var(--text); font-size: 13px; }
 <script src="js/zb-feature.js"></script>
 <script src="js/zb-characters.js"></script>
 <script src="js/zb-disc.js"></script>
+<script src="js/zb-7z.js"></script>
 <script src="js/zb-movie.js"></script>
 <script src="js/zb-journey.js"></script>
 <script src="js/zb-town.js"></script>

@@ -12,6 +12,7 @@ import { ROOT } from './load.mjs';
 const CHECKS = [
   ['copies', 'js/mac-*.js are ratlizard/mac-files\', byte for byte'],
   ['archive', 'the container against mohawk_archive.py'],
+  ['bundle', 'the Zomb\'s Lair bundle\'s 7-Zip archive against 7zz, byte for byte, and opened in the page'],
   ['bitmap', 'every tBMP frame against mohawk_bmp.py, pixel for pixel'],
   ['script', 'every SCRS and SCRB against mohawk_script.py, record for record'],
   ['resources', 'every other resource read to its last byte'],

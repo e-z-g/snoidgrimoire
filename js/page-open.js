@@ -3,7 +3,9 @@
    The picker, the folder picker, dropping files on the page, `?src=` for a
    page served over HTTP (comma-separated, archives or a CD image), and
    archive.org's copy, from which the page fetches every archive in turn,
-   starting with the one for the open view.
+   starting with the one for the open view. The Zomb's Lair bundle, picked,
+   dropped, or fetched whole from archive.org (`?src=bundle`), is the 1996
+   CD image and the installed ZOOMBINI.EXE (zb-7z.js).
 
    Every open archive, from files or from archive.org, is in this
    browser's IndexedDB as it was read, as in Cythera's grimoire. Edits stay out of the store, in the page, until the
@@ -166,6 +168,84 @@ async function readPicked(files) {
   return out;
 }
 
+/* The Zomb's Lair bundle (zb-7z.js): a picked or dropped .exe or .7z of
+   more than 8 MB with a 7-Zip archive in it. The CD image in Game/Disc goes
+   to takeFiles, and the installed ZOOMBINI.EXE to Mods (page-edit.js) and
+   its ZOOMBINI.WHO to Saves. A File is read a slice at a time. */
+const ZB_BUNDLE_URL = 'https://archive.org/cors/LogicalJourneyOfTheZoombinis-ZombsLair/Logical%20Journey%20of%20the%20Zoombinis.exe';
+const ZB_BUNDLE_LABEL = "archive.org's Zomb's Lair bundle";
+function bundleOfFiles(files) {
+  return [...files].find(f => /\.(exe|7z)$/i.test(f.name) && f.size > 8 << 20) || null;
+}
+function bundleFileSource(file) {
+  return { size: file.size, readAt: async (at, n) => new Uint8Array(await file.slice(at, at + n).arrayBuffer()) };
+}
+function bundleBytesSource(bytes) {
+  return { size: bytes.length, readAt: async (at, n) => bytes.subarray(at, at + n) };
+}
+const bundleMB = n => (n / 1e6).toFixed(0) + ' MB';
+async function bundleOpen(src, label) {
+  setStatus('Reading the bundle’s list of files');
+  await nextPaint();
+  let out;
+  try {
+    const header = await zb7zOpen(src);
+    const disc = f => /^Game\/Disc\/[^/]+\.iso$/i.test(f.path);
+    const game = f => /^Game\/HDD\/ZOOMBINI\/(ZOOMBINI\.EXE|ZOOMBINI\.WHO)$/i.test(f.path);
+    if (!header.files.some(disc)) throw new Error('no CD image in Game/Disc');
+    out = await zb7zExtract(src, header, f => disc(f) || game(f),
+      (done, total) => setStatus(`Unpacked ${bundleMB(done)} of the bundle’s ${bundleMB(total)}`));
+  } catch (e) {
+    setStatus(`Not the Zomb's Lair bundle (${e.message})`, true);
+    return false;
+  }
+  const iso = [...out.keys()].find(p => /\.iso$/i.test(p));
+  await takeFiles([{ name: iso.split('/').pop(), bytes: out.get(iso) }], label);
+  for (const [p, bytes] of out) {
+    if (/ZOOMBINI\.EXE$/i.test(p)) bundleProgram(bytes);
+    else if (/ZOOMBINI\.WHO$/i.test(p)) {
+      try { ROSTER = zbSaveRoster(bytes); } catch (e) { ROSTER = null; }
+    }
+  }
+  return true;
+}
+// The installed program, in Mods, as if the visitor had picked it there.
+function bundleProgram(bytes) {
+  MOD_EXE = { name: 'ZOOMBINI.EXE', bytes };
+  EXE_FLEEN = null; MOD_LEVEL4.clear(); MOD_PRACTICE_SEED = null;
+  exeRebuild();
+}
+async function bundleTryFiles(files) {
+  const file = bundleOfFiles(files);
+  if (!file) return false;
+  return bundleOpen(bundleFileSource(file), file.name);
+}
+// archive.org's copy, fetched whole (its /cors/ address ignores a range).
+async function bundleOpenRemote() {
+  setStatus('Fetching the bundle from archive.org');
+  let bytes;
+  try {
+    const res = await fetch(ZB_BUNDLE_URL);
+    if (!res.ok) throw new Error('archive.org answered ' + res.status);
+    const total = +res.headers.get('content-length') || 245577757;
+    bytes = new Uint8Array(total);
+    const reader = res.body.getReader();
+    let at = 0, shown = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (at + value.length > bytes.length) { const b = new Uint8Array(at + value.length); b.set(bytes); bytes = b; }
+      bytes.set(value, at); at += value.length;
+      if (at - shown > 1 << 20) { shown = at; setStatus(`Fetched ${bundleMB(at)} of the bundle’s ${bundleMB(total)} from archive.org`); }
+    }
+    bytes = bytes.subarray(0, at);
+  } catch (e) {
+    setStatus(`Could not fetch the bundle (${e.message})`, true);
+    return false;
+  }
+  return bundleOpen(bundleBytesSource(bytes), ZB_BUNDLE_LABEL);
+}
+
 function useRemote() {
   ARCHIVES.clear();
   for (const n of REMOTE.names) ARCHIVES.set(n, { name: n, size: null, bytes: null, arc: null, error: null, remote: true });
@@ -253,6 +333,8 @@ function wireOpening() {
     if (await mountainTryFiles([...e.target.files])) { e.target.value = ''; return; }
     // So does Island Odyssey's, to page-odyssey.js.
     if (await odysseyTryFiles([...e.target.files])) { e.target.value = ''; return; }
+    // And the Zomb's Lair bundle, read a slice at a time.
+    if (bundleOfFiles(e.target.files)) { const files = [...e.target.files]; e.target.value = ''; await bundleTryFiles(files); return; }
     const picked = await readPicked(e.target.files);
     e.target.value = '';
     await takeFiles(picked, picked.length === 1 ? picked[0].name : `${picked.length} files`);
@@ -265,6 +347,7 @@ function wireOpening() {
     await takeFiles(picked, 'the DATA folder');
   });
   document.getElementById('useRemote').addEventListener('click', useRemote);
+  document.getElementById('useBundleRemote').addEventListener('click', () => bundleOpenRemote());
   document.getElementById('useMountainRemote').addEventListener('click', () => mountainOpenRemote());
   document.getElementById('useOdysseyRemote').addEventListener('click', () => odysseyOpenRemote());
   for (const ev of ['dragenter', 'dragover']) document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); });
@@ -296,6 +379,7 @@ function wireOpening() {
     // So do Mountain Rescue's image and folders, to page-mountain.js.
     if (await mountainTryFiles(files)) return;
     if (await odysseyTryFiles(files)) return;
+    if (bundleOfFiles(files)) { await bundleTryFiles(files); return; }
     const picked = await readPicked(files);
     await takeFiles(picked, picked.length === 1 ? picked[0].name : `${picked.length} files`);
   });
@@ -318,6 +402,7 @@ function wireOpening() {
   const start = async () => {
     const src = new URLSearchParams(location.search).get('src');
     if (src === 'archive.org') useRemote();
+    else if (src === 'bundle') await bundleOpenRemote();
     else if (src === 'mountain') await mountainOpenRemote(true);
     else if (src === 'odyssey') await odysseyOpenRemote(true);
     else if (src) openFromUrls(src.split(','));
