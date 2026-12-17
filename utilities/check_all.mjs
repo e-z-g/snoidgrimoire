@@ -31,6 +31,7 @@ const CHECKS = [
   ['puzzle', 'the twelve puzzles\' rules and deals against ScummVM and the program'],
   ['shot', 'screenshots read back, made here at every waiting place and taken in the game, against what a person read'],
   ['remake', 'the 2015 remake\'s Unity files against UnityPy, every object, text asset, sound and texture, its scenes and uniSWF clips, and opened in the page'],
+  ['builds', 'the remake\'s builds side by side, each catalog and size against UnityPy, the table in the page, and the marks with Both on'],
   ['movie', 'the intro movies\' frames, palettes and sound against zbtools\' reader, pixel for pixel'],
   ['mountain', 'Mountain Rescue\'s disc read a piece at a time, and every picture against mr_bitmap.py and Pillow, pixel for pixel'],
   ['odyssey', 'Island Odyssey\'s disc read a piece at a time, and every bundle\'s entries and every frame against io_bundle.py, pixel for pixel'],

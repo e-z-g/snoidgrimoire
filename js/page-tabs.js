@@ -99,8 +99,10 @@ function renderTab(t) {
     console.error(e);
   }
   // The side after the pane, since drawing a gallery may have just sorted its pictures from its sheets.
+  // With Both on, each figure is the two games' counts, marked where they differ.
+  const both = zbCompareOn() && !mountain && !odyssey;
   $('side').innerHTML = `<h2>${T.name}</h2>`
-    + T.subs.map(([k, n]) => `<div class="arc${k === t.sub ? ' on' : ''}" data-href="#${t.tab}/${k}"><span class="name">${esc(n)}</span><span class="place">${esc(remake ? remakeTabCount(t.tab, k) : mountain ? mountainTabCount(t.tab, k) : odyssey ? odysseyTabCount(t.tab, k) : tabCount(t.tab, k))}</span></div>`).join('');
+    + T.subs.map(([k, n]) => `<div class="arc${k === t.sub ? ' on' : ''}" data-href="#${t.tab}/${k}"><span class="name">${esc(n)}</span><span class="place">${both ? zbCompareCount(ZB_TABS[t.tab].subs.some(s => s[0] === k) ? tabCount(t.tab, k) : '', ZB_REMAKE_TABS[t.tab].subs.some(s => s[0] === k) ? remakeTabCount(t.tab, k) : '') : esc(remake ? remakeTabCount(t.tab, k) : mountain ? mountainTabCount(t.tab, k) : odyssey ? odysseyTabCount(t.tab, k) : tabCount(t.tab, k))}</span></div>`).join('');
   for (const el of $('side').querySelectorAll('[data-href]')) el.addEventListener('click', () => { location.hash = el.dataset.href; });
 }
 /* The side list's figure beside a pane: the number of things in it. */
@@ -149,7 +151,7 @@ const SCENARIO_PANES = {
       + '<div class="wide"><table class="plain"><tr><th>place</th><th>what</th><th>route</th><th>archive</th><th></th></tr>';
     for (const p of ZB_PLACES) {
       const routes = zbPlaceRoutes(p.key).map(r => ZB_ROUTES[r.route].name);
-      html += `<tr><td><a href="#scenario/places/${p.key}">${esc(p.name)}</a></td><td class="note">${esc(p.kind)}</td><td class="note">${esc(zbWordsOr([...new Set(routes)], 'and'))}</td>`
+      html += `<tr><td><a href="#scenario/places/${p.key}">${esc(p.name)}</a>${zbComparePlaceMark(p.key)}</td><td class="note">${esc(p.kind)}</td><td class="note">${esc(zbWordsOr([...new Set(routes)], 'and'))}</td>`
         + `<td>${ARCHIVES.has(p.key) ? `<a href="#${p.key}">${p.key}</a>` : p.key}</td>`
         + `<td>${journeyAvailable() ? `<a href="#place=${p.key}">Map</a>` : ''}${ZB_PUZZLES.has(p.key) ? ` · <a href="#solve=${p.key}">Taken apart</a>` : ''}${p.key === 'TOWN' ? ' · <a href="#town">Full view</a>' : ''}</td></tr>`;
     }
@@ -162,7 +164,7 @@ const SCENARIO_PANES = {
       const place = ZB_PLACE_BY_KEY.get(key);
       html += `<details class="sec"><summary><b>${esc(place.name)}</b> <span class="note">${esc(key)}</span></summary>`
         + `<p>${esc(P.about)}</p>`
-        + P.levels.map((l, i) => `<p><b>Level ${i + 1}, ${esc(ZB_LEVELS[i])}.</b> ${esc(l.rule)} <span class="note">${esc(l.chances)}</span></p>`).join('')
+        + P.levels.map((l, i) => `<p><b>Level ${i + 1}, ${esc(ZB_LEVELS[i])}.</b> ${esc(l.rule)} <span class="note">${esc(l.chances)}</span>${zbCompareLevelMark(key, i)}</p>`).join('')
         + `<p class="note">${journeyAvailable() ? `<a href="#place=${key}">Map</a> · ` : ''}<a href="#solve=${key}">Taken apart</a> · <a href="#${key}">Archive</a></p></details>`;
     }
     view.innerHTML = html;

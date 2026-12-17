@@ -365,7 +365,7 @@ const REMAKE_SCENARIO_PANES = {
     cat.scenes.forEach((p, i) => {
       const e = REMAKE_FILES.get('level' + i), open = e && e.sf;
       const monos = open ? e.sf.objects.filter(o => o.classId === 114).length : 0;
-      html += `<tr><td class="num">${i}</td><td>${open ? `<a href="#scenario/places/${i}">${esc(remakeSceneTitle(i))}</a>` : esc(remakeSceneTitle(i))}</td><td>${open ? `<a href="${remakeLink(e.name)}">level${i}</a>` : `level${i} <span class="note">not open</span>`}</td><td class="num">${open ? e.sf.objects.length.toLocaleString() : ''}</td><td class="num">${open ? monos.toLocaleString() : ''}</td></tr>`;
+      html += `<tr><td class="num">${i}</td><td>${open ? `<a href="#scenario/places/${i}">${esc(remakeSceneTitle(i))}</a>` : esc(remakeSceneTitle(i))}${zbCompareSceneMark(i)}</td><td>${open ? `<a href="${remakeLink(e.name)}">level${i}</a>` : `level${i} <span class="note">not open</span>`}</td><td class="num">${open ? e.sf.objects.length.toLocaleString() : ''}</td><td class="num">${open ? monos.toLocaleString() : ''}</td></tr>`;
     });
     view.innerHTML = html + '</table></div>';
   },
@@ -376,7 +376,7 @@ const REMAKE_SCENARIO_PANES = {
     for (const [key, P] of Object.entries(ZB_REMAKE_PUZZLES)) {
       const name = P.name.replace(/[^A-Za-z]/g, '').toLowerCase(), scene = scenes.findIndex(s => s.length > 4 && (name.includes(s) || s.includes(name.slice(0, 10))));
       html += `<details class="sec"><summary><b>${esc(P.name)}</b> <span class="note">${esc(key)}</span></summary>`
-        + P.levels.map((l, i) => `<p><b>Level ${i + 1}, ${esc(ZB_LEVELS[i])}.</b> ${l.map(esc).join(' ')} <span class="note">${esc(P.chances[i])}</span></p>`).join('')
+        + P.levels.map((l, i) => `<p><b>Level ${i + 1}, ${esc(ZB_LEVELS[i])}.</b> ${l.map(esc).join(' ')} <span class="note">${esc(P.chances[i])}</span>${zbCompareLevelMark(key, i)}</p>`).join('')
         + (P.differs && P.differs.length ? `<p><b>Against 1996.</b> ${P.differs.map(esc).join(' ')}</p>` : '')
         + (P.unread && P.unread.length ? `<p class="note">${P.unread.map(esc).join(' ')}</p>` : '')
         + `<p class="note">${scene >= 0 && REMAKE_FILES.has('level' + scene) ? `<a href="#scenario/places/${scene}">The scene</a> · ` : ''}<a href="#solve=${key}">The 1996 puzzle taken apart</a></p></details>`;

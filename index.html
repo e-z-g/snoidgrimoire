@@ -102,6 +102,10 @@ table.plain { border-collapse: collapse; margin: 6px 0 14px; }
 table.plain td, table.plain th { padding: 3px 12px 3px 0; text-align: left; vertical-align: top; }
 table.plain th { color: var(--faint); font-weight: 500; font-size: 12.5px; }
 table.plain td.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.builds tr.differs td.status, table.build-scenes tr.differs td.status { color: var(--accent); }
+table.builds tr.absent td.status, table.build-scenes tr.absent td.status { color: var(--warn); }
+table.builds tr.read td { color: var(--dim); padding-bottom: 8px; }
+.differs-mark { color: var(--accent); font-size: 12px; }
 
 canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; max-width: 100%; height: auto; display: block; }
 .picture { background: repeating-conic-gradient(#1a2130 0 25%, #121824 0 50%) 0 0 / 16px 16px; display: inline-block; border: 1px solid var(--line); }
@@ -540,6 +544,7 @@ ol.sols li p { margin: 3px 0; color: var(--text); font-size: 13px; }
 <script src="js/zb-tunes.js"></script>
 <script src="js/zb-apk.js"></script>
 <script src="js/zb-unity.js"></script>
+<script src="js/zb-remake-diff.js"></script>
 <script src="js/zb-uniswf.js"></script>
 <script src="js/zb-remake-scene.js"></script>
 <script src="js/zb-remake-puzzles.js"></script>
@@ -550,6 +555,7 @@ ol.sols li p { margin: 3px 0; color: var(--text); font-size: 13px; }
 <script src="js/zb-odyssey.js"></script>
 <script src="js/zb-odyssey-mod.js"></script>
 <script src="js/page-unity.js"></script>
+<script src="js/page-remake-builds.js"></script>
 <script src="js/page-remake.js"></script>
 <script src="js/page-mountain.js"></script>
 <script src="js/page-odyssey.js"></script>

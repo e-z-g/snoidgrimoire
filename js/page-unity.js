@@ -94,20 +94,7 @@ async function remakeTake(files, heads = null) {
 let REMAKE_CATALOG = null;
 async function remakeCatalog() {
   if (REMAKE_CATALOG) return REMAKE_CATALOG;
-  const cat = { scenes: [], byObject: new Map(), byFile: new Map() };
-  const gg = REMAKE_FILES.get('globalgamemanagers');
-  if (gg && gg.sf) for (const o of gg.sf.objects) {
-    if (o.classId !== 141 && o.classId !== 147) continue;
-    let v;
-    try { v = await remakeObject(gg, o); } catch (e) { continue; }
-    if (o.classId === 141) cat.scenes = v.scenes || [];
-    else for (const [p, ptr] of v.m_Container || []) {
-      const file = ptr.m_FileID ? zbUnitySideName(gg.sf.externals[ptr.m_FileID - 1]) : gg.name;
-      cat.byObject.set(file + '/' + ptr.m_PathID, p);
-      if (!cat.byFile.has(file)) cat.byFile.set(file, p);
-    }
-  }
-  return (REMAKE_CATALOG = cat);
+  return (REMAKE_CATALOG = await zbRemakeCatalogOf(REMAKE_FILES, remakeObject));
 }
 const isRemakeIdFile = name => /^[0-9a-f]{32}$/.test(name);
 /* A level file's scene name ("AllergicCliffs"), or null. */
@@ -191,7 +178,8 @@ async function remakeNames(entry) {
 
 function remakeSideHtml(h) {
   let html = REMAKE_ADDRESS ? `<p class="remembered">Read from an address saved in this browser. <a data-clear-address>Clear</a></p>` : '';
-  if (REMAKE_BUILDS.list.length > 1) html += `<p class="remembered">${REMAKE_BUILDS.list.map(([name, path]) => path === REMAKE_BUILDS.open ? `<b>${esc(name)}</b>` : `<a data-build="${esc(path)}">${esc(name)}</a>`).join(' · ')}</p>`;
+  if (REMAKE_BUILDS.list.length > 1) html += `<p class="remembered">${REMAKE_BUILDS.list.map(([name, path]) => path === REMAKE_BUILDS.open ? `<b>${esc(name)}</b>` : `<a data-build="${esc(path)}">${esc(name)}</a>`).join(' · ')}</p>`
+    + `<div class="arc${h.file === '@builds' ? ' on' : ''}" data-arc="remake/@builds"><span class="name">Differences between builds</span><span class="place">${plural(REMAKE_BUILDS.list.length, 'build')}</span></div>`;
   const files = [...REMAKE_FILES.values()].filter(e => e.sf).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
   const ids = files.filter(e => isRemakeIdFile(e.name)).length, cat = REMAKE_CATALOG;
   if (cat && cat.byObject.size) html += `<div class="arc${h.file === '@resources' || (h.file && isRemakeIdFile(h.file)) ? ' on' : ''}" data-arc="remake/@resources"><span class="name">Resources</span><span class="place">${plural(cat.byObject.size, 'asset')}${ids ? ` in ${plural(ids, 'file')}` : ''}</span></div>`;
@@ -232,7 +220,7 @@ async function renderRemake() {
   const h = remakeHashParts(), view = $('view');
   await remakeCatalog();
   if (seq !== REMAKE_SEQ) return;
-  const fileLabel = h.file === '@resources' ? 'Resources' : h.file && isRemakeIdFile(h.file) && REMAKE_CATALOG.byFile.get(h.file) || h.file;
+  const fileLabel = h.file === '@resources' ? 'Resources' : h.file === '@builds' ? 'Differences between builds' : h.file && isRemakeIdFile(h.file) && REMAKE_CATALOG.byFile.get(h.file) || h.file;
   $('crumbs').innerHTML = '<span>Data</span><span class="sep">›</span><a href="#remake">2015 remake</a>'
     + (h.file ? `<span class="sep">›</span><a href="${remakeLink(h.file)}">${esc(fileLabel)}</a>` : '')
     + (h.id != null ? `<span class="sep">›</span><span>${h.id}</span>` : '');
@@ -251,6 +239,7 @@ async function renderRemake() {
   const entry = h.file && REMAKE_FILES.get(h.file);
   try {
     if (h.file === '@resources') view.innerHTML = remakeResourcesHtml();
+    else if (h.file === '@builds') await renderRemakeBuilds(view, seq);
     else if (!entry) view.innerHTML = remakeHomeHtml();
     else if (h.id == null) await renderRemakeFile(entry, view, seq);
     else await renderRemakeObject(entry, h.id, view, seq);

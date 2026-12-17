@@ -30,6 +30,39 @@ const ZB_REMAKE_WORDS = { polytail: 'ponytail', buzz: 'flat top', hat: 'cap', do
 function zbBothOpen() { return !!ARCHIVES.size && typeof remakeIsOpen === 'function' && remakeIsOpen(); }
 function zbCompareOn() { return zbBothOpen() && localStorage.getItem(ZB_COMPARE_KEY) === '1'; }
 
+/* ---- marks in Both ---------------------------------------------------------- */
+
+/* A puzzle level's mark with Both on: the rule and the chances that
+   differ from the other game's, or are unsettled, by ZB_REMAKE_PUZZLES's
+   `same`. Empty with Both off, or where both are the same. */
+function zbCompareLevelMark(key, level) {
+  const P = zbCompareOn() && ZB_REMAKE_PUZZLES[key], s = P && P.same && P.same[level];
+  if (!s) return '';
+  const words = [];
+  for (const [v, what] of [[s[0], 'rule'], [s[1], 'chances']]) {
+    if (v === false) words.push(`The ${what} differ${what === 'rule' ? 's' : ''} in the other game.`);
+    else if (v === null) words.push(`Whether the ${what} ${what === 'rule' ? 'is' : 'are'} the same in the other game is unsettled.`);
+  }
+  return words.length ? ` <span class="differs-mark">${words.join(' ')}</span>` : '';
+}
+
+/* The mark with Both on for a place with no scene of its name in the
+   remake, and for a scene with no place of its name in the 1996 game. */
+function zbComparePlaceMark(key) {
+  return zbCompareOn() && zbSceneOfPlace(key) == null ? ' <span class="differs-mark">No scene in the remake</span>' : '';
+}
+function zbCompareSceneMark(n) {
+  return zbCompareOn() && !zbPlaceOfScene(n) ? ' <span class="differs-mark">No place in the 1996 game</span>' : '';
+}
+
+/* The side list's figure with Both on: each game's count, with a mark
+   where they differ. */
+function zbCompareCount(a, b) {
+  a = String(a ?? ''); b = String(b ?? '');
+  if (a === b) return esc(a);
+  return `${esc(a || '–')} · ${esc(b || '–')}${a && b ? ' <span class="differs-mark">≠</span>' : ''}`;
+}
+
 /* ---- places and scenes ------------------------------------------------------ */
 
 const zbLetters = s => s.toLowerCase().replace(/[^a-z]/g, '');

@@ -10,6 +10,12 @@
               deals and how the remake deals it;
      differs  sentences on what differs from the 1996 program;
      unread   sentences on what the readings leave open;
+     same     four pairs, one a level, [rule, chances]: true where the
+              level's rule or chances are as in the 1996 program, false
+              where they differ, and null where the reading is unsettled
+              ("probably", or a count not read). Judged from levels,
+              chances and differs here against ZB_PUZZLES's levels, for the
+              marks with Both on (page-compare.js, zbCompareLevelMark);
      source   the workbench note, in doc/remake/, that the text follows.
    Levels here are the game's 1 to 4. The remake's code numbers them 0 to
    3 (DataManager.get_CurrentPuzzleLevel). The trait values have the 1996
@@ -93,6 +99,7 @@ const ZB_REMAKE_PUZZLES = {
     unread: [
       'The readings name the routines for a random trait and value but not what is in them. That all five values are possible in each is an assumption.',
     ],
+    same: [[false, true], [false, true], [false, true], [false, true]],
     source: 'cliffs.md',
   },
 
@@ -125,6 +132,7 @@ const ZB_REMAKE_PUZZLES = {
       'Which closed pair goes with which side of the level 1 coin toss.',
       'Which value level 3 gives a pair when the band shows only one value of its trait.',
     ],
+    same: [[false, null], [false, null], [false, null], [false, null]],
     source: 'caves.md',
   },
 
@@ -162,6 +170,7 @@ const ZB_REMAKE_PUZZLES = {
       'How a meal passes from one troll to the next, and whether a repeated meal counts again.',
       'The readings found nothing that ends the puzzle before every Zoombini is lost.',
     ],
+    same: [[false, true], [false, true], [false, true], [false, true]],
     source: 'pizza.md',
   },
 
@@ -188,6 +197,7 @@ const ZB_REMAKE_PUZZLES = {
       'Which seats count as next to each other, and whether level 4 counts the diagonal seats as 1996 does.',
       'Whether a Zoombini that does not fit can be lost.',
     ],
+    same: [[false, true], [true, true], [true, true], [null, true]],
     source: 'ferry.md, stored-data.md',
   },
 
@@ -223,6 +233,7 @@ const ZB_REMAKE_PUZZLES = {
       'Where the crabs start. In the code reading their starts are on the top row, and in the stored maps they are on the pond’s edges.',
       'How many Zoombinis ride each toad, and what the show at the start does with the wand.',
     ],
+    same: [[false, true], [false, false], [false, false], [false, false]],
     source: 'toads.md, stored-data.md',
   },
 
@@ -258,6 +269,7 @@ const ZB_REMAKE_PUZZLES = {
       'How the game judges a stone.',
       'Whether level 2 builds its chains up to five times, which is the likely reading.',
     ],
+    same: [[false, true], [false, true], [false, true], [false, true]],
     source: 'stonerise.md',
   },
 
@@ -290,6 +302,7 @@ const ZB_REMAKE_PUZZLES = {
       'How many Zoombinis the waiting branch has room for at each level, and what happens when it is full.',
       'What happens with a band of one or two.',
     ],
+    same: [[false, null], [false, false], [false, null], [false, null]],
     source: 'fleens.md',
   },
 
@@ -320,6 +333,7 @@ const ZB_REMAKE_PUZZLES = {
       'The rule at the door, line by line.',
       'Which count is in the level 1 test. The readings inferred it from the code’s layout.',
     ],
+    same: [[false, true], [true, true], [false, true], [true, true]],
     source: 'hotel.md, stored-data.md',
   },
 
@@ -349,6 +363,7 @@ const ZB_REMAKE_PUZZLES = {
       'How the shift enters the wall, and which way each of its two kinds runs. The diagonal pattern is the likely reading.',
       'What the three extra random draws for each mark do.',
     ],
+    same: [[false, false], [false, false], [false, false], [false, false]],
     source: 'mudball.md, stored-data.md',
   },
 
@@ -376,6 +391,7 @@ const ZB_REMAKE_PUZZLES = {
       'Whether level 4 shows nothing on the wall, as in 1996.',
       'Which stones each Zoombini may stand on.',
     ],
+    same: [[false, false], [false, false], [false, false], [null, false]],
     source: 'lion.md, stored-data.md',
   },
 
@@ -406,6 +422,7 @@ const ZB_REMAKE_PUZZLES = {
       'Which part of the code serves which level. The readings take them in order.',
       'What level 1 does for a band of one.',
     ],
+    same: [[false, true], [false, true], [false, true], [false, true]],
     source: 'mirror.md',
   },
 
@@ -436,6 +453,7 @@ const ZB_REMAKE_PUZZLES = {
       'The source of the colors. The readings found no match for the 1996 color shuffle.',
       'What each role means, square by square.',
     ],
+    same: [[false, true], [false, true], [false, true], [false, true]],
     source: 'abyss.md, stored-data.md',
   },
 };
