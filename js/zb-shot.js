@@ -1120,7 +1120,10 @@ function zbShotSmoothZoombinis(env, tolerance, margin = 4) {
    scene and the frame are compared over the box around that Zoombini, in
    brightness at each pixel and in the two color differences averaged over
    each `block` x `block` pixels, at `weight` times the brightness's
-   weight, each difference held to `cap`.
+   weight, each difference held to `cap`. In a JPEG with 4:2:0 color the
+   color is in blocks of 16 x 16 pixels, but over 16 x 16 the color of a
+   nose half behind the next Zoombini on the Fleens' branch was lost, and
+   its purple read as red. Over 8 x 8 every nose there read right.
 
    Before that the Zoombini's place within 3 pixels, its pose among every
    family's, and its feet with the pose are settled the same way, three
@@ -1135,10 +1138,9 @@ function zbShotSmoothZoombinis(env, tolerance, margin = 4) {
    turned head with its larger cap covered its neighbor's spring.
 
    The value with the least difference is the trait when it beats the
-   next by `lead`, and otherwise the trait is unread. In the JPEG this was
-   written for, every value read was right and led by 1,318 or more. A
-   value the first reading read too needs half the lead: the flat top of
-   the Zoombini behind the Reddit caves' wall led by 566 in a JPEG of it.
+   next by `lead`, and otherwise the trait is unread. In twelve JPEGs made
+   from the screenshots, every right value led by 1,726 or more, and the
+   values of Zoombinis whose part is hidden by 1,253 or less.
 
    `env.whole` is { colors, pixels, rgb, dx, dy }: the frame's colors as
    given, the picture's indices, the palette's colors as given, and the
@@ -1154,10 +1156,11 @@ const ZB_SHOT_HOLD = 1.3;
 /* The least share of what shows for an unsure candidate, and how much
    nearer the frame the scene must come with it drawn, for it to be kept.
    In the JPEGs of Pizza Pass and Mudball Wall, the two Zoombinis there
-   came to 0.35 and 0.53 of the difference without them, and the two
-   candidates where none stands to 1.14 and 1.47. */
-const ZB_SHOT_UNSURE_SHARE = 0.3, ZB_SHOT_UNSURE = 0.8;
-function zbShotWholeTraits(env, read, lead = 800, cap = 40, block = 16, weight = 2) {
+   came to 0.34 and 0.51 of the difference without them, and the
+   candidates where none stands, in those and Mirror Machine's, to 0.79 or
+   more. */
+const ZB_SHOT_UNSURE_SHARE = 0.3, ZB_SHOT_UNSURE = 0.65;
+function zbShotWholeTraits(env, read, lead = 1500, cap = 40, block = 8, weight = 2) {
   const { sheet, poses, grids } = env, { colors, pixels, rgb, dx, dy } = env.whole, W = ZB_SHOT_W, H = ZB_SHOT_H, abs = Math.abs, min = Math.min;
   const images = new Map();
   /* `lift` 1 and up draws the feet as a standing Zoombini's are, in the
@@ -1356,7 +1359,7 @@ function zbShotWholeTraits(env, read, lead = 800, cap = 40, block = 16, weight =
       });
       const least = min(...by), value = by.indexOf(least) + 1, next = min(...by.filter((d, i) => i + 1 !== value));
       me.whole[k] = by;
-      me.traits[k] = next - least >= lead || (next - least >= lead / 2 && me.traits[k] === value) ? value : null;
+      me.traits[k] = next - least >= lead ? value : null;
       if (me.traits[k]) me.z[k] = value;
     }
     Object.assign(me, { pose: poses[me.pi].from, tick: poses[me.pi].tick, body: poses[me.pi].body, facing: poses[me.pi].facing });

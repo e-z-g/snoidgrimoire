@@ -56,11 +56,14 @@
 */
 
 /* The seats' REGS, the script of a Fleen standing, the eyes' poses a
-   standing Fleen has (16 on a branch and 1 after a run), how far a part
+   standing Fleen has (16 on a branch and 1 after a run) and those with
+   the eyes half shut (18 and 19, in SCRS 4002 and 4003), how far a part
    bobs, the first place on the tree's branch and under the tree with the
-   step to the next, how many places there are, and the lure spot. */
+   step to the next, how many places there are, and the lure spot. A
+   Fleen of Fleens!' JPEG was in pose 18 or 19, and its eyes fit no open
+   pose. */
 const ZB_SHOT_FLEENS = {
-  hive: 5000, others: 5001, standing: 4000, eyes: [16, 1], bob: [0, -1, -2, 1],
+  hive: 5000, others: 5001, standing: 4000, eyes: [16, 1], shut: [18, 19], bob: [0, -1, -2, 1],
   tree: { x: 199, y: 120, step: -20 }, ground: { x: 214, y: 207, step: -21 }, places: 7,
   lure: { x: 438, y: 357 }, sitting: [7000, 7001, 7002, 7003, 7004],
 };
@@ -75,7 +78,7 @@ function zbShotFleensPoints(bytes) {
 
 /* Every sprite a snoid at one tick of a script may be drawn from, as
    drawings from the place of the tick's first record: [facing][part] is
-   [{ value, drawing }], several for a value where `eyes` lists several
+   [{ value, drawing, pose }], several for a value where `eyes` has several
    poses for the eyes, and [facing].body one drawing. `sheet` is
    zbSnoidSheet's, and `tick` is an index into the script's ticks, from
    the end where it is below 0. */
@@ -95,7 +98,7 @@ function zbShotFleensDrawings(env, sheet, script, tick = 0, eyes = null) {
       for (let value = 1; value <= 5; value++) {
         for (const pose of part === 'eyes' && eyes ? eyes : [null]) {
           const d = drawing(part, value, pose, facing);
-          if (d) out[part].push({ value, drawing: d });
+          if (d) out[part].push({ value, drawing: d, pose });
         }
       }
     }
@@ -179,8 +182,9 @@ function zbShotFleensAt(env, drawings, X, Y, skip) {
    too little of its part is in view or two values fit alike. The first
    pass finds which places have a Fleen. The second reads each one
    without the pixels that the Zoombinis cover or that another Fleen's
-   parts match. */
-function zbShotFleensRead(env, drawings, places, zoombinis) {
+   parts match. Where its eyes are unread, they are read again with
+   `shut`, drawings whose eyes include those half shut. */
+function zbShotFleensRead(env, drawings, places, zoombinis, shut = null) {
   const cover = zbShotCovered(zoombinis);
   const first = places.map(([x, y]) => {
     const f = zbShotFleensAt(env, drawings, x, y, cover);
@@ -208,6 +212,7 @@ function zbShotFleensRead(env, drawings, places, zoombinis) {
     const r = zbShotFleensAt(env, drawings, f.x, f.y, skip);
     let traits = {};
     for (const part of ZB_SHOT_TRAITS) traits[part] = zbShotFleensTrait(env, r.parts[part]);
+    if (traits.eyes == null && shut) traits.eyes = zbShotFleensTrait(env, zbShotFleensAt(env, shut, f.x, f.y, skip).parts.eyes);
     /* in a JPEG, a part unread by its pixels is read on the scene; one
        read by its pixels is left as read, since in Fleens!' JPEG each
        such part was right, and one Fleen's eyes read wrong on the scene */
@@ -376,11 +381,12 @@ function zbShotFleensPairings(pairs, unsent, branch) {
    beehive seat of that Fleen. */
 function zbShotFleens(frame, zoombinis) {
   const env = zbShotEnv(frame), arc = frame.arc, K = ZB_SHOT_FLEENS;
-  const drawings = zbShotFleensDrawings(env, zbSnoidSheet(arc, 'fleen'), K.standing, 0, K.eyes);
+  const shut = zbShotFleensDrawings(env, zbSnoidSheet(arc, 'fleen'), K.standing, 0, K.eyes.concat(K.shut));
+  const drawings = shut.map(d => ({ ...d, eyes: d.eyes.filter(c => !K.shut.includes(c.pose)) }));
   zoombinis = [...zoombinis, ...zbShotFleensSitting(env, zoombinis)];
   const hiveSeats = zbShotFleensPoints(arc.get('REGS', K.hive)), otherSeats = zbShotFleensPoints(arc.get('REGS', K.others));
   const places = k => Array.from({ length: K.places }, (_, i) => [k.x + i * k.step, k.y]);
-  const found = zbShotFleensRead(env, drawings, [...hiveSeats, ...otherSeats, ...places(K.ground)], zoombinis);
+  const found = zbShotFleensRead(env, drawings, [...hiveSeats, ...otherSeats, ...places(K.ground)], zoombinis, shut);
   const hive = found.slice(0, hiveSeats.length), others = found.slice(hiveSeats.length, hiveSeats.length + otherSeats.length);
   const ground = found.slice(hiveSeats.length + otherSeats.length);
   while (ground.length && !ground[ground.length - 1]) ground.pop();
