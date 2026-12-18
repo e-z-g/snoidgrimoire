@@ -401,3 +401,6 @@ function zbShotCaves(frame, zoombinis) {
 }
 
 ZB_SHOT_PUZZLES.CAVES = zbShotCaves;
+
+/* The stones on the path, for a smoothed reading to try. */
+ZB_SHOT_STANDS.CAVES = () => ZB_CAVES_SEAT_PLACES.flat();

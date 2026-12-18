@@ -338,3 +338,9 @@ function zbShotNet(frame, zoombinis) {
 }
 
 ZB_SHOT_PUZZLES.NET = zbShotNet;
+
+/* The places over the wall, for a smoothed reading to try, since there
+   each Zoombini but the lowest stands behind another. The waiting group
+   reads better without its places: a JPEG's Zoombini held to its place
+   there settled on the wrong eyes and nose. */
+ZB_SHOT_STANDS.NET = () => ZB_SHOT_NET.over;

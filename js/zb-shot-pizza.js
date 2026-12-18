@@ -42,10 +42,11 @@
    What follows. A meal on a troll's rock has only toppings that troll
    wants, and not all of them. A meal in the pit is no part of the wish of
    any troll that was hungry when it was served, and the reader counts a
-   troll that has eaten as not hungry for every pit meal. Of the wishes the program could deal (zbPizzaEngine), the
-   reader lists those that put every meal read where it lies, and gives for
-   each troll the toppings every such wish has and the ones only some
-   have.
+   troll that has eaten as not hungry for every pit meal. The wishes
+   counted are those of the program's (zbPizzaEngine) that put every meal
+   read where it lies, where a meal with unread toppings fits a wish with
+   some of them or none. For each troll the pane gives the toppings every
+   such wish has and the ones only some have.
 
    WHERE IT CAME FROM
    ScummVM's Zoombinis branch, zoombini_pages/puzzle_pizza.cpp and .h:
@@ -237,18 +238,24 @@ function zbShotPizza(frame, zoombinis) {
   /* the wishes the program could deal that put each meal where it lies */
   const p = ZB_PIZZA_LEVELS[level - 1], trolls = p.trolls, buttons = zbPizzaSlots(level);
   const mask = meal => meal.reduce((acc, t) => acc | 1 << buttons.indexOf(t), 0);
-  const whole = meals.filter(m => !m.unread.length), fed = [0, 1, 2].map(t => meals.some(m => m.eaten && m.where === t));
+  const fed = [0, 1, 2].map(t => meals.some(m => m.eaten && m.where === t));
+  /* a meal with unread toppings, such as one whose topping lies under the
+     next meal on the rock, fits a wish where it fits with some of them */
+  const masks = m => {
+    const out = [], base = mask(m.meal), extra = m.unread.map(t => mask([t]));
+    for (let bits = 0; bits < 1 << extra.length; bits++) out.push(extra.reduce((acc, b, k) => (bits >> k & 1 ? acc | b : acc), base));
+    return out;
+  };
   let wishes = null;
-  if (whole.length) {
-    const e = zbPizzaEngine(level, 'program'), fitting = [];
+  if (meals.length) {
+    const e = zbPizzaEngine(level, 'program'), fitting = [], each = meals.map(m => ({ m, masks: masks(m) }));
     for (let i = 0; i < e.count; i++) {
       const wish = [0, 1, 2].map(t => e.wish(t, i));
-      const fits = whole.every(m => {
-        const M = mask(m.meal);
+      const fits = each.every(({ m, masks }) => masks.some(M => {
         if (m.eaten) return M === wish[m.where];
         if (m.where >= 0) return (M & ~wish[m.where]) === 0 && M !== wish[m.where];
         return wish.slice(0, trolls).every((w, t) => fed[t] || (M & ~w) !== 0);
-      });
+      }));
       if (fits) fitting.push(wish);
     }
     wishes = { count: fitting.length, trolls: [] };

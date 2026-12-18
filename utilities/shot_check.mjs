@@ -295,7 +295,14 @@ else {
       if (!a) fail(`${name}, no Zoombini read at (${e.x}, ${e.y})`);
       else if (a.code !== e.code) fail(`${name}, (${e.x}, ${e.y}) read ${a.code}, not ${e.code}`);
     }
-    for (const a of actual) if (!expected.zoombinis.some(e => at(a, e))) fail(`${name}, a Zoombini read at (${a.x}, ${a.y}) where none stands`);
+    /* `behind` lists Zoombinis that others hide, which a reading may leave
+       out. One read there must have the traits given, a '?' being any. */
+    for (const a of actual) {
+      if (expected.zoombinis.some(e => at(a, e))) continue;
+      const b = (expected.behind || []).find(e => at(a, e));
+      if (!b) fail(`${name}, a Zoombini read at (${a.x}, ${a.y}) where none stands`);
+      else if ([...b.code].some((c, k) => c !== '?' && c !== a.code[k])) fail(`${name}, (${b.x}, ${b.y}) behind others read ${a.code}, not ${b.code}`);
+    }
     if (expected.pegsGone != null && (!r.puzzle || r.puzzle.pegsGone !== expected.pegsGone)) fail(`${name}, ${r.puzzle.pegsGone} pegs gone, not ${expected.pegsGone}`);
     if (expected.rules && r.puzzle) {
       const rules = r.place === 'TUNNELS'

@@ -1086,7 +1086,24 @@ function zbShotSmoothZoombinis(env, tolerance, margin = 4) {
     version++;
     cands = cands.filter((o, i) => i !== at && Math.hypot(o.x - c.x, o.y - c.y) > 6);
   }
+  /* where the whole picture is read a second time, the candidates that fit
+     under the share but at ZB_SHOT_UNSURE_SHARE or more, the best first and
+     each clear of the rest, for that reading to keep or leave out (`unsure`).
+     Two ponytailed Zoombinis with their heads turned, over Pizza Pass's
+     rocks in a JPEG, fit 0.39 and 0.41. */
+  if (env.whole) {
+    const weak = cands.filter(o => o.failed != null && o.matched >= 60 && o.matched >= ZB_SHOT_UNSURE_SHARE * (o.matched + o.missed));
+    for (const o of weak.sort((a, b) => b.value - a.value)) {
+      if (read.some(r => Math.hypot(r.x - o.x, r.y - o.y) <= 6)) continue;
+      read.push({ x: o.x, y: o.y, traits: {}, scores: {}, behind, z: { ...o.z }, pi: o.pi, pose: poses[o.pi].from, tick: poses[o.pi].tick, body: poses[o.pi].body,
+        facing: poses[o.pi].facing, matched: o.matched, missed: o.missed, unsure: true });
+    }
+  }
   read.sort((a, b) => a.y - b.y || a.x - b.x);
+  /* the scene for the second reading, with the pixels of the Zoombinis
+     read left out of the pieces' fit: a Zoombini in Hotel Dimensia's
+     doorway covers most of the open door behind it */
+  if (env.whole && env.whole.scene) env.whole = { ...env.whole, pixels: env.whole.scene(mask) || env.whole.pixels };
   if (env.whole) zbShotWholeTraits(env, read);
   return read;
 }
@@ -1129,6 +1146,15 @@ function zbShotSmoothZoombinis(env, tolerance, margin = 4) {
 /* A standing Zoombini's feet as [pose, x, y], x and y from the body's
    record: the poses in the waiting scripts (ZOOMBINI SCRS 101). */
 const ZB_SHOT_STANDING_FEET = [[1, 0, 0], [2, 0, 0], [2, 0, 1], [2, 0, -1], [3, 0, 0], [3, 0, -1]];
+/* How much worse than its best pose in any body a Zoombini's best pose in
+   the body most are drawn with may fit, for it to be held to that body. */
+const ZB_SHOT_HOLD = 1.3;
+/* The least share of what shows for an unsure candidate, and how much
+   nearer the frame the scene must come with it drawn, for it to be kept.
+   In the JPEGs of Pizza Pass and Mudball Wall, the two Zoombinis there
+   came to 0.35 and 0.53 of the difference without them, and the two
+   candidates where none stands to 1.14 and 1.47. */
+const ZB_SHOT_UNSURE_SHARE = 0.3, ZB_SHOT_UNSURE = 0.8;
 function zbShotWholeTraits(env, read, lead = 800, cap = 40, block = 16, weight = 2) {
   const { sheet, poses, grids } = env, { colors, pixels, rgb, dx, dy } = env.whole, W = ZB_SHOT_W, H = ZB_SHOT_H, abs = Math.abs, min = Math.min;
   const images = new Map();
@@ -1156,11 +1182,12 @@ function zbShotWholeTraits(env, read, lead = 800, cap = 40, block = 16, weight =
        that waits is drawn with one body, and a Zoombini given another, a
        head turned with its larger cap, covers its neighbor wrongly */
     if (visit++ === read.length) {
-      const count = new Map(), key = z => `${poses[z.pi].body.shape} ${poses[z.pi].facing}`;
-      for (const z of read) count.set(key(z), (count.get(key(z)) || 0) + 1);
+      const count = new Map(), key = z => `${poses[z.pi].body.shape} ${poses[z.pi].facing}`, kept = read.filter(z => !z.out);
+      for (const z of kept) count.set(key(z), (count.get(key(z)) || 0) + 1);
       const top = [...count].sort((a, b) => b[1] - a[1])[0];
-      if (top && top[1] * 2 > read.length) uniform = top[0];
+      if (top && top[1] * 2 > kept.length) uniform = top[0];
     }
+    if (me.out) continue;
     /* the box, widened to whole blocks */
     let x0 = Math.max(0, me.x - 34), y0 = Math.max(0, me.y - 46), x1 = min(W, me.x + 34), y1 = min(H, me.y + 40);
     x0 -= (((x0 - dx) % block) + block) % block; y0 -= (((y0 - dy) % block) + block) % block;
@@ -1191,7 +1218,7 @@ function zbShotWholeTraits(env, read, lead = 800, cap = 40, block = 16, weight =
         under[o] = c[0]; under[o + 1] = c[1]; under[o + 2] = c[2];
       }
     }
-    const near = read.filter(other => other !== me && abs(other.x - me.x) < 110 && abs(other.y - me.y) < 130);
+    const near = read.filter(other => other !== me && !other.out && abs(other.x - me.x) < 110 && abs(other.y - me.y) < 130);
     const drawOther = other => { const img = image(other.z, other.pi, other.lift || 0); if (img) draw(img, other.x, other.y); };
     scene.set(under);
     for (const other of near) if (read.indexOf(other) < place) drawOther(other);
@@ -1205,11 +1232,13 @@ function zbShotWholeTraits(env, read, lead = 800, cap = 40, block = 16, weight =
         given[o] = luma(colors[f], colors[f + 1], colors[f + 2]); given[o + 1] = cb(colors[f], colors[f + 1], colors[f + 2]); given[o + 2] = cr(colors[f], colors[f + 1], colors[f + 2]);
       }
     }
+    /* the difference with the Zoombini drawn as given, or with no Zoombini
+       drawn there for a null `z` */
     const differ = (z, pi, lift = me.lift || 0) => {
-      const mine = image(z, pi, lift);
-      if (!mine) return Infinity;
+      const mine = z && image(z, pi, lift);
+      if (z && !mine) return Infinity;
       scene.set(under);
-      draw(mine, me.x, me.y);
+      if (mine) draw(mine, me.x, me.y);
       for (const other of over) drawOther(other);
       let total = 0;
       for (let y = 0; y < h; y += block) {
@@ -1255,17 +1284,25 @@ function zbShotWholeTraits(env, read, lead = 800, cap = 40, block = 16, weight =
       }
       me.x = to.x; me.y = to.y;
       /* and its pose, among every family's */
-      let pose = me.pi;
-      const allowed = pi => !uniform || `${poses[pi].body.shape} ${poses[pi].facing}` === uniform;
-      least = allowed(me.pi) ? differ(me.z, me.pi) : Infinity;
+      /* the best pose in the body most are drawn with, and the best in
+         any body. One whose best pose in any body fits far better on any
+         pass, as a Zoombini turned on a stone of the Lion's Lair does, is
+         not held to that body from then on, since once in the pose and
+         place that fit it best the body most are drawn with fits it
+         nearly as well. */
+      const inUniform = pi => !uniform || `${poses[pi].body.shape} ${poses[pi].facing}` === uniform;
+      let pose = me.pi, free = me.pi;
+      least = inUniform(me.pi) ? differ(me.z, me.pi) : Infinity;
+      let leastFree = differ(me.z, me.pi);
       for (const members of env.families.values()) {
-        if (!allowed(members[0])) continue;
         for (const pj of zbShotPoseChoices(poses, grids, members[0], 'eyes')) {
           const d = differ(me.z, pj);
-          if (d < least) { least = d; pose = pj; }
+          if (inUniform(pj) && d < least) { least = d; pose = pj; }
+          if (d < leastFree) { leastFree = d; free = pj; }
         }
       }
-      me.pi = pose;
+      if (uniform && least > ZB_SHOT_HOLD * leastFree) me.free = true;
+      me.pi = pose = uniform && !me.free ? pose : free;
       /* the feet with the pose, among the families that draw this body,
          and as a standing Zoombini's: a family draws its feet in its
          poses alone, and a Zoombini that turns its head as it waits
@@ -1299,6 +1336,13 @@ function zbShotWholeTraits(env, read, lead = 800, cap = 40, block = 16, weight =
         me.pi = top.pose;
       }
     }
+    /* an unsure one, settled once, is kept where the scene with it drawn
+       comes nearer the frame than without it by ZB_SHOT_UNSURE */
+    if (me.unsure) {
+      const drawn = differ(me.z, me.pi), none = differ(null);
+      me.unsure = false;
+      if (drawn > ZB_SHOT_UNSURE * none) { me.out = true; continue; }
+    }
     me.whole = {};
     for (const k of ZB_SHOT_TRAITS) {
       const by = [1, 2, 3, 4, 5].map(v => {
@@ -1315,6 +1359,8 @@ function zbShotWholeTraits(env, read, lead = 800, cap = 40, block = 16, weight =
     }
     Object.assign(me, { pose: poses[me.pi].from, tick: poses[me.pi].tick, body: poses[me.pi].body, facing: poses[me.pi].facing });
   }
+  for (let i = read.length - 1; i >= 0; i--) if (read[i].out) read.splice(i, 1);
+  for (const me of read) { delete me.unsure; delete me.out; }
 }
 
 /* A color with its brightness first and its two color differences at
@@ -1492,9 +1538,10 @@ function zbShotSmoothRead(rgba, width, height, archives) {
   if (best.look) out.look = best.look;
   if (out.fit < 0.3) return { ...out, place: null };
   const sheet = zbSnoidSheet(archives.get('ZOOMBINI')), { poses, families, grids } = zbShotPoses(archives, best.place);
-  const scene = compressed && ZB_SHOT_SCENES[best.place] ? ZB_SHOT_SCENES[best.place](zbShotEnv(out), best.pixels) : null;
+  const scene = skip => ZB_SHOT_SCENES[best.place] ? ZB_SHOT_SCENES[best.place](zbShotEnv(out), best.pixels)
+    : zbShotSceneShown(zbShotEnv(out), best.pixels, skip);
   out.zoombinis = zbShotSmoothZoombinis({ frame, bare: zBare, sheet, rgb: zRgb, palKeys, blur, poses, families, grids, stands: zbShotStands(best.place, best.arc), share: compressed ? 0.5 : 0.55,
-    whole: compressed && best.sx === 1 && best.sy === 1 ? { colors: display, pixels: scene || best.pixels, rgb: best.rgb, dx: Math.round(best.dx), dy: Math.round(best.dy) } : null }, tolerance, compressed ? 10 : 4);
+    whole: compressed && best.sx === 1 && best.sy === 1 ? { colors: display, pixels: best.pixels, scene, rgb: best.rgb, dx: Math.round(best.dx), dy: Math.round(best.dy) } : null }, tolerance, compressed ? 10 : 4);
   out.tolerance = tolerance;
   return out;
 }
@@ -2093,6 +2140,51 @@ const ZB_SHOT_STANDS = {};
    function of zbShotEnv's result and the picture's indices that returns
    the indices with the pieces on, or null. */
 const ZB_SHOT_SCENES = {};
+
+/* A place's picture with the pieces of its feature scripts that are in
+   the frame drawn on it, for a place with no ZB_SHOT_SCENES entry: the
+   indices, or null where none is in the frame. Each script of the place's
+   archive is tried at its first and its last tick, a piece at rest, with
+   its sprites placed by zbFeaturePlaced. A tick is drawn when most of it
+   is in view, and where `skip` (the Zoombinis read) leaves 20 pixels or
+   more of it, it fits the frame at `fit` or more and better than the
+   picture under it. So a piece missing from the frame, or one that looks
+   as the picture does, is left out. Mudball Wall's launcher plank (NET
+   SCRB 8005), under the Zoombini standing on it, is one such piece, and
+   Hotel Dimensia's open door behind a Zoombini in the doorway another. */
+function zbShotSceneShown(env, pixels, skip = null, fit = 0.75) {
+  const arc = env.arc, sheets = new Map(), out = Uint8Array.from(pixels);
+  let drawn = 0;
+  for (const { id } of arc.list('SCRB')) {
+    const script = parseScript(arc.get('SCRB', id), 'SCRB'), s = zbFeatureSheet(arc, id, script);
+    if (!s) continue;
+    if (!sheets.has(s.id)) {
+      const frames = decodeBitmapResource(arc.get('tBMP', s.id)).frames;
+      sheets.set(s.id, { frames, regs: regsFor(arc, frames.length) });
+    }
+    const { frames, regs } = sheets.get(s.id), { ticks } = zbFeaturePlaced(script, frames, regs);
+    const tried = new Set();
+    for (const tick of [ticks[0], ticks[ticks.length - 1]]) {
+      if (!tick || !tick.length || tried.has(tick)) continue;
+      tried.add(tick);
+      const pieces = tick.filter(p => p.width && p.height).map(p => ({ sprite: frames[p.shape - 1], x: p.x, y: p.y }));
+      if (!pieces.length) continue;
+      const d = zbShotDrawing(env, pieces), f = zbShotDrawingFit(env, d, 0, 0, skip);
+      if (zbShotDrawingFit(env, d, 0, 0).shown < 0.5 || f.known < 20 || f.fit < fit || f.value <= zbShotPictureFit(env, d, 0, 0, skip).value) continue;
+      for (const p of pieces) {
+        for (let y = 0; y < p.sprite.height; y++) {
+          for (let x = 0; x < p.sprite.width; x++) {
+            const v = p.sprite.pixels[y * p.sprite.width + x], X = p.x + x, Y = p.y + y;
+            if (v && X >= 0 && Y >= 0 && X < ZB_SHOT_W && Y < ZB_SHOT_H) out[Y * ZB_SHOT_W + X] = v;
+          }
+        }
+      }
+      drawn++;
+    }
+  }
+  return drawn ? out : null;
+}
+
 function zbShotStands(place, arc) {
   if (place === 'TUNNELS') return ZB_TUNNELS_CAVES.at.flat();
   if (place === 'BRIDGE') return [...ZB_BRIDGE_ARRIVALS.upper.at, ...ZB_BRIDGE_ARRIVALS.lower.at];
