@@ -1428,7 +1428,9 @@ function zbShotSmoothRead(rgba, width, height, archives) {
     best.dy = Math.round(best.dy);
   }
   let frame = zbShotSmoothFrame(rgba, width, height, best), rgb = zbShotTint(frame, best.pixels, best.rgb), display = null;
-  const compressed = zbShotCompressed(frame, best.pixels, rgb);
+  // A frame at the game's size was not enlarged, so its many colors are
+  // a compressed picture's, whatever its errors.
+  const compressed = (best.sx === 1 && best.sy === 1) || zbShotCompressed(frame, best.pixels, rgb);
   if (compressed) {
     display = frame;
     frame = Float32Array.from(frame);
@@ -1727,7 +1729,11 @@ function zbShotEnv(frame) {
       colors[3 * i] = (k >> 12) << 2; colors[3 * i + 1] = ((k >> 6) & 63) << 2; colors[3 * i + 2] = (k & 63) << 2;
     }
   }
-  return { arc: frame.arc, archives: frame.archives, rgb: frame.rgb, colors, smoothed, blur: smoothed ? frame.shot.blur : 0, tolerance: smoothed ? frame.tolerance : 12 };
+  // A compressed frame errs most at the edges of sprites and in small
+  // details, which the bare picture's spread misses, so a puzzle's pieces
+  // are compared at the widest tolerance.
+  const compressed = !!(frame.shot && frame.shot.compressed);
+  return { arc: frame.arc, archives: frame.archives, rgb: frame.rgb, pixels: frame.pixels, colors, smoothed, compressed, blur: smoothed ? frame.shot.blur : 0, tolerance: compressed ? 60 : smoothed ? frame.tolerance : 12 };
 }
 
 /* Sprites drawn one over another, as a reader compares them with the
@@ -1764,19 +1770,42 @@ function zbShotDrawing(env, pieces, rgb = env.rgb) {
    together, `value` matched minus the others, `fit` matched over known and
    `shown` known over the drawing's points. `skip`, if given, is a
    Uint8Array over the frame, and a pixel it marks counts as not shown, as
-   one under a Zoombini is. */
+   one under a Zoombini is. In a compressed frame (zbShotCompressed) a
+   point within half the tolerance counts 1 in `value`, and a point
+   further out counts from 1 down to 0 at the tolerance. Two looks
+   that differ in a few pixels then no longer tie, since in a JPEG nearly
+   every point is within the tolerance of both. */
 function zbShotDrawingFit(env, drawing, X, Y, skip) {
-  const pts = drawing.points, colors = env.colors, tolerance = env.tolerance, abs = Math.abs;
-  let matched = 0, known = 0;
+  const pts = drawing.points, colors = env.colors, tolerance = env.tolerance, abs = Math.abs, near = env.compressed;
+  let matched = 0, known = 0, close = 0;
   for (let p = 0; p < pts.length; p += 7) {
     const x = X + pts[p], y = Y + pts[p + 1];
     if (x < 0 || y < 0 || x >= ZB_SHOT_W || y >= ZB_SHOT_H) continue;
     const i = y * ZB_SHOT_W + x, o = 3 * i;
     if (colors[o] !== colors[o] || (skip && skip[i])) continue;
     known++;
-    if (abs(colors[o] - pts[p + 2]) + abs(colors[o + 1] - pts[p + 3]) + abs(colors[o + 2] - pts[p + 4]) <= tolerance) matched++;
+    const d = abs(colors[o] - pts[p + 2]) + abs(colors[o + 1] - pts[p + 3]) + abs(colors[o + 2] - pts[p + 4]);
+    if (d <= tolerance) {
+      matched++;
+      if (near) close += Math.min(1, 2 - 2 * d / tolerance);
+    }
   }
-  return { matched, known, value: 2 * matched - known, fit: known ? matched / known : 0, shown: drawing.count ? known / drawing.count : 0 };
+  return { matched, known, value: 2 * (near ? close : matched) - known, fit: known ? matched / known : 0, shown: drawing.count ? known / drawing.count : 0 };
+}
+
+/* How well the place's picture fits the frame at a drawing's points with
+   its origin at (X, Y), in the same terms as zbShotDrawingFit's. A piece
+   that may be missing is there where it fits better than the picture
+   under it. */
+function zbShotPictureFit(env, drawing, X, Y, skip) {
+  const pts = drawing.points, under = [];
+  for (let p = 0; p < pts.length; p += 7) {
+    const x = X + pts[p], y = Y + pts[p + 1];
+    if (x < 0 || y < 0 || x >= ZB_SHOT_W || y >= ZB_SHOT_H) continue;
+    const c = env.rgb[env.pixels[y * ZB_SHOT_W + x]];
+    under.push(pts[p], pts[p + 1], c[0], c[1], c[2], 0, 0);
+  }
+  return zbShotDrawingFit(env, { points: under, count: drawing.count }, X, Y, skip);
 }
 
 /* The frame pixels the Zoombinis read cover, as a Uint8Array for

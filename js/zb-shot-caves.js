@@ -76,8 +76,11 @@ function zbShotCavesRecord(arc, id, shape) {
    `least` of it shows. A piece in the middle of a move, or one under the
    pointer or a Zoombini, reads null. */
 function zbShotCavesLook(env, picture, skip, sprite, x, y, least = 0.25) {
-  const fit = zbShotDrawingFit(env, zbShotDrawing(env, [{ sprite, x, y }]), 0, 0, skip);
+  const drawing = zbShotDrawing(env, [{ sprite, x, y }]), fit = zbShotDrawingFit(env, drawing, 0, 0, skip);
   if (fit.shown < least) return null;
+  /* in a JPEG the picture fits a sprite's place nearly as well as the
+     sprite, so there the better of the two is read */
+  if (env.compressed) return fit.value > zbShotPictureFit(env, drawing, 0, 0, skip).value ? 'there' : 'bare';
   if (fit.fit >= 0.8) return 'there';
   /* the picture under the sprite's pixels, made into a sprite */
   const under = { width: sprite.width, height: sprite.height, pixels: new Uint8Array(sprite.width * sprite.height) };
@@ -105,12 +108,16 @@ function zbShotCavesWall(env, picture, skip) {
   for (let slot = 1; slot <= 10; slot++) {
     let best = null, next = 0, shown = 0;
     sprites.forEach((sprite, i) => {
-      const fit = zbShotDrawingFit(env, zbShotDrawing(env, [{ sprite, x: ZB_SHOT_CAVES_CLUE_X[slot] - (sprite.width >> 1), y: ZB_SHOT_CAVES_CLUE_Y[slot] - up(slot) }]), 0, 0, skip);
+      const drawing = zbShotDrawing(env, [{ sprite, x: ZB_SHOT_CAVES_CLUE_X[slot] - (sprite.width >> 1), y: ZB_SHOT_CAVES_CLUE_Y[slot] - up(slot) }]);
+      const fit = zbShotDrawingFit(env, drawing, 0, 0, skip);
       shown = Math.max(shown, fit.shown);
       if (fit.shown < 0.6) return;
-      if (!best || fit.fit > best.fit) { next = best ? best.fit : 0; best = { shape: i + 1, fit: fit.fit }; }
+      if (!best || fit.fit > best.fit) { next = best ? best.fit : 0; best = { shape: i + 1, fit: fit.fit, value: fit.value, drawing }; }
       else if (fit.fit > next) next = fit.fit;
     });
+    /* in a JPEG a symbol fits the bare wall at 60% or more, so there a
+       place is bare where the picture fits it as well as the best symbol */
+    if (env.compressed && best && zbShotPictureFit(env, best.drawing, 0, 0, skip).value >= best.value) { shapes[slot] = 0; continue; }
     if (best && best.fit >= 0.8 && best.fit - next >= 0.1) { shapes[slot] = best.shape; continue; }
     /* the bare wall, where the widest symbol would be */
     const box = { width: 24, height: 18, pixels: new Uint8Array(24 * 18).fill(1) };
@@ -286,8 +293,10 @@ function zbShotCaves(frame, zoombinis) {
   /* the pegs: those left are the upper ones, with no gap */
   const pegAt = zbFeatureTicks(parseScript(arc.get('SCRB', 6004), 'SCRB'))[0].records.filter(r => r.shape === ZB_SHOT_CAVES_PEG);
   const looks = pegAt.map(r => {
-    const fit = zbShotDrawingFit(env, zbShotDrawing(env, [{ sprite: sheet[ZB_SHOT_CAVES_PEG - 1], x: r.x, y: r.y }]), 0, 0, skip);
-    return fit.shown < 0.6 ? null : fit.fit >= 0.8 ? 'there' : fit.fit < 0.3 ? 'gone' : null;
+    const drawing = zbShotDrawing(env, [{ sprite: sheet[ZB_SHOT_CAVES_PEG - 1], x: r.x, y: r.y }]), fit = zbShotDrawingFit(env, drawing, 0, 0, skip);
+    if (fit.shown < 0.6) return null;
+    if (env.compressed) return fit.value > zbShotPictureFit(env, drawing, 0, 0, skip).value ? 'there' : 'gone';
+    return fit.fit >= 0.8 ? 'there' : fit.fit < 0.3 ? 'gone' : null;
   });
   let pegs = null;
   if (gateDown) pegs = 0;

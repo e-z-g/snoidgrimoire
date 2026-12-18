@@ -18,6 +18,7 @@
 //
 //   node utilities/shot_check.mjs        # both
 //   node utilities/shot_check.mjs -v     # and every Zoombini read
+//   node utilities/shot_check.mjs --taken   # the screenshots taken in the game alone
 //
 // The screenshots taken in the game are game-derived, so they are in
 // zoombini-reference, not here.
@@ -121,7 +122,7 @@ function shoot({ pixels, pal }, { windows, scale, cut = 0, cutEnd = 0 }) {
   return { rgba, width: w, height: h };
 }
 
-if (!process.argv.includes('--smoothed')) {
+if (!process.argv.includes('--smoothed') && !process.argv.includes('--taken')) {
   const ways = [
     { windows: true, scale: 1 }, { windows: false, scale: 1 }, { windows: true, scale: 2 },
     { windows: true, scale: 1.5, cut: 3 }, { windows: false, scale: 1.439, cut: 2, cutEnd: 4 },
@@ -185,7 +186,7 @@ function shootSmooth({ pixels, pal }, { windows, scale, cutX = 0, cutY = 0, w, h
   return { rgba, width: w, height: h };
 }
 
-if (!process.argv.includes('--exact')) {
+if (!process.argv.includes('--exact') && !process.argv.includes('--taken')) {
   const ways = [
     { windows: true, scale: 1.325, crop: [310, 320] }, { windows: true, scale: 2 },
     { windows: false, scale: 1.6, crop: [500, 375] }, { windows: true, scale: 1.25, bars: 120 },

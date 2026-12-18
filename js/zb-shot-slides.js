@@ -95,11 +95,18 @@ function zbShotSlidesBest(env, drawings, X, Y, skip) {
 }
 
 /* The heights a cell rises through, from SCRB 7002's frames 2-6 (the
-   rise, ScummVM's beginSolvedDepartureSequence): how far each frame
-   draws the cell's top above its place. */
+   rise, ScummVM's beginSolvedDepartureSequence): [{ height, pillar }],
+   how far each frame draws the cell's top above its place, and the
+   frame's pillar as { shape, x, y } from the cell's corner. */
 function zbShotSlidesHeights(arc) {
-  const frames = parseScript(arc.get('SCRB', ZB_SHOT_SLIDES.rise), 'SCRB').frames;
-  return frames.slice(2).map(f => f.records.find(r => r.shape === ZB_SHOT_SLIDES.red)).filter(Boolean).map(r => ZB_SHOT_SLIDES.origin[1] - r.y);
+  const S = ZB_SHOT_SLIDES, [ox, oy] = S.origin, frames = parseScript(arc.get('SCRB', S.rise), 'SCRB').frames;
+  const out = [];
+  for (const f of frames.slice(2)) {
+    const top = f.records.find(r => r.shape === S.red);
+    const pillar = f.records.find(r => r.shape !== S.red && r.shape !== S.blue && !S.arcs.includes(r.shape));
+    if (top) out.push({ height: oy - top.y, pillar: pillar ? { shape: pillar.shape, x: pillar.x - ox, y: pillar.y - oy } : null });
+  }
+  return out;
 }
 
 /* The 117 cells read: [{ look, height, outline, icon, arcs, fit }] by
@@ -108,26 +115,38 @@ function zbShotSlidesHeights(arc) {
    outline of an empty stone shows, `icon` the trait shown (0-3, hair,
    eyes, nose, feet) or -1, `arcs` the NE, NW and W arcs, each true or
    false; any of them null where too little shows to read it. A risen
-   cell shows neither outline nor icon. */
-function zbShotSlidesCells(env, skip) {
+   cell shows neither outline nor icon. `zoombinis` are the Zoombinis
+   read, each { x, y }. */
+function zbShotSlidesCells(env, skip, zoombinis = []) {
   const P = zbShotSlidesPieces(env.arc), S = ZB_SHOT_SLIDES;
   const looks = [[P[S.none]], [P[S.gray]], [P[S.gray], P[S.red]], [P[S.gray], P[S.blue]]];
   const lookNames = ['none', 'gray', 'red', 'blue'], heights = looks.map(() => 0);
-  /* a risen cell's top, red or blue, at each height of the rise */
-  for (const h of zbShotSlidesHeights(env.arc)) {
+  const sprites = decodeBitmapResource(env.arc.get('tBMP', S.sheet)).frames;
+  /* a risen cell's top, red or blue, at each height of the rise. In a JPEG
+     the top alone fits a Zoombini's colors as well as a stone's, so there
+     the pillar under it is drawn too. In an exact frame the cells in front
+     hide part of the pillar, and the top alone reads better. */
+  for (const { height: h, pillar } of zbShotSlidesHeights(env.arc)) {
     for (const shape of [S.red, S.blue]) {
-      looks.push([{ ...P[shape], y: P[shape].y - h }]);
+      const under = env.compressed && pillar && sprites[pillar.shape - 1] ? [{ sprite: sprites[pillar.shape - 1], x: pillar.x, y: pillar.y }] : [];
+      looks.push([...under, { ...P[shape], y: P[shape].y - h }]);
       lookNames.push(shape === S.red ? 'red' : 'blue');
       heights.push(h);
     }
   }
   const lookDrawings = looks.map(l => zbShotDrawing(env, l));
-  const sprites = decodeBitmapResource(env.arc.get('tBMP', S.sheet)).frames;
   const out = [];
   const cache = new Map(), drawn = (key, make) => { if (!cache.has(key)) cache.set(key, make()); return cache.get(key); };
   for (let c = 0; c < ZB_SLIDES_CELLS; c++) {
     const { x: X, y: Y } = zbSlidesCellXY(c);
-    const lk = zbShotSlidesBest(env, lookDrawings, X, Y, null);
+    let lk = zbShotSlidesBest(env, lookDrawings, X, Y, null);
+    /* a Zoombini at the cell's stand point stands on a stone, so there
+       the cell's look is the best of the stone looks */
+    const sx = X + S.stand[0], sy = Y + S.stand[1];
+    if (lk.best === 0 && zoombinis.some(z => Math.abs(z.x - sx) <= 3 && Math.abs(z.y - sy) <= 3)) {
+      const rest = zbShotSlidesBest(env, lookDrawings.slice(1), X, Y, null);
+      lk = { ...rest, best: rest.best + 1 };
+    }
     const cell = { look: null, height: 0, outline: null, icon: null, arcs: [null, null, null], fit: lk.fit.fit, margin: lk.margin };
     out.push(cell);
     if (lk.fit.matched < 60 || lk.margin < 8 || (heights[lk.best] && lk.fit.fit < 0.3)) continue;
@@ -139,6 +158,23 @@ function zbShotSlidesCells(env, skip) {
       const arcs = [0, 24, 48].map(v => drawn(`a${shape + v},${h}`, () => zbShotDrawing(env, [{ ...P[shape], y: P[shape].y - h, sprite: sprites[shape + v - 1] }])));
       const a = zbShotSlidesBest(env, arcs, X, Y, skip);
       if (a.fit.shown < 0.4) return;
+      /* in a JPEG an arc's place fits it at 0.3 to 0.6 when it is missing,
+         so there the arc is read against the cell without it, the cell's
+         look where the look is drawn and the picture elsewhere */
+      if (env.compressed) {
+        const own = lookDrawings[lk.best], at = new Map();
+        for (let p = 0; p < own.points.length; p += 7) at.set(own.points[p] * 4096 + own.points[p + 1], p);
+        const pts = arcs[a.best].points, without = [];
+        for (let p = 0; p < pts.length; p += 7) {
+          const x = X + pts[p], y = Y + pts[p + 1], q = at.get(pts[p] * 4096 + pts[p + 1]);
+          if (x < 0 || y < 0 || x >= ZB_SHOT_W || y >= ZB_SHOT_H) continue;
+          const c = q === undefined ? env.rgb[env.pixels[y * ZB_SHOT_W + x]] : own.points.slice(q + 2, q + 5);
+          without.push(pts[p], pts[p + 1], c[0], c[1], c[2], 0, 0);
+        }
+        const lead = a.fit.value - zbShotDrawingFit(env, { points: without, count: arcs[a.best].count }, X, Y, skip).value;
+        if (Math.abs(lead) >= 8) cell.arcs[k] = lead > 0;
+        return;
+      }
       if (a.fit.fit >= 0.6) cell.arcs[k] = true;
       else if (a.fit.fit <= 0.3) cell.arcs[k] = false;
     });
@@ -308,7 +344,7 @@ function zbShotSlidesLetter(cell, kind, standing) {
    { cell, zoombini } with the Zoombini standing there or null. */
 function zbShotSlides(frame, zoombinis) {
   const env = zbShotEnv(frame);
-  const cells = zbShotSlidesCells(env, zbShotSlidesCovered(env, zoombinis));
+  const cells = zbShotSlidesCells(env, zbShotSlidesCovered(env, zoombinis), zoombinis);
   const [sx, sy] = ZB_SHOT_SLIDES.stand;
   const stands = [];
   for (let c = 0; c < ZB_SLIDES_CELLS; c++) { const p = zbSlidesCellXY(c); stands.push(p.x + sx, p.y + sy - cells[c].height); }
