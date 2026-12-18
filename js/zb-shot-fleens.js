@@ -205,10 +205,108 @@ function zbShotFleensRead(env, drawings, places, zoombinis) {
     if (!f) return null;
     const skip = cover.slice();
     pixels.forEach((matching, j) => { if (matching && j !== k) for (const i of matching) skip[i] = 1; });
-    const r = zbShotFleensAt(env, drawings, f.x, f.y, skip), traits = {};
+    const r = zbShotFleensAt(env, drawings, f.x, f.y, skip);
+    let traits = {};
     for (const part of ZB_SHOT_TRAITS) traits[part] = zbShotFleensTrait(env, r.parts[part]);
+    /* in a JPEG, a part unread by its pixels is read on the scene; one
+       read by its pixels is left as read, since in Fleens!' JPEG each
+       such part was right, and one Fleen's eyes read wrong on the scene */
+    const whole = env.compressed && zbShotFleensWhole(env, drawings, r, skip);
+    if (whole) for (const part of ZB_SHOT_TRAITS) traits[part] = traits[part] ?? whole.traits[part];
     return { x: f.x, y: f.y, facing: r.facing, traits, fit: r.fit };
   });
+}
+
+/* In a compressed frame, a Fleen's traits read a second time on the
+   scene, in the way of zbShotWholeTraits for a Zoombini: { traits, by },
+   `by` the difference for each value of each trait. In a JPEG a shoe's
+   shape is as it was and its color is lost, so by the pixel counts of
+   zbShotFleensAt most Fleens' feet are unread or in the wrong color. For
+   each trait in turn the picture is drawn with the Fleen's body, its
+   other parts as read and each value of that trait, in the order a Fleen
+   is drawn (body, feet, nose, eyes, hair), and compared with the frame
+   over the box round every value's sprite: in brightness at each pixel
+   and in the two color differences averaged over each `block` x `block`
+   pixels, at `weight` times the brightness's weight, each held to `cap`.
+   A pixel that `skip` marks counts for nothing. The traits are settled
+   twice, since a part read wrong spoils the fit of the parts it covers.
+   A value is read when it beats the next by `lead` times the pixels
+   compared. In Fleens!' JPEG, the one screenshot this was tried on, the
+   right values the pixel counts left unread led by 0.44 to 3.95, and the
+   one wrong value among them by 0.07. */
+const ZB_SHOT_FLEENS_ORDER = ['feet', 'nose', 'eyes', 'hair'];
+function zbShotFleensWhole(env, drawings, f, skip, lead = 0.4, block = 8, weight = 4, cap = 40) {
+  const set = drawings[f.facing], W = ZB_SHOT_W, H = ZB_SHOT_H, abs = Math.abs, min = Math.min;
+  const dy = {}, chosen = {};
+  for (const part of ZB_SHOT_TRAITS) { dy[part] = f.parts[part].dy; chosen[part] = f.parts[part].drawing; }
+  /* the box round every value's sprite */
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const extend = (d, ddy) => {
+    const pts = d.points;
+    for (let k = 0; k < pts.length; k += 7) {
+      const x = f.x + pts[k], y = f.y + ddy + pts[k + 1];
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+  };
+  if (set.body) extend(set.body, 0);
+  for (const part of ZB_SHOT_TRAITS) for (const c of set[part]) extend(c.drawing, dy[part]);
+  x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = min(W - 1, x1); y1 = min(H - 1, y1);
+  if (x1 < x0 || y1 < y0) return null;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, scene = new Float32Array(w * h * 3);
+  const draw = (d, ddy) => {
+    const pts = d.points;
+    for (let k = 0; k < pts.length; k += 7) {
+      const x = f.x + pts[k] - x0, y = f.y + ddy + pts[k + 1] - y0;
+      if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      const o = 3 * (y * w + x);
+      scene[o] = pts[k + 2]; scene[o + 1] = pts[k + 3]; scene[o + 2] = pts[k + 4];
+    }
+  };
+  const differ = (part, d) => {
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const c = env.rgb[env.pixels[(y0 + y) * W + x0 + x]], o = 3 * (y * w + x);
+        scene[o] = c[0]; scene[o + 1] = c[1]; scene[o + 2] = c[2];
+      }
+    }
+    if (set.body) draw(set.body, 0);
+    for (const q of ZB_SHOT_FLEENS_ORDER) draw(q === part ? d : chosen[q], dy[q]);
+    let total = 0, seenAll = 0;
+    for (let by = 0; by < h; by += block) {
+      for (let bx = 0; bx < w; bx += block) {
+        let sb = 0, sr = 0, fb = 0, fr = 0, seen = 0;
+        for (let y = by; y < min(h, by + block); y++) {
+          for (let x = bx; x < min(w, bx + block); x++) {
+            const i = (y0 + y) * W + x0 + x, F = 3 * i, o = 3 * (y * w + x);
+            if ((skip && skip[i]) || env.colors[F] !== env.colors[F]) continue;
+            seen++;
+            total += min(cap, abs(scene[o] - env.colors[F]));
+            sb += scene[o + 1]; sr += scene[o + 2]; fb += env.colors[F + 1]; fr += env.colors[F + 2];
+          }
+        }
+        if (seen) total += weight * seen * min(cap, (abs(sb - fb) + abs(sr - fr)) / seen);
+        seenAll += seen;
+      }
+    }
+    return { total, seen: seenAll };
+  };
+  const traits = {}, by = {};
+  for (let pass = 0; pass < 2; pass++) {
+    for (const part of ZB_SHOT_TRAITS) {
+      const best = [Infinity, Infinity, Infinity, Infinity, Infinity], draws = [];
+      let seen = 0;
+      for (const c of set[part]) {
+        const r = differ(part, c.drawing);
+        seen = r.seen;
+        if (r.total < best[c.value - 1]) { best[c.value - 1] = r.total; draws[c.value - 1] = c.drawing; }
+      }
+      const least = min(...best), value = best.indexOf(least) + 1, next = min(...best.filter((d, i) => i + 1 !== value));
+      chosen[part] = draws[value - 1];
+      by[part] = best;
+      traits[part] = seen && next - least >= lead * seen ? value : null;
+    }
+  }
+  return { traits, by };
 }
 
 /* A Fleen's four traits as digits, `?` for one unread. */
@@ -394,3 +492,7 @@ function zbShotFleens(frame, zoombinis) {
 }
 
 ZB_SHOT_PUZZLES.FLEENS = zbShotFleens;
+
+/* The places on the tree's branch, for a smoothed reading to try, since
+   there each Zoombini sits partly behind the one to its right. */
+ZB_SHOT_STANDS.FLEENS = () => Array.from({ length: ZB_SHOT_FLEENS.places }, (_, k) => [ZB_SHOT_FLEENS.tree.x + k * ZB_SHOT_FLEENS.tree.step, ZB_SHOT_FLEENS.tree.y]).flat();

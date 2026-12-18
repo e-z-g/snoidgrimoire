@@ -1136,7 +1136,9 @@ function zbShotSmoothZoombinis(env, tolerance, margin = 4) {
 
    The value with the least difference is the trait when it beats the
    next by `lead`, and otherwise the trait is unread. In the JPEG this was
-   written for, every value read was right and led by 1,318 or more.
+   written for, every value read was right and led by 1,318 or more. A
+   value the first reading read too needs half the lead: the flat top of
+   the Zoombini behind the Reddit caves' wall led by 566 in a JPEG of it.
 
    `env.whole` is { colors, pixels, rgb, dx, dy }: the frame's colors as
    given, the picture's indices, the palette's colors as given, and the
@@ -1354,7 +1356,7 @@ function zbShotWholeTraits(env, read, lead = 800, cap = 40, block = 16, weight =
       });
       const least = min(...by), value = by.indexOf(least) + 1, next = min(...by.filter((d, i) => i + 1 !== value));
       me.whole[k] = by;
-      me.traits[k] = next - least >= lead ? value : null;
+      me.traits[k] = next - least >= lead || (next - least >= lead / 2 && me.traits[k] === value) ? value : null;
       if (me.traits[k]) me.z[k] = value;
     }
     Object.assign(me, { pose: poses[me.pi].from, tick: poses[me.pi].tick, body: poses[me.pi].body, facing: poses[me.pi].facing });
@@ -1369,6 +1371,35 @@ function zbShotWholeTraits(env, read, lead = 800, cap = 40, block = 16, weight =
    stores brightness closely and color at half the resolution. */
 function zbShotLumaFirst(r, g, b) {
   return [0.299 * r + 0.587 * g + 0.114 * b, 128 + 0.5 * (-0.169 * r - 0.331 * g + 0.5 * b), 128 + 0.5 * (0.5 * r - 0.419 * g - 0.081 * b)];
+}
+
+/* Whether a screenshot's color is at half the resolution of its
+   brightness, as a JPEG's 4:2:0 color is: the share of the color's change
+   over 4 pixels that comes within 1 pixel, against the same for the
+   brightness, under ZB_SHOT_HALF_COLOR. A screenshot enlarged with
+   smoothing blurs the two alike, and so does one smoothed and then saved
+   as a JPEG, whose color error is then no larger than its brightness's.
+   The twelve JPEGs made from the screenshots came to 0.42 to 0.62, and
+   the screenshots that are not JPEGs to 0.75 (the Reddit caves), 1.00 to
+   1.05 and 1.5 (the Abyss at 2.25). */
+const ZB_SHOT_HALF_COLOR = 0.68;
+function zbShotHalfColor(rgba, width, height) {
+  const near = [0, 0], far = [0, 0], at = i => {
+    const r = rgba[4 * i], g = rgba[4 * i + 1], b = rgba[4 * i + 2];
+    return [0.299 * r + 0.587 * g + 0.114 * b, -0.169 * r - 0.331 * g + 0.5 * b, 0.5 * r - 0.419 * g - 0.081 * b];
+  };
+  for (let y = 0; y < height - 4; y += 2) {
+    for (let x = 0; x < width - 4; x += 2) {
+      const i = y * width + x, c = at(i);
+      for (const [k, s] of [[1, 4], [width, 4 * width]]) {
+        const n = at(i + k), f = at(i + s);
+        near[0] += Math.abs(n[0] - c[0]); far[0] += Math.abs(f[0] - c[0]);
+        near[1] += Math.abs(n[1] - c[1]) + Math.abs(n[2] - c[2]); far[1] += Math.abs(f[1] - c[1]) + Math.abs(f[2] - c[2]);
+      }
+    }
+  }
+  if (!far[0] || !far[1] || !near[0]) return false;
+  return (near[1] / far[1]) / (near[0] / far[0]) < ZB_SHOT_HALF_COLOR;
 }
 
 /* Whether a frame's colors are a compressed picture's: over a sample of
@@ -1476,7 +1507,7 @@ function zbShotSmoothRead(rgba, width, height, archives) {
   let frame = zbShotSmoothFrame(rgba, width, height, best), rgb = zbShotTint(frame, best.pixels, best.rgb), display = null;
   // A frame at the game's size was not enlarged, so its many colors are
   // a compressed picture's, whatever its errors.
-  const compressed = (best.sx === 1 && best.sy === 1) || zbShotCompressed(frame, best.pixels, rgb);
+  const compressed = (best.sx === 1 && best.sy === 1) || zbShotCompressed(frame, best.pixels, rgb) || zbShotHalfColor(rgba, width, height);
   /* In a JPEG a picture's brightness overall is as it was, though its
      detail is smeared. So in a compressed frame the look is the picture's
      look whose brightness differs least from the frame's in the middle of
@@ -1541,7 +1572,7 @@ function zbShotSmoothRead(rgba, width, height, archives) {
   const scene = skip => ZB_SHOT_SCENES[best.place] ? ZB_SHOT_SCENES[best.place](zbShotEnv(out), best.pixels)
     : zbShotSceneShown(zbShotEnv(out), best.pixels, skip);
   out.zoombinis = zbShotSmoothZoombinis({ frame, bare: zBare, sheet, rgb: zRgb, palKeys, blur, poses, families, grids, stands: zbShotStands(best.place, best.arc), share: compressed ? 0.5 : 0.55,
-    whole: compressed && best.sx === 1 && best.sy === 1 ? { colors: display, pixels: best.pixels, scene, rgb: best.rgb, dx: Math.round(best.dx), dy: Math.round(best.dy) } : null }, tolerance, compressed ? 10 : 4);
+    whole: compressed ? { colors: display, pixels: best.pixels, scene, rgb: best.rgb, dx: best.sx === 1 && best.sy === 1 ? Math.round(best.dx) : 0, dy: best.sx === 1 && best.sy === 1 ? Math.round(best.dy) : 0 } : null }, tolerance, compressed ? 10 : 4);
   out.tolerance = tolerance;
   return out;
 }
