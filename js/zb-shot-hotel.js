@@ -398,8 +398,10 @@ function zbShotHotelBoards(env, far) {
   for (let slot = 0; slot < 25; slot++) {
     for (let v = 0; v < 4; v++) {
       const shape = P.ticks((far ? 11000 : 11004) + v)[0].records[0].shape;
-      const f = zbShotDrawingFit(env, zbShotDrawing(env, [{ sprite: P.sheet(11000)[shape - 1], x: -rx[shape], y: -ry[shape] }]), xs[slot + 1], ys[slot + 1]);
-      if (f.shown >= 0.5 && f.fit >= 0.8) { out.push(slot); break; }
+      const d = zbShotDrawing(env, [{ sprite: P.sheet(11000)[shape - 1], x: -rx[shape], y: -ry[shape] }]), f = zbShotDrawingFit(env, d, xs[slot + 1], ys[slot + 1]);
+      /* in a JPEG a bare room fits a board at 80% too, so there the board
+         must also fit better than the picture under it */
+      if (f.shown >= 0.5 && f.fit >= 0.8 && (!env.compressed || f.value > zbShotPictureFit(env, d, xs[slot + 1], ys[slot + 1]).value)) { out.push(slot); break; }
     }
   }
   return out;

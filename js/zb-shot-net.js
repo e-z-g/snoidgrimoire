@@ -121,8 +121,11 @@ function zbShotNetMarks(env, high, skip, shots) {
   }
   for (let cell = 0; cell < cells; cell++) {
     const r = parseScript(arc.get('SCRB', ZB_SHOT_NET.marks + (high ? 25 : 0) + cell), 'SCRB').frames[0].records[0];
-    const fit = zbShotNetFit(env, zbShotNetPiece(sprites, regs, r.shape, r.x, r.y), skip);
+    const stone = zbShotDrawing(env, [zbShotNetPiece(sprites, regs, r.shape, r.x, r.y)]), fit = zbShotDrawingFit(env, stone, 0, 0, skip);
     if (fit.shown < 0.25 || fit.fit < 0.5) continue;
+    /* in a JPEG an unlit stone fits the lit one at half its pixels, so
+       there the lit stone must fit better than the picture */
+    if (env.compressed && fit.value <= zbShotPictureFit(env, stone, 0, 0, skip).value) continue;
     let best = null;
     for (let d = 1; d <= 3; d++) {
       const dots = zbShotNetFit(env, zbShotNetPiece(sprites, regs, (high ? 153 : 150) + d, r.x, r.y), skip);
@@ -151,6 +154,9 @@ function zbShotNetShots(env, high, skip) {
       if (fit.shown > 0.3 && (!best || fit.value > best.fit.value)) best = { color, fit, drawing };
     }
     if (!best || best.fit.fit < 0.45) continue;
+    /* in a JPEG a place with no mudball fits a splash at 45% too, so there
+       the splash must fit better than the picture */
+    if (env.compressed && best.fit.value <= zbShotPictureFit(env, best.drawing, 0, 0, skip).value) continue;
     let symbol = null;
     for (let shape = 0; shape < 5; shape++) {
       for (let inner = -1; inner < 5; inner++) {

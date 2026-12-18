@@ -133,7 +133,10 @@ function zbShotFleensSitting(env, zoombinis) {
 }
 
 /* A part's value as read, or null where too little is in view or two
-   values fit alike. */
+   values fit alike. In a JPEG `matched` is weighed by how close each
+   pixel is, which leaves some parts unread there. Counted whole, more
+   are read, and among them a Fleen's feet in the wrong color, since a
+   JPEG darkens small red shoes toward the ground's brown. */
 function zbShotFleensTrait(env, p) {
   const read = p.shown >= 0.3 && p.matched >= (env.smoothed ? 0.45 : 0.8) * p.known && p.matched - p.next >= Math.max(env.smoothed ? 4 : 6, 0.15 * p.matched);
   return read ? p.value : null;
@@ -155,9 +158,11 @@ function zbShotFleensAt(env, drawings, X, Y, skip) {
       let top = null;
       for (const c of drawings[facing][part]) {
         for (const dy of ZB_SHOT_FLEENS.bob) {
+          /* `close` is `matched` weighed by how close each pixel is in a
+             JPEG, where nearly every pixel is within the tolerance */
           const f = zbShotDrawingFit(env, c.drawing, X, Y + dy, skip);
-          if (f.matched > byValue[c.value]) byValue[c.value] = f.matched;
-          if (!top || f.matched > top.matched) top = { value: c.value, drawing: c.drawing, dy, matched: f.matched, known: f.known, shown: f.shown };
+          if (f.close > byValue[c.value]) byValue[c.value] = f.close;
+          if (!top || f.close > top.matched) top = { value: c.value, drawing: c.drawing, dy, matched: f.close, known: f.known, shown: f.shown };
         }
       }
       top.next = Math.max(...byValue.filter((n, v) => v !== top.value));

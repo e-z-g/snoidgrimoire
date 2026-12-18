@@ -1431,6 +1431,33 @@ function zbShotSmoothRead(rgba, width, height, archives) {
   // A frame at the game's size was not enlarged, so its many colors are
   // a compressed picture's, whatever its errors.
   const compressed = (best.sx === 1 && best.sy === 1) || zbShotCompressed(frame, best.pixels, rgb);
+  /* In a JPEG a picture's brightness overall is as it was, though its
+     detail is smeared. So in a compressed frame the look is the picture's
+     look whose brightness differs least from the frame's in the middle of
+     the differences. The hotel's looks a level apart are 2% apart in
+     brightness, and there the error over every pixel ties them. */
+  if (compressed && best.look) {
+    const pic = zbShotPictures(best.arc, best.place).find(q => q.id === best.picture);
+    const pal = zbPalette(parsePaletteResource(best.arc.get('SHPL', pic.palette), 'SHPL'));
+    const luma = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+    const bias = v => {
+      const d = [];
+      for (let i = 0; i < ZB_SHOT_W * ZB_SHOT_H; i += 7) {
+        if (frame[3 * i] !== frame[3 * i]) continue;
+        d.push(luma([frame[3 * i], frame[3 * i + 1], frame[3 * i + 2]]) - luma(v.rgb[v.pixels[i]]));
+      }
+      return d.length ? Math.abs(d.sort((a, b) => a - b)[d.length >> 1]) : Infinity;
+    };
+    let pick = null, least = Infinity;
+    for (const v of zbShotOtherLooks(best.place, best.arc, best.picture, pal, best.windows)) {
+      const b = bias(v);
+      if (b < least) { least = b; pick = v; }
+    }
+    if (pick && JSON.stringify(pick.about) !== JSON.stringify(best.look)) {
+      Object.assign(best, { pixels: pick.pixels, pal: pick.pal, palKeys: pick.palKeys, rgb: pick.rgb, look: pick.about });
+      rgb = zbShotTint(frame, best.pixels, best.rgb);
+    }
+  }
   if (compressed) {
     display = frame;
     frame = Float32Array.from(frame);
@@ -1765,14 +1792,15 @@ function zbShotDrawing(env, pieces, rgb = env.rgb) {
 }
 
 /* How well a drawing fits the frame with its origin at (X, Y): { matched,
-   known, value, fit, shown }. `known` counts its points that the frame
-   shows, `matched` those within the tolerance in red, green and blue
-   together, `value` matched minus the others, `fit` matched over known and
-   `shown` known over the drawing's points. `skip`, if given, is a
-   Uint8Array over the frame, and a pixel it marks counts as not shown, as
-   one under a Zoombini is. In a compressed frame (zbShotCompressed) a
-   point within half the tolerance counts 1 in `value`, and a point
-   further out counts from 1 down to 0 at the tolerance. Two looks
+   close, known, value, fit, shown }. `known` counts its points that the
+   frame shows, `matched` those within the tolerance in red, green and
+   blue together, `close` the same but weighed as below, `value` close
+   minus the others, `fit` matched over known and `shown` known over the
+   drawing's points. `skip`, if given, is a Uint8Array over the frame,
+   and a pixel it marks counts as not shown, as one under a Zoombini is.
+   In a compressed frame (zbShotCompressed) a point within half the
+   tolerance counts 1 in `close`, and a point further out counts from 1
+   down to 0 at the tolerance. Elsewhere `close` is `matched`. Two looks
    that differ in a few pixels then no longer tie, since in a JPEG nearly
    every point is within the tolerance of both. */
 function zbShotDrawingFit(env, drawing, X, Y, skip) {
@@ -1790,7 +1818,8 @@ function zbShotDrawingFit(env, drawing, X, Y, skip) {
       if (near) close += Math.min(1, 2 - 2 * d / tolerance);
     }
   }
-  return { matched, known, value: 2 * (near ? close : matched) - known, fit: known ? matched / known : 0, shown: drawing.count ? known / drawing.count : 0 };
+  if (!near) close = matched;
+  return { matched, close, known, value: 2 * close - known, fit: known ? matched / known : 0, shown: drawing.count ? known / drawing.count : 0 };
 }
 
 /* How well the place's picture fits the frame at a drawing's points with
