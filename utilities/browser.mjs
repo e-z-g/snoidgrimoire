@@ -87,12 +87,14 @@ class Browser {
 
 /* Open a page in a fresh browser, wait until `until` (evaluated in the page)
    is true or the deadline passes, run opts.then with evaluate() and shot(),
-   and return the messages from the console and the exception stream. */
+   and return the messages from the console and the exception stream. The
+   time limit for all of it is deadlineMs plus opts.thenMs, a minute where
+   that is not given. */
 export async function loadPage(url, until, deadlineMs, opts = {}) {
   const b = new Browser(opts.chrome || findChrome(), opts.webgl);
   const log = [];
   let killer;
-  const overall = new Promise((_, rej) => { killer = setTimeout(() => rej(new Error('the load did not finish in time')), deadlineMs + 60000); });
+  const overall = new Promise((_, rej) => { killer = setTimeout(() => rej(new Error('the load did not finish in time')), deadlineMs + (opts.thenMs || 60000)); });
   try {
     return await Promise.race([overall, drive()]);
   } catch (e) {

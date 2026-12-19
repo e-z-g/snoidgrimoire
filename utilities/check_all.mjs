@@ -24,6 +24,7 @@ const CHECKS = [
   ['fleenmod', 'the Fleen-parts mod, plain and green, against mod_fleen_parts.py byte for byte, resources and EXE'],
   ['recolor', 'a part recolored, against mod_red_shaggy.py byte for byte, every part read back'],
   ['level4', 'the three level-4 patches and the practice seed to ZOOMBINI.EXE, against the workbench\'s patch scripts byte for byte'],
+  ['abyss', 'the Abyss mod\'s three layouts in MAZE2, against mod_abyss_layouts.py byte for byte'],
   ['xref','the cross-references, every one there, and search across the disc'],
   ['save', 'a saved game and its roster, read as ScummVM reads them, against one made in the game'],
   ['feature', 'every feature script\'s sheet found by the numbering, and its sprites on the room'],

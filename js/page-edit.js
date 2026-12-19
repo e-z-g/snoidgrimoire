@@ -254,7 +254,9 @@ function renderMods() {
       : ps.state === 'other' ? 'This ZOOMBINI.EXE differs at the patch’s places. The patch is for the 1996 US release’s program.'
       : MOD_PRACTICE_SEED ? `Applied: practice mode from seed ${MOD_PRACTICE_SEED}.`
       : ps.state === 'patched' ? `This program already starts practice mode from seed ${ps.seed}.` : 'The patch is not applied.'}</p>`;
+  html += abyssModHtml();
   view.innerHTML = html;
+  abyssModWire();
   $('modExe4').addEventListener('change', e => { if (e.target.files[0]) modExeGiven(e.target.files[0]); });
   $('modExe5').addEventListener('change', e => { if (e.target.files[0]) modExeGiven(e.target.files[0]); });
   $('practiceApply').addEventListener('click', () => {
@@ -293,6 +295,45 @@ function renderMods() {
     }, 20);
   });
   modShow();
+}
+/* Bubblewonder Abyss's three layouts changed so that the band crosses
+   (zb-mod-abyss.js), as three edits to MAZE2's REGS. */
+const ABYSS_MOD_WHAT = 'the Abyss layouts changed so that every band tested crosses';
+function abyssModHtml() {
+  const entry = ARCHIVES.get('MAZE2');
+  let html = '<h2 class="h">Bubblewonder Abyss’s layouts</h2>'
+    + '<p>Some bands can never all cross three of the Abyss’s nine layouts. They are level 2’s second layout, level 3’s second layout, and level 4’s layout for a band of fewer than five. This mod changes those three layouts so that every band tested crosses. Two feature arrows point another way. Two others swap places. Up to three white arrows are added. Nothing is removed. The change is to MAZE2.MHK alone, and the program is unchanged. “Changes” saves the archive.</p>';
+  if (!entry) return html + '<p class="note">This needs maze2.mhk, and it is not open.</p>';
+  if (!entry.bytes) return html + '<p class="note">maze2.mhk is not open. <a id="abyssFetch">Fetch it</a> (3 MB).</p>';
+  const { states } = zbAbyssMod(openedArchive(entry)), ids = ZB_ABYSS_MOD_IDS;
+  const ours = ids.filter(id => (EDITS.get('MAZE2')?.changes.get(editKey('REGS', id)) || {}).what === ABYSS_MOD_WHAT);
+  const other = ids.filter(id => states[id] === 'other' || states[id] === 'missing'), many = other.length > 1;
+  html += `<div class="tools"><button id="abyssApply"${ids.some(id => states[id] === 'stock') ? '' : ' disabled'}>Apply</button>`
+    + `${ours.length ? ' <button id="abyssOff">Remove</button>' : ''} <span id="abyssErr" class="bad"></span></div>`;
+  const note = ids.every(id => states[id] === 'changed') ? 'The three layouts are changed.'
+    : ids.every(id => states[id] === 'stock') ? 'The three layouts are as the game shipped them.'
+    : other.length ? `REGS ${zbWordsOr(other.map(String), 'and')} ${many ? 'differ' : 'differs'} from the shipped layout and ${many ? 'are' : 'is'} left as ${many ? 'they are' : 'it is'}. Undo the edits to ${many ? 'them' : 'it'} in “Changes” first.`
+    : 'Some of the three layouts are changed.';
+  return html + `<p class="note">${note}</p>`;
+}
+function abyssModWire() {
+  const entry = ARCHIVES.get('MAZE2');
+  if ($('abyssFetch')) $('abyssFetch').addEventListener('click', () => ensureBytes(entry).then(() => { if (isModsHash()) renderMods(); }));
+  if ($('abyssApply')) $('abyssApply').addEventListener('click', () => {
+    try {
+      const { changes } = zbAbyssMod(openedArchive(entry));
+      if (!EDITS.has('MAZE2')) EDITS.set('MAZE2', { original: entry.bytes, changes: new Map() });
+      for (const c of changes) EDITS.get('MAZE2').changes.set(editKey(c.tag, c.id), { ...c, what: ABYSS_MOD_WHAT });
+      editRebuild(entry);
+      renderMods();
+    } catch (x) { $('abyssErr').textContent = x.message; console.error(x); }
+  });
+  if ($('abyssOff')) $('abyssOff').addEventListener('click', () => {
+    const e = EDITS.get('MAZE2');
+    for (const id of ZB_ABYSS_MOD_IDS) if ((e.changes.get(editKey('REGS', id)) || {}).what === ABYSS_MOD_WHAT) e.changes.delete(editKey('REGS', id));
+    editRebuild(entry);
+    renderMods();
+  });
 }
 function modFleenApply() {
   const archives = new Map(sortedArchives().filter(e => !/^MIDI/.test(e.name) && e.bytes).map(e => [e.name, openedArchive(e)]));

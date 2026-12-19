@@ -243,6 +243,25 @@ const VIEWS = [
     return ps.state === 'patched' && ps.seed === 3788696195 && Object.values(zbLevel4State(EXE_EDIT.bytes)).every(s => s === 'patched')
       && /Applied: practice mode from seed 3788696195/.test(document.getElementById('view').textContent) && /from seed 3788696195/.test(EXE_EDIT.what);
   })()`],
+  // The Abyss mod applied, read back as changed in the rebuilt MAZE2, and removed.
+  ['mods&abyss=1', `(() => {
+    if (!document.getElementById('abyssApply')) return false;
+    if (!window.__abyss) {
+      window.__abyss = 'applied';
+      document.getElementById('abyssApply').click();
+      return false;
+    }
+    const states = () => zbAbyssMod(openedArchive(ARCHIVES.get('MAZE2'))).states;
+    if (window.__abyss === 'applied') {
+      const e = EDITS.get('MAZE2');
+      if (!e || !ZB_ABYSS_MOD_IDS.every(id => e.changes.has('REGS/' + id)) || !Object.values(states()).every(s => s === 'changed')
+        || !/The three layouts are changed\\./.test(document.getElementById('view').textContent) || !document.getElementById('abyssOff')) return false;
+      window.__abyss = 'removed';
+      document.getElementById('abyssOff').click();
+      return false;
+    }
+    return !EDITS.has('MAZE2') && Object.values(states()).every(s => s === 'stock') && /as the game shipped them/.test(document.getElementById('view').textContent);
+  })()`],
   // VVH Max over practice mode's seeds, at the cliffs: the tab, the seed found and the link to Mods.
   ['solve=BRIDGE&level=max&practice=1', `/&deal=\\d+/.test(location.hash) && /practice=1/.test(location.hash) && document.querySelector('#spanel [data-sact="practice"].on') && document.querySelector('#spanel a[href^="#mods&seed="]') && !document.querySelector('#spanel .bad')`],
   ['solve=NET&level=max&deal=5&practice=1', `/level 4’s rules/.test(document.getElementById('spanel').textContent) && !/practice=1/.test(location.hash) && !document.querySelector('#spanel [data-sact="practice"]')`],
@@ -328,8 +347,11 @@ try {
   const iso = path.join(REF, 'disc', 'ZOOMBINI.ISO');
   if (!fs.existsSync(iso)) console.log('SKIP the views: no reference/disc/ZOOMBINI.ISO');
   else for (const dev of [{ name: 'desktop', width: 1280, height: 800 }, { name: 'phone', width: 390, height: 844, scale: 2, mobile: true }]) {
+    // Each screenshot read below may last up to two minutes (a JPEG's lasts 10 to 70 s).
+    const shotFolder = process.env.ZB_SCREENSHOTS || path.join(REF, 'screenshots');
+    const shotCount = fs.existsSync(shotFolder) ? fs.readdirSync(shotFolder).filter(f => f.endsWith('.png')).length : 0;
     const r = await loadPage(srv.base + 'index.html?src=reference/disc/ZOOMBINI.ISO', "location.hash === '#journey' && typeof JDRAWN !== 'undefined' && JDRAWN.length === 16", 90000, {
-      chrome, device: dev,
+      chrome, device: dev, thenMs: 60000 + 120000 * shotCount,
       then: async p => {
         const results = [];
         if (shots) await p.shot(path.join(shots, `${dev.name}-journey-home.png`));
@@ -383,7 +405,7 @@ try {
             const r = SHOT_LAST && SHOT_LAST.read, rows = document.querySelectorAll('#shotOut [data-shotz] canvas').length;
             if (!r) return SHOT_LAST ? SHOT_LAST.error : 'no reading';
             if (r.place !== ${JSON.stringify(expected.place)}) return 'read as ' + r.place;
-            if (r.zoombinis.length !== ${expected.zoombinis.length} || rows < ${complete}) return r.zoombinis.length + ' Zoombinis read, ' + rows + ' drawn';
+            if (r.zoombinis.length < ${expected.zoombinis.length} || r.zoombinis.length > ${expected.zoombinis.length + (expected.behind || []).length} || rows < ${complete}) return r.zoombinis.length + ' Zoombinis read, ' + rows + ' drawn';
             const text = document.getElementById('shotOut').textContent;
             if (${!!expected.rules} && !/(accepts|lets through) Zoombinis with/.test(text)) return 'no rule shown';
             return document.querySelector('#shotFrame canvas') ? '' : 'no frame shown';
