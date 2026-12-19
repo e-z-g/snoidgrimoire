@@ -162,7 +162,14 @@ function renderSide(entry, h) {
   }
   for (const el of side.querySelectorAll('.arc')) el.addEventListener('click', () => { location.hash = '#' + el.dataset.arc; });
   const clearLink = side.querySelector('[data-clear-stored]');
-  if (clearLink) clearLink.addEventListener('click', () => memoryClear().then(() => { setStatus('Forgotten: the next visit starts with nothing open.'); renderSide(entry, h); }));
+  // A ?src= in the address would open the same files again on a reload, so
+  // it goes too, and the next visit starts with nothing open.
+  if (clearLink) clearLink.addEventListener('click', () => memoryClear().then(() => {
+    const q = new URLSearchParams(location.search);
+    if (q.has('src')) { q.delete('src'); const s = q.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + location.hash); }
+    setStatus('Forgotten: the next visit starts with nothing open.');
+    renderSide(entry, h);
+  }));
 }
 
 /* ---- palettes -------------------------------------------------------------- */
