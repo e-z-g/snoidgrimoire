@@ -1103,7 +1103,7 @@ function zbShotSmoothZoombinis(env, tolerance, margin = 4) {
   /* the scene for the second reading, with the pixels of the Zoombinis
      read left out of the pieces' fit: a Zoombini in Hotel Dimensia's
      doorway covers most of the open door behind it */
-  if (env.whole && env.whole.scene) env.whole = { ...env.whole, pixels: env.whole.scene(mask) || env.whole.pixels };
+  if (env.whole && env.whole.scene) env.whole = { ...env.whole, pixels: env.whole.scene(mask, read) || env.whole.pixels };
   if (env.whole) zbShotWholeTraits(env, read);
   return read;
 }
@@ -1572,7 +1572,7 @@ function zbShotSmoothRead(rgba, width, height, archives) {
   if (best.look) out.look = best.look;
   if (out.fit < 0.3) return { ...out, place: null };
   const sheet = zbSnoidSheet(archives.get('ZOOMBINI')), { poses, families, grids } = zbShotPoses(archives, best.place);
-  const scene = skip => ZB_SHOT_SCENES[best.place] ? ZB_SHOT_SCENES[best.place](zbShotEnv(out), best.pixels)
+  const scene = (skip, read) => ZB_SHOT_SCENES[best.place] ? ZB_SHOT_SCENES[best.place](zbShotEnv(out), best.pixels, skip, read)
     : zbShotSceneShown(zbShotEnv(out), best.pixels, skip);
   out.zoombinis = zbShotSmoothZoombinis({ frame, bare: zBare, sheet, rgb: zRgb, palKeys, blur, poses, families, grids, stands: zbShotStands(best.place, best.arc), share: compressed ? 0.5 : 0.55,
     whole: compressed ? { colors: display, pixels: best.pixels, scene, rgb: best.rgb, dx: best.sx === 1 && best.sy === 1 ? Math.round(best.dx) : 0, dy: best.sx === 1 && best.sy === 1 ? Math.round(best.dy) : 0 } : null }, tolerance, compressed ? 10 : 4);
@@ -2171,8 +2171,9 @@ const ZB_SHOT_PUZZLES = { BRIDGE: zbShotBridge, TUNNELS: zbShotTunnels, MAZE2: z
 const ZB_SHOT_STANDS = {};
 /* A place's picture with its fixed pieces drawn on it, for a reading that
    draws the whole scene (zbShotWholeTraits): ZB_SHOT_SCENES[archive] is a
-   function of zbShotEnv's result and the picture's indices that returns
-   the indices with the pieces on, or null. */
+   function of zbShotEnv's result, the picture's indices, the pixels of the
+   Zoombinis read (zbShotDrawingFit's `skip`) and the Zoombinis read, and
+   its result is the indices with the pieces on, or null. */
 const ZB_SHOT_SCENES = {};
 
 /* A place's picture with the pieces of its feature scripts that are in

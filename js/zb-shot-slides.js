@@ -114,7 +114,8 @@ function zbShotSlidesHeights(arc) {
    cell has risen (0 where it has not), `outline` whether the orange
    outline of an empty stone shows, `icon` the trait shown (0-3, hair,
    eyes, nose, feet) or -1, `arcs` the NE, NW and W arcs, each true or
-   false; any of them null where too little shows to read it. A risen
+   false; any of them null where too little shows to read it. `arcShapes`
+   are the arcs' shapes in the color that fits best, for drawing. A risen
    cell shows neither outline nor icon. `zoombinis` are the Zoombinis
    read, each { x, y }. */
 function zbShotSlidesCells(env, skip, zoombinis = []) {
@@ -147,7 +148,7 @@ function zbShotSlidesCells(env, skip, zoombinis = []) {
       const rest = zbShotSlidesBest(env, lookDrawings.slice(1), X, Y, null);
       lk = { ...rest, best: rest.best + 1 };
     }
-    const cell = { look: null, height: 0, outline: null, icon: null, arcs: [null, null, null], fit: lk.fit.fit, margin: lk.margin };
+    const cell = { look: null, height: 0, outline: null, icon: null, arcs: [null, null, null], arcShapes: [null, null, null], fit: lk.fit.fit, margin: lk.margin };
     out.push(cell);
     if (lk.fit.matched < 60 || lk.margin < 8 || (heights[lk.best] && lk.fit.fit < 0.3)) continue;
     cell.look = lookNames[lk.best];
@@ -158,6 +159,7 @@ function zbShotSlidesCells(env, skip, zoombinis = []) {
       const arcs = [0, 24, 48].map(v => drawn(`a${shape + v},${h}`, () => zbShotDrawing(env, [{ ...P[shape], y: P[shape].y - h, sprite: sprites[shape + v - 1] }])));
       const a = zbShotSlidesBest(env, arcs, X, Y, skip);
       if (a.fit.shown < 0.4) return;
+      cell.arcShapes[k] = shape + [0, 24, 48][a.best];
       /* in a JPEG an arc's place fits it at 0.3 to 0.6 when it is missing,
          so there the arc is read against the cell without it, the cell's
          look where the look is drawn and the picture elsewhere */
@@ -431,3 +433,42 @@ function zbShotSlides(frame, zoombinis) {
 }
 
 ZB_SHOT_PUZZLES.SLIDES = zbShotSlides;
+
+/* The field as read, drawn on the picture for the second reading's scene
+   (zbShotWholeTraits): each cell at rest with its look, and its outline,
+   icon and arcs where they read, in the order of SCRB 7000's records. A
+   risen cell and a cell unread are left as the picture has them. On the
+   bare picture the Zoombinis on the stones stand over gray stones where
+   the frame has red ones, and in a WebP the maintainer gave on 18
+   December 2026 a flat top on a lit stone led shaggy by 474 there. */
+ZB_SHOT_SCENES.SLIDES = (env, pixels, skip, zoombinis = []) => {
+  const S = ZB_SHOT_SLIDES, P = zbShotSlidesPieces(env.arc);
+  const sprites = decodeBitmapResource(env.arc.get('tBMP', S.sheet)).frames;
+  const order = parseScript(env.arc.get('SCRB', S.cell), 'SCRB').frames[0].records.map(r => r.shape);
+  const out = Uint8Array.from(pixels);
+  let drawn = 0;
+  zbShotSlidesCells(env, skip, zoombinis).forEach((cell, c) => {
+    if (!cell.look || cell.height) return;
+    const { x: X, y: Y } = zbSlidesCellXY(c), pieces = [];
+    if (cell.look === 'none') pieces.push([S.none, P[S.none]]);
+    else {
+      pieces.push([S.gray, P[S.gray]]);
+      if (cell.look !== 'gray') pieces.push([cell.look === 'red' ? S.red : S.blue, P[cell.look === 'red' ? S.red : S.blue]]);
+      if (cell.outline) pieces.push([S.outline, P[S.outline]]);
+      if (cell.icon != null && cell.icon >= 0) pieces.push([S.icons[cell.icon], P[S.icons[cell.icon]]]);
+      cell.arcs.forEach((on, k) => { if (on) pieces.push([S.arcs[k], { ...P[S.arcs[k]], sprite: sprites[cell.arcShapes[k] - 1] }]); });
+    }
+    pieces.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
+    for (const [, p] of pieces) {
+      const sp = p.sprite;
+      for (let y = 0; y < sp.height; y++) {
+        for (let x = 0; x < sp.width; x++) {
+          const v = sp.pixels[y * sp.width + x], px = X + p.x + x, py = Y + p.y + y;
+          if (v && px >= 0 && py >= 0 && px < ZB_SHOT_W && py < ZB_SHOT_H) out[py * ZB_SHOT_W + px] = v;
+        }
+      }
+    }
+    drawn++;
+  });
+  return drawn ? out : null;
+};
