@@ -221,9 +221,17 @@ function zbShotSmoke(frame, zoombinis) {
         const t = zbShotSmokeOf(z);
         return t ? candidates.map((c, i) => (c && zbSmokeSame(near(t), far(c)) ? i : -1)).filter(i => i >= 0) : null;
       });
-      const pairs = [];
-      band.forEach((z, i) => (matches[i] || []).forEach(r => pairs.push(`${code(z)} with the ${ZB_SMOKE_REFLECTIONS[r].name} reflection${!reflections[r] ? ', now in the mirror' : ''}`)));
-      lines.push(pairs.length ? `${pairs.length === 1 ? 'One pair matches' : `${pairs.length} pairs match`}, ${zbWordsOr(pairs, 'and')}.`
+      /* twins read alike match the same reflections, so a pair of them is
+         one entry, "the two 3541s", and not the same words twice */
+      const pairs = [], alike = new Map();
+      band.forEach((z, i) => (matches[i] || []).forEach(r => {
+        const key = `${code(z)} ${r}`;
+        if (!alike.has(key)) alike.set(key, { z, r, n: 0 });
+        alike.get(key).n++;
+        pairs.push(key);
+      }));
+      const said = [...alike.values()].map(({ z, r, n }) => `${n === 1 ? code(z) : `the ${n === 2 ? 'two' : n} ${code(z)}s`} with the ${ZB_SMOKE_REFLECTIONS[r].name} reflection${!reflections[r] ? ', now in the mirror' : ''}`);
+      lines.push(pairs.length ? `${pairs.length === 1 ? 'One pair matches' : `${pairs.length} pairs match`}, ${zbWordsOr(said, 'and')}.`
         : 'No Zoombini read matches a reflection read.');
     }
   } else {
