@@ -247,6 +247,11 @@ async function renderRemake() {
     view.innerHTML += `<p class="bad">This could not be shown (${esc(e.message)}).</p>`;
     console.error(e);
   }
+  const field = $('remakeAddressData');
+  if (field) {
+    $('useRemakeAddressData').addEventListener('click', () => remakeOpenAddress(field.value));
+    field.addEventListener('keydown', e => { if (e.key === 'Enter') remakeOpenAddress(field.value); });
+  }
   const pick = $('remakePick');
   if (pick) pick.addEventListener('change', async e => {
     const n = await remakeTake([...e.target.files]);
@@ -259,7 +264,12 @@ async function renderRemake() {
 function remakeHomeHtml() {
   const files = [...REMAKE_FILES.values()].filter(e => e.sf);
   let html = '<h1>The 2015 remake</h1><p class="sub">FableVision and TERC remade the game in Unity in 2015. Its files are read here. Nothing leaves the page. Open or drop its <code>Zoombinis.app</code>. The iPhone app on a Mac is <code>/Applications/Zoombinis.app</code>. Steam\'s Mac copy is in <code>~/Library/Application Support/Steam/steamapps/common/Zoombinis</code>. The Android app opens as its three APKs. Copy them off the phone with <code>adb</code>. The command <code>adb shell pm path edu.terc.zoombinis.f2p</code> prints their paths. The <code>Data</code> folder also opens alone. The scripts\' fields then stay unread.</p>'
-    + '<div class="tools"><label class="btn">Folder…<input type="file" id="remakePick" webkitdirectory hidden></label></div>';
+    + '<div class="tools"><label class="btn">Folder…<input type="file" id="remakePick" webkitdirectory hidden></label></div>'
+    // The start page's address field again, since the start page is out of
+    // reach while the 1996 game is open (a phone has no folder to pick).
+    + '<p>Or read the remake from a web address of yours. Your browser saves the address. On your next visit the remake is read from it again.</p>'
+    + `<div class="tools"><input id="remakeAddressData" type="url" placeholder="https://…/" autocomplete="off" spellcheck="false" value="${esc(REMAKE_ADDRESS || '')}">`
+    + ' <button id="useRemakeAddressData">Read the remake from this address</button></div>';
   if (!files.length) return html + '<p class="note">No remake files are open.</p>';
   const byClass = new Map();
   for (const e of files) for (const o of e.sf.objects) byClass.set(o.classId, (byClass.get(o.classId) || 0) + 1);
