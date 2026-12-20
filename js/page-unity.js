@@ -490,8 +490,11 @@ async function remakeOpenAddress(base, stay = false, build = null) {
   if (!base) return;
   if (!base.endsWith('/')) base += '/';
   setStatus(`Opening the remake at ${base}…`);
+  // An index changes where the files at the address change, and a server may
+  // allow a copy for a day. With no-cache the copy is checked against the
+  // server each time, at the cost of one 304 where it is unchanged.
   const indexAt = async folder => {
-    const bytes = await fetch(folder + ZB_ADDRESS_INDEX).then(r => r.ok ? r.arrayBuffer() : null, () => null);
+    const bytes = await fetch(folder + ZB_ADDRESS_INDEX, { cache: 'no-cache' }).then(r => r.ok ? r.arrayBuffer() : null, () => null);
     return bytes && zbAddressIndexRead(new Uint8Array(bytes));
   };
   const filesOf = (folder, index) => index.files.map(([p, size]) => zbRangeFileAt(folder + p.split('/').map(encodeURIComponent).join('/'), size, p.split('/').pop(), p));

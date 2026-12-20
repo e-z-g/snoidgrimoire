@@ -22,7 +22,7 @@ let REMAKE_BUILDS_DIFF = null;           // { key, builds, keys, diff }
 async function remakeBuildRead(name, path) {
   const folder = REMAKE_ADDRESS + path;
   if (REMAKE_OTHER_BUILDS.has(folder)) return REMAKE_OTHER_BUILDS.get(folder);
-  const res = await fetch(folder + ZB_ADDRESS_INDEX);
+  const res = await fetch(folder + ZB_ADDRESS_INDEX, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`no index at ${folder} (${res.status})`);
   const index = zbAddressIndexRead(new Uint8Array(await res.arrayBuffer()));
   let files = index.files.map(([p, size]) => zbRangeFileAt(folder + p.split('/').map(encodeURIComponent).join('/'), size, p.split('/').pop(), p));
