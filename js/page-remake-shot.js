@@ -5,8 +5,10 @@
    read.
    =========================================================================
 
-   The reader compares the screenshot with every scene as Places draws it,
-   and fits Zoombinis drawn from the character library. So the first
+   The reader compares the screenshot with every scene as Places has it,
+   and fits Zoombinis drawn from the character library. The scenes and
+   the Zoombinis' parts are drawn in plain code (zb-raster.js) and not on
+   a canvas, so a screenshot reads the same in every browser. The first
    reading draws every scene, which reads their textures (some hundreds of
    MB from an address). The drawings stay in memory, small, for the next
    screenshot. The screenshot stays in the page and goes nowhere else.
@@ -61,9 +63,8 @@ async function remakeShotScenes(note) {
     const entry = REMAKE_FILES.get('level' + n);
     if (!entry || !entry.sf) continue;
     note(`Drawing scene ${n + 1} of ${cat.scenes.length} to compare…`);
-    const c = document.createElement('canvas');
-    try { await remakeDrawScene(c, await remakeScene(entry.name), REMAKE_SHOT_SMALL); } catch (e) { console.error(e); continue; }
-    const img = remakeShotPixels(c);
+    let img;
+    try { img = await remakeRasterScene(await remakeScene(entry.name), REMAKE_SHOT_SMALL); } catch (e) { console.error(e); continue; }
     // A scene that draws nothing at its opening (a menu, a loader) is left out.
     let drawn = 0, all = 0;
     for (let i = 0; i < img.rgba.length; i += 4 * 7, all++) if (img.rgba[i] !== 0x33 || img.rgba[i + 1] !== 0x33 || img.rgba[i + 2] !== 0x44) drawn++;
@@ -96,13 +97,12 @@ async function remakeShotParts() {
     poses.push(pose);
     for (const n of names) {
       const clip = swf.byClass[n];
-      const steps = await remakeClipSteps(path, swf, [n], Math.min(frame, clip.frames.length - 1)), box = remakeStepsBox(steps);
+      const steps = await remakeClipSteps(path, swf, [n], Math.min(frame, clip.frames.length - 1), true), box = remakeStepsBox(steps);
       if (!box) continue;
       const x0 = Math.floor(box.x0) - 1, y0 = Math.floor(box.y0) - 1;
-      const c = document.createElement('canvas');
-      c.width = Math.ceil(box.x1) - x0 + 1; c.height = Math.ceil(box.y1) - y0 + 1;
-      remakeDrawSteps(c.getContext('2d'), steps, [1, 0, 0, 1, -x0, -y0]);
-      parts.set(pose + '/' + n, { ...remakeShotPixels(c), ox: -x0, oy: -y0 });
+      const pic = zbRasterNew(Math.ceil(box.x1) - x0 + 1, Math.ceil(box.y1) - y0 + 1);
+      zbRasterSteps(pic, steps, [1, 0, 0, 1, -x0, -y0]);
+      parts.set(pose + '/' + n, { ...zbRasterPixels(pic), ox: -x0, oy: -y0 });
     }
   }
   return (REMAKE_SHOT_PARTS = { parts, poses });
@@ -128,11 +128,10 @@ async function remakeShotTake(file) {
     const place = zbRemakeShotPlace(img.rgba, img.width, img.height, scenes);
     const best = place.ranked[0];
     // The scene again at its full height, for the Zoombinis.
-    const full = document.createElement('canvas');
-    await remakeDrawScene(full, await remakeScene('level' + best.n));
+    const full = await remakeRasterScene(await remakeScene('level' + best.n));
     const { img: shot, f: shrunk } = zbRemakeShotSmaller({ rgba: place.trim.rgba, width: place.trim.width, height: place.trim.height });
     const f = full.height / REMAKE_SHOT_SMALL, fit = { x0: best.x0 * f, y0: best.y0 * f, scale: best.scale * f * shrunk };
-    const back = zbRemakeShotBackdrop(shot, remakeShotPixels(full), fit);
+    const back = zbRemakeShotBackdrop(shot, full, fit);
     note('Reading the Zoombinis…');
     const { parts, poses } = await remakeShotParts();
     await new Promise(r => setTimeout(r, 30));

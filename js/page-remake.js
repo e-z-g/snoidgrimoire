@@ -94,13 +94,31 @@ function remakeTextureCanvas(entry, obj) {
   })().catch(() => null));
   return REMAKE_CANVASES.get(k);
 }
+/* A texture's pixels, { rgba, width, height }, or null, for the drawing
+   in plain code (zb-raster.js). Each is decoded one time and kept. */
+const REMAKE_PIXELS = new Map();
+function remakeTexturePixels(entry, obj) {
+  const k = entry.name + '/' + obj.pathId;
+  if (!REMAKE_PIXELS.has(k)) REMAKE_PIXELS.set(k, (async () => {
+    const tex = await remakeObject(entry, obj);
+    if (!tex.m_Width || !tex.m_Height) return null;
+    return (await remakeTextureImage(tex)) || null;
+  })().catch(() => null));
+  return REMAKE_PIXELS.get(k);
+}
+/* A texture as a canvas, or as pixels where `pixels` is set. */
+function remakeTextureOf(entry, obj, pixels) {
+  return pixels ? remakeTexturePixels(entry, obj) : remakeTextureCanvas(entry, obj);
+}
 
-/* A sprite's texture canvas and quad (zbSceneSpriteQuad), or null. */
-async function remakeSpriteParts(entry, obj) {
+/* A sprite's texture canvas and quad (zbSceneSpriteQuad), or null. With
+   `pixels`, the texture's pixels are `img` in place of the canvas. */
+async function remakeSpriteParts(entry, obj, pixels) {
   const sp = await remakeObject(entry, obj), t = remakeTarget(entry, sp.m_RD.texture);
   if (!t) return null;
-  const tex = await remakeObject(t.entry, t.obj), canvas = await remakeTextureCanvas(t.entry, t.obj);
-  return canvas ? { sprite: sp, canvas, quad: zbSceneSpriteQuad(sp, tex.m_Height) } : null;
+  const tex = await remakeObject(t.entry, t.obj), canvas = await remakeTextureOf(t.entry, t.obj, pixels);
+  if (!canvas) return null;
+  return { sprite: sp, [pixels ? 'img' : 'canvas']: canvas, quad: zbSceneSpriteQuad(sp, tex.m_Height) };
 }
 /* A sprite cut out onto a new canvas. */
 async function remakeSpriteCanvas(entry, obj) {
@@ -148,25 +166,26 @@ function remakeSwfAsset(swfPath) {
   return remakeAtPath(k + '/' + k.split('/').pop(), 49);
 }
 /* A clip's atlas, <path>/<file name>_<texture> in Resources. */
-function remakeSwfAtlas(swfPath, texture) {
+function remakeSwfAtlas(swfPath, texture, pixels) {
   const at = remakeAtPath(swfPath + '/' + zbUniSwfAtlasName(swfPath, texture), 28);
-  return at ? remakeTextureCanvas(at.entry, at.obj) : Promise.resolve(null);
+  return at ? remakeTextureOf(at.entry, at.obj, pixels) : Promise.resolve(null);
 }
 
 /* A frame of clips as steps with their atlases: [{ canvas, src, matrix,
    alpha, blend }], each matrix from the atlas's pixels to the clips'
    space. Several clips drawn at one origin (a Zoombini's five parts) are
-   steps one after another. */
-async function remakeClipSteps(swfPath, swf, symbols, frame) {
+   steps one after another. With `pixels`, each step has the atlas's
+   pixels as `img` in place of `canvas`, for zbRasterSteps. */
+async function remakeClipSteps(swfPath, swf, symbols, frame, pixels) {
   const steps = [];
   for (const symbol of symbols) {
     const clip = swf.byClass[symbol];
     if (!clip) continue;
     for (const op of zbUniSwfFrame(swf, symbol, Math.min(frame, clip.frames.length - 1))) {
       if (op.mask) continue;
-      const canvas = await remakeSwfAtlas(swfPath, op.texture);
+      const canvas = await remakeSwfAtlas(swfPath, op.texture, pixels);
       if (!canvas) continue;
-      steps.push({ canvas, src: op.src, alpha: op.multiply[3], blend: op.blend,
+      steps.push({ [pixels ? 'img' : 'canvas']: canvas, src: op.src, alpha: op.multiply[3], blend: op.blend,
         matrix: zbSceneMul(op.matrix, [op.quad.w / op.src.w, 0, 0, op.quad.h / op.src.h, 0, 0]) });
     }
   }
@@ -307,22 +326,23 @@ function remakeScene(file, root = null) {
   return REMAKE_SCENES.get(k);
 }
 
-/* A scene drawn on a canvas H pixels high: 16:9 around its camera, or,
-   with no camera (a prefab), around what it draws. Returns what was left
-   out, { sprites, clips }. */
-async function remakeDrawScene(canvas, scene, H = 768) {
+/* A scene's steps for a picture H pixels high: 16:9 around its camera,
+   or, with no camera (a prefab), around what it draws. { steps, W, view,
+   missed }, steps a list a thing drawn, view the matrix from the scene to
+   the picture, missed what was left out, { sprites, clips }. With
+   `pixels`, the steps have pixels for zbRasterSteps. */
+async function remakeSceneSteps(scene, H, pixels) {
   const missed = { sprites: 0, clips: 0 };
-  // Every texture is decoded first, and then everything is drawn in order.
   const steps = [];
   for (const it of scene.items) {
     if (it.kind === 'sprite') {
-      const entry = REMAKE_FILES.get(it.file), parts = entry && await remakeSpriteParts(entry, remakeObj(entry, it.pathId)).catch(() => null);
+      const entry = REMAKE_FILES.get(it.file), parts = entry && await remakeSpriteParts(entry, remakeObj(entry, it.pathId), pixels).catch(() => null);
       if (!parts) { missed.sprites++; continue; }
       const q = parts.quad, [x0, y0, x1, y1] = q.dst;
       let m = it.matrix;
       if (it.flipX) m = zbSceneMul(m, [-1, 0, 0, 1, 0, 0]);
       if (it.flipY) m = zbSceneMul(m, [1, 0, 0, -1, 0, 0]);
-      steps.push([{ canvas: parts.canvas, src: { x: q.src[0], y: q.src[1], w: q.src[2], h: q.src[3] }, alpha: it.color ? it.color.a : 1, blend: 0,
+      steps.push([{ canvas: parts.canvas, img: parts.img, src: { x: q.src[0], y: q.src[1], w: q.src[2], h: q.src[3] }, alpha: it.color ? it.color.a : 1, blend: 0,
         matrix: zbSceneMul(m, [(x1 - x0) / q.src[2], 0, 0, -(y1 - y0) / q.src[3], x0, y1]) }]);
     } else {
       const swf = await remakeSwf(it.swf);
@@ -330,7 +350,7 @@ async function remakeDrawScene(canvas, scene, H = 768) {
       if (!clip) { missed.clips++; continue; }
       let f = it.frame ? it.frame - 1 : 0;
       if (it.label && clip.labels && clip.labels[it.label]) f = clip.labels[it.label] - 1;
-      const s = await remakeClipSteps(it.swf.toLowerCase(), swf, [it.symbol], Math.max(0, f));
+      const s = await remakeClipSteps(it.swf.toLowerCase(), swf, [it.symbol], Math.max(0, f), pixels);
       steps.push(s.map(x => ({ ...x, matrix: zbSceneMul(it.matrix, x.matrix) })));
     }
   }
@@ -344,6 +364,23 @@ async function remakeDrawScene(canvas, scene, H = 768) {
     W = Math.max(1, Math.round((b.x1 - b.x0) * k));
     view = [k, 0, 0, -k, -b.x0 * k, b.y1 * k];
   }
+  return { steps, W, view, missed };
+}
+
+/* A scene drawn in plain code, H pixels high, as { rgba, width, height,
+   missed }: the same in every browser, for the screenshot reader. */
+async function remakeRasterScene(scene, H = 768) {
+  const { steps, W, view, missed } = await remakeSceneSteps(scene, H, true);
+  const pic = zbRasterNew(W, H, [0x33, 0x33, 0x44]);
+  for (const s of steps) zbRasterSteps(pic, s, view);
+  return { ...zbRasterPixels(pic), missed };
+}
+
+/* A scene drawn on a canvas H pixels high (remakeSceneSteps). Returns
+   what was left out, { sprites, clips }. */
+async function remakeDrawScene(canvas, scene, H = 768) {
+  // Every texture is decoded first, and then everything is drawn in order.
+  const { steps, W, view, missed } = await remakeSceneSteps(scene, H, false);
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#334';

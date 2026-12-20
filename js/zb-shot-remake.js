@@ -1,8 +1,9 @@
 /* zb-shot-remake.js -- a screenshot of the 2015 remake read back: the
    scene it shows and where in the scene.
    =========================================================================
-   Needs zb-shot.js (zbShotTrim) and, in the page, the scenes drawn as
-   Places draws them (remakeDrawScene).
+   Needs zb-shot.js (zbShotTrim) and, in the page, the scenes and parts
+   drawn in plain code (remakeRasterScene, zb-raster.js), so that every
+   browser reads a screenshot the same way.
 
    The remake draws painted backdrops with smoothing at any size, and a
    phone, a monitor or a web page crops and scales the result. So nothing
@@ -193,8 +194,15 @@ function zbRemakeShotSkin(part) {
    explains enough of its box is drawn into the scene, and the search is then
    over what is left, the largest first, since a small fit can explain part
    of a large Zoombini. Then each is fitted again with those behind it drawn.
-   Returns [{ x, y, k, flip, pose, traits: { hair, eyes, nose, feet },
-   margins, gain }], x and y the origin in the screenshot, k the size against
+   A band stands at one size, so where most Zoombinis read at one size, one
+   more than 12% off it is fitted again at that size, with its place
+   searched again, and a fit that then explains too little is dropped. In a
+   crowd of three at the Allergic Cliffs (20 December 2026), the one at the
+   back read at 0.30 of the clips where the band is at 0.46, with the wrong
+   hair and feet, and that put the one in front of it on the wrong side.
+   With `opts.hold` false that step is left out. Returns [{ x, y, k, flip,
+   pose, traits: { hair, eyes, nose, feet }, margins, gain }], x and y the
+   origin in the screenshot, k the size against
    the clips' pixels, a margin how far the next value of a trait fit worse,
    and gain how much the Zoombini explains a pixel. */
 function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
@@ -320,8 +328,10 @@ function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
     }
     return found.sort((a, b) => b.f - a.f);
   };
-  const fit = (X, Y, base, z0, k0) => {
+  const fit = (X, Y, base, z0, k0, hold) => {
     const z = z0 ? { ...z0, traits: { ...z0.traits } } : { x: X, y: Y, k: k0, flip: false, pose: poses[0], traits: { feet: 0, eyes: 0, nose: 0, hair: 0 } };
+    const resized = hold && z0 && hold !== z0.k;
+    if (hold) z.k = hold;
     const K = z.k;
     const B = { x0: Math.max(0, Math.round(z.x - 70 * K)), y0: Math.max(0, Math.round(z.y - 120 * K)), x1: Math.min(W, Math.round(z.x + 70 * K)), y1: Math.min(H, Math.round(z.y + 60 * K)) };
     const sc = () => score(z, B, base);
@@ -357,15 +367,15 @@ function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
         if (s < cur) cur = s; else { z.x = ox; z.y = oy; }
       }
     };
-    if (!z0) nudge(2, Math.round(12 * z.k));
+    if (!z0 || resized) nudge(2, Math.round(12 * z.k));
     for (let round = 0; round < 4; round++) {
       tryAll('flip', [false, true]);
-      tryAll('k', [z.k, Math.round(z.k * 0.92 * 50) / 50, Math.round(z.k * 1.08 * 50) / 50]);
+      if (!hold) tryAll('k', [z.k, Math.round(z.k * 0.92 * 50) / 50, Math.round(z.k * 1.08 * 50) / 50]);
       if (round > 0) tryAll('pose', poses, [-8, -4, 0, 4, 8].map(d => Math.round(d * z.k)));
       for (const t of ['feet', 'hair', 'eyes', 'nose']) {
         const res = tryAll(t, [0, 1, 2, 3, 4], t === 'feet' ? [-16, -12, -8, -4, 0, 4, 8, 12, 16, 24].map(d => Math.round(d * z.k)) : [0]);
         margins[t] = Math.round(res[1][0] - res[0][0]);
-        if (opts.debug && Math.hypot(z.x - opts.debug[0], z.y - opts.debug[1]) < 30) console.log('DEBUG', round, t, z.pose, JSON.stringify(res.map(r => [r[1], Math.round(r[0]), r[2]])));
+        if (opts.debug && Math.hypot(z.x - opts.debug[0], z.y - opts.debug[1]) < 30) console.log('DEBUG', z.x, z.y, z.k, z.flip, round, t, z.pose, JSON.stringify(res.map(r => [r[1], Math.round(r[0]), r[2]])));
       }
       for (let it = 0; it < 6; it++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         z.x += dx; z.y += dy;
@@ -398,6 +408,24 @@ function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
       const base = new Float32Array(bg);
       for (let j = 0; j < i; j++) draw(base, out[j], all);
       out[i] = fit(out[i].x, out[i].y, base, out[i]);
+    }
+  }
+  if (opts.hold !== false) {
+    const count = new Map();
+    for (const z of out) count.set(z.k, (count.get(z.k) || 0) + 1);
+    const [hk, hn] = [...count].sort((a, b) => b[1] - a[1])[0] || [];
+    const off = z => Math.abs(z.k / hk - 1) > 0.12;
+    if (2 * hn > out.length && out.some(off)) {
+      for (const z of out) if (off(z)) z.held = true;
+      for (let pass = 0; pass < 2; pass++) {
+        out.sort((a, b) => a.y - b.y);
+        for (let i = 0; i < out.length; i++) {
+          const base = new Float32Array(bg);
+          for (let j = 0; j < i; j++) draw(base, out[j], all);
+          out[i] = fit(out[i].x, out[i].y, base, out[i], null, out[i].held ? hk : null);
+        }
+      }
+      out.splice(0, out.length, ...out.filter(z => z.gain >= least));
     }
   }
   // Two fits that drifted onto one Zoombini: the one that explains more stays.
