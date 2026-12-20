@@ -1726,12 +1726,18 @@ function zbShotOtherLooks(key, arc, picture, pal, windows) {
    puts beside a 4:3 frame on a wider screen: the columns and rows at each
    edge whose pixels are all within 6 of the corner's color in red, green
    and blue. Returns { rgba, width, height, left, top }, the screenshot
-   itself when it has no bars or is nothing but one color. */
-function zbShotTrim(rgba, width, height) {
+   itself when it has no bars or is nothing but one color. With `share`
+   under 1, a column or row is a bar where that share of its pixels are
+   within 6, for a phone game's buttons and banners in its bars (0.4 in
+   the remake's reader, where the Android build's buttons and banner
+   leave 56% of a bar's column plain). */
+function zbShotTrim(rgba, width, height, share = 1) {
   const plain = (x0, y0, dx, dy, n, c) => {
+    const most = Math.floor(n * (1 - share));
+    let off = 0;
     for (let i = 0; i < n; i++) {
       const o = 4 * ((y0 + i * dy) * width + x0 + i * dx);
-      if (Math.abs(rgba[o] - c[0]) > 6 || Math.abs(rgba[o + 1] - c[1]) > 6 || Math.abs(rgba[o + 2] - c[2]) > 6) return false;
+      if ((Math.abs(rgba[o] - c[0]) > 6 || Math.abs(rgba[o + 1] - c[1]) > 6 || Math.abs(rgba[o + 2] - c[2]) > 6) && ++off > most) return false;
     }
     return true;
   };

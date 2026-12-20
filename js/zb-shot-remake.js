@@ -87,7 +87,7 @@ function zbRemakeShotSlide(shotImg, sceneSmall, spans, step = 1, bounds = null) 
    { n, score, x0, y0, scale } mapping a screenshot pixel to the scene's,
    with `trim` the bars cut off. */
 function zbRemakeShotPlace(rgba, width, height, scenes, opts = {}) {
-  const trim = zbShotTrim(rgba, width, height);
+  const trim = zbShotTrim(rgba, width, height, 0.4);
   const shotImg = { rgba: trim.rgba, width: trim.width, height: trim.height };
   const coarseW = opts.coarseW || 64, fineW = opts.fineW || 256;
   const spans = [];
