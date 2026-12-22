@@ -51,7 +51,9 @@ function zbSceneLocal(t) {
    { kind: 'clip', swf, symbol, label, frame, matrix, color }, with name
    (the GameObject's), layer, order and z, in drawing order. With root, a
    GameObject's path id, the list is of that GameObject and the ones under
-   it, as for a prefab in Resources, and the root's position counts as well. */
+   it, as for a prefab in Resources, and the root's position counts as well.
+   Each item has `go`, its GameObject's path id. At Stone Rise the result has
+   `floor` too (zbSceneFloor), the stones with each one's parts. */
 async function zbRemakeScene(file, api, sortingLayers = [], root = null) {
   const objs = api.objects(file);
   const byId = new Map(objs.map(o => [o.pathId, o]));
@@ -128,7 +130,7 @@ async function zbRemakeScene(file, api, sortingLayers = [], root = null) {
         const r = await get(c.id), at = api.target(file, r.m_Sprite);
         if (!r.m_Enabled || !at) continue;
         items.push({ kind: 'sprite', file: at.file, pathId: at.pathId, matrix: w.m, color: r.m_Color, flipX: !!r.m_FlipX, flipY: !!r.m_FlipY,
-          name: w.name, layer: layerRank.get(r.m_SortingLayerID >>> 0) ?? 0, order: r.m_SortingOrder, z: w.z });
+          go: g, name: w.name, layer: layerRank.get(r.m_SortingLayerID >>> 0) ?? 0, order: r.m_SortingOrder, z: w.z });
       } else if (c.classId === 114) {
         const b = await get(c.id);
         if (!b || !b.m_Enabled || typeof b.swf !== 'string' || typeof b.symbolName !== 'string' || !b.symbolName) continue;
@@ -138,14 +140,79 @@ async function zbRemakeScene(file, api, sortingLayers = [], root = null) {
         // Flash's y is downward, and flipY is for the clip upside down.
         const m = zbSceneMul(w.m, [s.x, 0, 0, b.flipY ? s.y : -s.y, 0, 0]);
         items.push({ kind: 'clip', swf: b.swf, symbol: b.symbolName, label: b.gotoAndStopLabel || null, frame: b.gotoAndStopFrame || 0,
-          matrix: m, color: b.colorTransform || null, name: w.name,
+          matrix: m, color: b.colorTransform || null, go: g, name: w.name,
           layer: r ? layerRank.get(r.m_SortingLayerID >>> 0) ?? 0 : 0, order: r ? r.m_SortingOrder : 0, z: w.z });
       }
     }
   }
   // Unity's order is the layer, the order in layer, then the farther (larger z) first. Ties stay in the file's order.
   items.sort((p, q) => p.layer - q.layer || p.order - q.order || q.z - p.z);
-  return { camera, items, arrival: root == null ? await zbSceneArrival(gos, comps, transformOf, get, local, worldOf) : null };
+  return { camera, items, arrival: root == null ? await zbSceneArrival(gos, comps, transformOf, get, local, worldOf) : null,
+    floor: root == null ? await zbSceneFloor(file, api, comps, transformOf, get, local, worldOf) : null };
+}
+
+/* Stone Rise's stones. In the scene file every stone is a placeholder (a lit
+   outline and the hair symbol), and its look in play comes from the game's
+   code as a level starts (StoneRiseTile, StoneRiseGrid). The fields of a
+   StoneRiseTile are the renderers of its parts: the glow (_highlight), the
+   symbol (_glyph) and the connectors on its three left edges, over the
+   stone's top. The sprites for them are fields of StoneRiseGrid and
+   StoneRiseController. The glows are found by name in the file of the
+   stones' sprites, since only animation clips point at them.
+   Returns { tiles, sprites } or null for any other scene. A tile is
+   { row, col, x, y, parts: { stone, glow, glyph, upLeft, left, downLeft }, near },
+   a part { go, matrix, z }, rows from the top and columns from the left.
+   `near` is the tile past each of the three connectors, or null.
+   `sprites` is { <name>: { file, pathId } }. */
+async function zbSceneFloor(file, api, comps, transformOf, get, local, worldOf) {
+  const tiles = [], sprites = {}, goOf = new Map();   // goOf: a component's GameObject
+  for (const [g, list] of comps) for (const c of list) goOf.set(c.id, g);
+  const take = (v, fields) => { for (const [k, field] of Object.entries(fields)) { const at = api.target(file, v[field]); if (at) sprites[k] = at; } };
+  for (const [g, list] of comps) for (const c of list) {
+    if (c.classId !== 114) continue;
+    const v = await get(c.id);
+    if (!v) continue;
+    if (v._connectionHorizontalActive) {
+      take(v, { nose: '_nose', noseLit: '_noseActive', hair: '_hair', hairLit: '_hairActive', eyes: '_eyes', eyesLit: '_eyesActive', feet: '_feet', feetLit: '_feetActive',
+        upLeft: '_connectionDiagonalLeft', upLeftLit: '_connectionDiagonalLeftActive', left: '_connectionHorizontal', leftLit: '_connectionHorizontalActive',
+        downLeft: '_connectionDiagonalRight', downLeftLit: '_connectionDiagonalRightActive' });
+    } else if (v._tileTop1) take(v, { stone1: '_tileTop1', stone2: '_tileTop2', stone3: '_tileTop3' });
+    else if (v._glyph && v._diagonalLeft && v._highlight) {
+      const parts = {};
+      for (const [k, p] of [['stone', null], ['glow', v._highlight], ['glyph', v._glyph], ['upLeft', v._diagonalLeft], ['left', v._horizontal], ['downLeft', v._diagonalRight]]) {
+        const go = p ? goOf.get(local(p)) : g;
+        if (go == null || !transformOf.has(go)) continue;
+        const w = await worldOf(transformOf.get(go));
+        parts[k] = { go, matrix: w.m, z: w.z };
+      }
+      if (Object.keys(parts).length === 6) tiles.push({ x: parts.stone.matrix[4], y: parts.stone.matrix[5], parts });
+    }
+  }
+  if (!tiles.length || !sprites.stone1 || !sprites.left) return null;
+  const glows = { tile_glow_ring1: 'glowLit', tile_glow_ring2: 'glowWhite', tile_glow_ring3: 'glowEmpty', column_top_selected: 'solid' };
+  for (const o of api.objects(sprites.stone1.file)) {
+    if (o.classId !== 213) continue;
+    const s = await api.read(sprites.stone1.file, o.pathId);
+    if (glows[s.m_Name]) sprites[glows[s.m_Name]] = { file: sprites.stone1.file, pathId: o.pathId };
+  }
+  // The stones of a row differ by a few units in y, and rows are 64 apart.
+  tiles.sort((a, b) => b.y - a.y);
+  let row = -1, top = Infinity;
+  for (const t of tiles) {
+    if (top - t.y > 25) { row++; top = t.y; }
+    t.row = row;
+  }
+  tiles.sort((a, b) => a.row - b.row || a.x - b.x);
+  tiles.forEach((t, i) => { t.col = i && tiles[i - 1].row === t.row ? tiles[i - 1].col + 1 : 0; });
+  // A connector is halfway to the stone it joins.
+  for (const t of tiles) {
+    t.near = {};
+    for (const e of ['upLeft', 'left', 'downLeft']) {
+      const m = t.parts[e].matrix, x = 2 * m[4] - t.x, y = 2 * m[5] - t.y;
+      t.near[e] = tiles.find(o => o !== t && Math.abs(o.x - x) < 40 && Math.abs(o.y - y) < 25) || null;
+    }
+  }
+  return { tiles, sprites };
 }
 
 /* Where a puzzle's band stands as it comes in: the slots of the scene's

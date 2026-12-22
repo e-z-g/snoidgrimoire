@@ -1,7 +1,9 @@
 // The remake's screenshot reader (js/zb-shot-remake.js) run on PNG files,
 // against scenes drawn by utilities/remake_scenes.mjs and parts drawn by
 // utilities/remake_parts.mjs. Both draw as the pane does, so a reading here
-// is the pane's reading in any browser.
+// is the pane's reading in any browser. Stone Rise is the exception. Its
+// floor is not read here, so its Zoombinis are read against the scene file's
+// placeholder stones.
 //
 //   node utilities/remake_shot_read.mjs SCENES POSES a.png b.png ...
 //

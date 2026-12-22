@@ -1,8 +1,8 @@
 /* page-remake-shot.js -- Scenario's "Screenshot" pane for the 2015 remake:
    a screenshot of the remake, given by the visitor, read back by
    js/zb-shot-remake.js. The reading is the scene and each Zoombini's
-   traits. Beside the screenshot is the scene drawn with the Zoombinis as
-   read.
+   traits, and at Stone Rise the floor (js/zb-shot-remake-floor.js). Beside
+   the screenshot is the scene drawn with the Zoombinis as read.
    =========================================================================
 
    The reader compares the screenshot with every scene as Places has it,
@@ -108,6 +108,19 @@ async function remakeShotParts() {
   return (REMAKE_SHOT_PARTS = { parts, poses });
 }
 
+/* The parts of zbRemakeFloorRead's input that are the same for every
+   screenshot of a scene with a floor (Stone Rise): the matrix from the scene
+   to its drawing, the sprites as steps, and what is in front of the stones. */
+async function remakeFloorPieces(scene) {
+  if (scene.floorPieces) return scene.floorPieces;
+  const at = s => ({ kind: 'sprite', ...s, matrix: [1, 0, 0, 1, 0, 0] });
+  const steps = async items => (await remakeSceneSteps({ ...scene, items }, 768, true)).steps.flat();
+  const { view } = await remakeSceneSteps({ ...scene, items: [] }, 768, true), pics = new Map(), cover = [];
+  for (const [k, s] of Object.entries(scene.floor.sprites)) { const [step] = await steps([at(s)]); if (step) pics.set(k, step); }
+  for (const c of zbRemakeFloorCover(scene)) cover.push({ z: c.z, steps: await steps([c.item]) });
+  return (scene.floorPieces = { view, pics, cover });
+}
+
 async function remakeShotTake(file) {
   if (SHOT_BUSY) return;
   SHOT_BUSY = true;
@@ -128,15 +141,36 @@ async function remakeShotTake(file) {
     const place = zbRemakeShotPlace(img.rgba, img.width, img.height, scenes);
     const best = place.ranked[0];
     // The scene again at its full height, for the Zoombinis.
-    const full = await remakeRasterScene(await remakeScene('level' + best.n));
+    const scene = await remakeScene('level' + best.n);
+    // Stone Rise starts with every stone bare, not with the file's placeholders.
+    let full = await remakeRasterScene(scene.floor ? { ...scene, items: zbRemakeFloorItems(scene, { tiles: [] }) } : scene);
     const { img: shot, f: shrunk } = zbRemakeShotSmaller({ rgba: place.trim.rgba, width: place.trim.width, height: place.trim.height });
-    const f = full.height / REMAKE_SHOT_SMALL, fit = { x0: best.x0 * f, y0: best.y0 * f, scale: best.scale * f * shrunk };
-    const back = zbRemakeShotBackdrop(shot, full, fit);
+    const f = full.height / REMAKE_SHOT_SMALL;
+    let fit = { x0: best.x0 * f, y0: best.y0 * f, scale: best.scale * f * shrunk };
+    let back = zbRemakeShotBackdrop(shot, full, fit), floor = null;
+    // Stone Rise's floor is read before the Zoombinis, since they stand on it.
+    // That is twice, since the capture's colors are fitted on the floor as
+    // read. After the Zoombinis it is read again with their pixels left out.
+    const readFloor = async opts => {
+      const { view, pics, cover } = await remakeFloorPieces(scene);
+      floor = zbRemakeFloorRead(shot, fit, back.gain, view, scene.floor, pics, cover, opts);
+      fit = floor.fit;
+      full = await remakeRasterScene({ ...scene, items: zbRemakeFloorItems(scene, floor) });
+      back = zbRemakeShotBackdrop(shot, full, fit);
+    };
+    if (scene.floor) {
+      note('Reading the floor…');
+      await new Promise(r => setTimeout(r, 30));
+      await readFloor({});
+      await readFloor({});
+    }
     note('Reading the Zoombinis…');
     const { parts, poses } = await remakeShotParts();
     await new Promise(r => setTimeout(r, 30));
     const zoombinis = zbRemakeShotZoombinis(shot, back, parts, poses);
-    REMAKE_SHOT_LAST = { name, width: img.width, height: img.height, read: { place, best, shot, back, zoombinis, parts, fit, sceneW: full.width, sceneH: full.height }, seconds: (performance.now() - t) / 1000 };
+    if (floor) await readFloor({ placed: true, zoombinis: zbRemakeShotCovered(shot.width, shot.height, zoombinis, parts) });
+    const paths = floor && zbRemakeFloorPaths(floor, zoombinis);
+    REMAKE_SHOT_LAST = { name, width: img.width, height: img.height, read: { place, best, shot, back, zoombinis, floor, paths, parts, fit, sceneW: full.width, sceneH: full.height }, seconds: (performance.now() - t) / 1000 };
   } catch (e) {
     REMAKE_SHOT_LAST = { name, error: e.message };
     console.error(e);
@@ -170,6 +204,24 @@ function remakeShotDrawing(r) {
   return c;
 }
 
+/* Stone Rise's floor in words: how many paths and places, and each path. */
+function remakeFloorHtml(paths) {
+  const places = paths.flatMap(p => p.places), taken = places.filter(q => q.zoombini != null).length, lit = places.filter(q => q.look === 'lit').length;
+  const name = q => q.look === 'solid' ? 'start' : q.look === 'symbol' ? `<b>${q.symbol}</b>${q.lit ? ' (lit)' : ''}`
+    : q.zoombini != null ? `Zoombini ${q.zoombini + 1}` : q.look === 'lit' ? 'lit place' : 'empty place';
+  const where = q => q.zoombini != null ? `Zoombini ${q.zoombini + 1}` : q.look === 'solid' ? 'the start' : `row ${q.row + 1}, stone ${q.col + 1}`;
+  let html = `<p>Floor: ${plural(paths.length, 'path')} with ${plural(places.length, 'place')}, ${taken} taken, ${lit} lit.</p>`;
+  if (!paths.length) return html;
+  html += '<div class="wide"><table class="plain"><tr><th>row</th><th>path, from left to right</th></tr>';
+  for (const p of paths) {
+    const rows = [...p.places, ...p.symbols.map(s => s.stone)].map(q => q.row + 1), a = Math.min(...rows), b = Math.max(...rows);
+    const text = p.line ? p.line.map(name).join(', ')
+      : p.symbols.map(s => `${name(s.stone)} between ${s.joins.map(where).join(' and ')}`).join('<br>') || p.places.map(where).join(', ');
+    html += `<tr><td>${a === b ? a : `${a} to ${b}`}</td><td>${text}</td></tr>`;
+  }
+  return html + '</table></div>';
+}
+
 async function remakeShotShow() {
   const out = $('shotOut');
   if (!out || !REMAKE_SHOT_LAST) return;
@@ -193,6 +245,7 @@ async function remakeShotShow() {
   });
   html += '</table></div><p class="note">Beside the screenshot is the scene with each Zoombini as read. The numbers mark the Zoombinis in the table.</p>';
   out.innerHTML = html;
+  if (r.paths) $('shotFrame').insertAdjacentHTML('afterend', remakeFloorHtml(r.paths));
   const frame = $('shotFrame'), drawing = remakeShotDrawing(r), g = drawing.getContext('2d');
   g.font = `bold ${Math.max(12, Math.round(r.shot.height / 40))}px sans-serif`;
   g.textAlign = 'center';

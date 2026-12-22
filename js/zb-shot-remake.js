@@ -1,7 +1,7 @@
 /* zb-shot-remake.js -- a screenshot of the 2015 remake read back: the
    scene it shows and where in the scene.
    =========================================================================
-   Needs zb-shot.js (zbShotTrim) and, in the page, the scenes and parts
+   Needs zb-shot.js (zbShotTrim), zb-raster.js and, in the page, the scenes and parts
    drawn in plain code (remakeRasterScene, zb-raster.js), so that every
    browser reads a screenshot the same way.
 
@@ -328,7 +328,7 @@ function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
     }
     return found.sort((a, b) => b.f - a.f);
   };
-  const fit = (X, Y, base, z0, k0, hold) => {
+  const fit = (X, Y, base, z0, k0, hold, joint) => {
     const z = z0 ? { ...z0, traits: { ...z0.traits } } : { x: X, y: Y, k: k0, flip: false, pose: poses[0], traits: { feet: 0, eyes: 0, nose: 0, hair: 0 } };
     const resized = hold && z0 && hold !== z0.k;
     if (hold) z.k = hold;
@@ -368,6 +368,25 @@ function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
       }
     };
     if (!z0 || resized) nudge(2, Math.round(12 * z.k));
+    // The feet and the pose together, with the head held in its place. Null
+    // where the Zoombini as read is the nearest.
+    if (joint) {
+      const headOf = () => sized(`${z.pose}/zmb_feet_${z.traits.feet}_head`, z.k, z.flip), h0 = headOf(), x0 = z.x, y0 = z.y;
+      let best = null;
+      if (h0) for (const pose of poses) for (let feet = 0; feet < 5; feet++) {
+        z.traits.feet = feet; z.pose = pose;
+        const h = headOf();
+        if (!h) continue;
+        z.x = Math.round(x0 + (h.ox - h.w / 2) - (h0.ox - h0.w / 2));
+        for (const d of [-8, -4, 0, 4, 8]) {
+          z.y = Math.round(y0 + h.oy - h0.oy + d * z.k);
+          const s = sc();
+          if (s < (best ? best.s : cur)) best = { feet, pose, x: z.x, y: z.y, s };
+        }
+      }
+      if (!best || best.feet === z0.traits.feet) return null;
+      z.traits.feet = best.feet; z.pose = best.pose; z.x = best.x; z.y = best.y; cur = best.s;
+    }
     for (let round = 0; round < 4; round++) {
       tryAll('flip', [false, true]);
       if (!hold) tryAll('k', [z.k, Math.round(z.k * 0.92 * 50) / 50, Math.round(z.k * 1.08 * 50) / 50]);
@@ -428,6 +447,17 @@ function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
       out.splice(0, out.length, ...out.filter(z => z.gain >= least));
     }
   }
+  // Other feet under the same head. A head is much higher over a spring than
+  // over a propeller, so a Zoombini read at the wrong height can have a spring
+  // in place of its propeller. The new reading stays only where it explains a
+  // tenth more.
+  out.sort((a, b) => a.y - b.y);
+  for (let i = 0; i < out.length; i++) {
+    const base = new Float32Array(bg);
+    for (let j = 0; j < i; j++) draw(base, out[j], all);
+    const z = fit(out[i].x, out[i].y, base, out[i], null, out[i].held ? out[i].k : null, true);
+    if (z && z.gain > 1.1 * out[i].gain) out[i] = z;
+  }
   // Two fits that drifted onto one Zoombini: the one that explains more stays.
   // A fit far larger than the band's middle size is something else of the
   // skin's color, such as Mirror Machine's beam.
@@ -436,6 +466,24 @@ function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
   for (const z of [...out].filter(z => z.k <= 1.3 * middle).sort((a, b) => b.gain - a.gain))
     if (!kept.some(q => Math.hypot(q.x - z.x, q.y - z.y) < 20 * Math.min(q.k, z.k))) kept.push(z);
   return kept.sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
+/* The pixels of a screenshot, W x H, on a Zoombini as read or its shadow,
+   as a Uint8Array of 1 and 0, with two pixels more all around. */
+function zbRemakeShotCovered(W, H, zoombinis, parts) {
+  const pic = zbRasterNew(W, H), out = new Uint8Array(W * H);
+  for (const z of zoombinis) {
+    const f = z.traits.feet, t = z.traits;
+    for (const n of [`zmb_feet_${f}`, `zmb_feet_${f}_head`, `zmb_feet_${f}_eyes_${t.eyes}`, `zmb_feet_${f}_nose_${t.nose}`, `zmb_feet_${f}_hair_${t.hair}`]) {
+      const p = parts.get(z.pose + '/' + n), kx = z.flip ? -z.k : z.k;
+      if (p) zbRasterStep(pic, { img: p, src: { x: 0, y: 0, w: p.width, h: p.height }, alpha: 1, blend: 0 }, [kx, 0, 0, z.k, z.x - kx * p.ox, z.y - z.k * p.oy]);
+    }
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (pic.acc[4 * (y * W + x) + 3] <= 12) continue;
+    for (let b = Math.max(0, y - 2); b <= Math.min(H - 1, y + 2); b++) out.fill(1, b * W + Math.max(0, x - 2), b * W + Math.min(W, x + 3));
+  }
+  return out;
 }
 
 /* A screenshot over `most` pixels wide shrunk to that width by averaging,
