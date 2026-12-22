@@ -209,10 +209,10 @@ function remakeFloorHtml(paths) {
   const places = paths.flatMap(p => p.places), taken = places.filter(q => q.zoombini != null).length, lit = places.filter(q => q.look === 'lit').length;
   const name = q => q.look === 'solid' ? 'start' : q.look === 'symbol' ? `<b>${q.symbol}</b>${q.lit ? ' (lit)' : ''}`
     : q.zoombini != null ? `Zoombini ${q.zoombini + 1}` : q.look === 'lit' ? 'lit place' : 'empty place';
-  const where = q => q.zoombini != null ? `Zoombini ${q.zoombini + 1}` : q.look === 'solid' ? 'the start' : `row ${q.row + 1}, stone ${q.col + 1}`;
-  let html = `<p>Floor: ${plural(paths.length, 'path')} with ${plural(places.length, 'place')}, ${taken} taken, ${lit} lit.</p>`;
+  const where = q => q.zoombini != null ? `Zoombini ${q.zoombini + 1}` : q.look === 'solid' ? 'the start' : `stone ${q.col + 1} of row ${q.row + 1}`;
+  let html = `<p>The floor has ${plural(paths.length, 'path')} and ${plural(places.length, 'place')}. ${taken} of the places ${taken === 1 ? 'is' : 'are'} taken and ${lit} ${lit === 1 ? 'is' : 'are'} lit.</p>`;
   if (!paths.length) return html;
-  html += '<div class="wide"><table class="plain"><tr><th>row</th><th>path, from left to right</th></tr>';
+  html += '<div class="wide"><table class="plain"><tr><th>row</th><th>path from left to right</th></tr>';
   for (const p of paths) {
     const rows = [...p.places, ...p.symbols.map(s => s.stone)].map(q => q.row + 1), a = Math.min(...rows), b = Math.max(...rows);
     const text = p.line ? p.line.map(name).join(', ')
