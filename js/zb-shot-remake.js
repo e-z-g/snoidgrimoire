@@ -194,8 +194,8 @@ function zbRemakeShotSkin(part) {
    explains enough of its box is drawn into the scene, and the search is then
    over what is left, the largest first, since a small fit can explain part
    of a large Zoombini. Then each is fitted again with those behind it drawn.
-   A band stands at one size, so where most Zoombinis read at one size, one
-   more than 12% off it is fitted again at that size, with its place
+   A band stands at one size, so where most Zoombinis read within 12% of the
+   commonest size, any other is fitted again at that size, with its place
    searched again, and a fit that then explains too little is dropped. In a
    crowd of three at the Allergic Cliffs (20 December 2026), the one at the
    back read at 0.30 of the clips where the band is at 0.46, with the wrong
@@ -432,9 +432,9 @@ function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
   if (opts.hold !== false) {
     const count = new Map();
     for (const z of out) count.set(z.k, (count.get(z.k) || 0) + 1);
-    const [hk, hn] = [...count].sort((a, b) => b[1] - a[1])[0] || [];
+    const [hk] = [...count].sort((a, b) => b[1] - a[1])[0] || [];
     const off = z => Math.abs(z.k / hk - 1) > 0.12;
-    if (2 * hn > out.length && out.some(off)) {
+    if (2 * out.filter(z => !off(z)).length > out.length && out.some(off)) {
       for (const z of out) if (off(z)) z.held = true;
       for (let pass = 0; pass < 2; pass++) {
         out.sort((a, b) => a.y - b.y);
