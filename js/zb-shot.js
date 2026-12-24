@@ -504,9 +504,34 @@ function zbShotSamplePoints(width, height, n, margin) {
    apart, and every offset 8 frame pixels apart are tried, with the
    screenshot averaged over boxes of the same size. The best 24 go on to
    the picture shrunk 4 times, and the best of those to full size, where
-   each of the four numbers moves until no move brings the error down. */
-function zbShotSmoothAlign(rgba, sums, width, height, levels) {
+   each of the four numbers moves until no move brings the error down.
+   With `start` ({ sx, sy, dx, dy }, from zbShotCut), only the moves at
+   full size are made, from there. */
+function zbShotSmoothAlign(rgba, sums, width, height, levels, start = null) {
   const abs = Math.abs;
+  const fine = zbShotSamplePoints(width, height, 2000, 2);
+  const colors = zbShotPointColors(rgba, sums, fine, 0);
+  const at = p => zbShotError(levels[1], fine, colors, p.sx, p.sy, p.dx, p.dy, 90);
+  const settle = (p, d) => {
+    p.error = at(p);
+    const steps = { sx: 0.002 * d * p.sx, sy: 0.002 * d * p.sy, dx: d, dy: d };
+    for (let round = 0; round < 8; round++) {
+      let moved = true;
+      while (moved) {
+        moved = false;
+        for (const k of ['sx', 'sy', 'dx', 'dy']) {
+          for (const sign of [1, -1]) {
+            const q = { ...p, [k]: p[k] + sign * steps[k] };
+            q.error = at(q);
+            if (q.error < p.error) { p = q; moved = true; }
+          }
+        }
+      }
+      for (const k in steps) steps[k] /= 2;
+    }
+    return p;
+  };
+  if (start) return settle({ ...start }, 1);
   const sMin = Math.max(width / ZB_SHOT_W, height / ZB_SHOT_H), sMax = Math.min(4, width / 80, height / 60);
   if (sMax < sMin) return null;
   const pts = zbShotSamplePoints(width, height, 200, 8 * sMax);
@@ -542,32 +567,13 @@ function zbShotSmoothAlign(rgba, sums, width, height, levels) {
     }
   }
   mids.sort((a, b) => a.error - b.error);
-  const fine = zbShotSamplePoints(width, height, 2000, 2);
-  const colors = zbShotPointColors(rgba, sums, fine, 0);
-  const at = p => zbShotError(levels[1], fine, colors, p.sx, p.sy, p.dx, p.dy, 90);
   let best = null;
   const tried = [];
   for (const m of mids) {
     if (tried.length >= 3) break;
     if (!distinct(tried, m, 0.01, 4)) continue;
     tried.push(m);
-    let p = { sx: m.s, sy: m.s, dx: m.dx, dy: m.dy };
-    p.error = at(p);
-    const steps = { sx: 0.004 * m.s, sy: 0.004 * m.s, dx: 2, dy: 2 };
-    for (let round = 0; round < 8; round++) {
-      let moved = true;
-      while (moved) {
-        moved = false;
-        for (const k of ['sx', 'sy', 'dx', 'dy']) {
-          for (const sign of [1, -1]) {
-            const q = { ...p, [k]: p[k] + sign * steps[k] };
-            q.error = at(q);
-            if (q.error < p.error) { p = q; moved = true; }
-          }
-        }
-      }
-      for (const k in steps) steps[k] /= 2;
-    }
+    const p = settle({ sx: m.s, sy: m.s, dx: m.dx, dy: m.dy }, 2);
     if (!best || p.error < best.error) best = p;
   }
   return best;
@@ -1438,8 +1444,11 @@ function zbShotCompressed(frame, pixels, rgb) {
    spread from zbShotBlurFit, from 30 to 60. A compressed frame
    (zbShotCompressed) has `shot.compressed`, its `frame` and `rgb` are in
    zbShotLumaFirst's terms, `display` has the frame's colors as given, and a
-   trait must beat the next by 10 pixels, not 4. */
-function zbShotSmoothRead(rgba, width, height, archives) {
+   trait must beat the next by 10 pixels, not 4. With `found` (zbShotCut's,
+   { place, picture, start }), the frame's position is known. The picture
+   found and its looks are then compared there with the four, and nothing
+   is searched. */
+function zbShotSmoothRead(rgba, width, height, archives, found = null) {
   /* a copy, so that every array the search reads is of one kind. Arrays
      of two kinds slow the loops where the pixels came from elsewhere. */
   rgba = new Uint8Array(rgba);
@@ -1484,7 +1493,7 @@ function zbShotSmoothRead(rgba, width, height, archives) {
           });
           let alike = 0;
           for (let i = 0; i < 4096; i++) alike += Math.min(hist[i], shotHist[i]);
-          if (tried.length && alike > tried[0].alike) others.push({ place: p.key, picture: pic.id, windows, pixels: v.pixels, pal: v.pal, palKeys: v.palKeys, rgb: v.rgb, look: v.about, quarter, alike, arc });
+          if ((found && found.place === p.key && found.picture === pic.id) || (tried.length && alike > tried[0].alike)) others.push({ place: p.key, picture: pic.id, windows, pixels: v.pixels, pal: v.pal, palKeys: v.palKeys, rgb: v.rgb, look: v.about, quarter, alike, arc });
         }
       }
     }
@@ -1492,9 +1501,10 @@ function zbShotSmoothRead(rgba, width, height, archives) {
   others.sort((a, b) => b.alike - a.alike);
   const sums = zbShotSums(rgba, width, height);
   let best = null;
-  for (const t of [...tried.slice(0, 4), ...others.slice(0, 2)]) {
+  const located = found ? tried.slice(4).filter(t => t.place === found.place && t.picture === found.picture) : [];
+  for (const t of [...tried.slice(0, 4), ...located, ...others.slice(0, 2)]) {
     const levels = { 1: zbShotLevel(t.pixels, t.rgb, 1), 4: t.quarter, 16: zbShotLevel(t.pixels, t.rgb, 16) };
-    const a = zbShotSmoothAlign(rgba, sums, width, height, levels);
+    const a = zbShotSmoothAlign(rgba, sums, width, height, levels, found && found.start);
     // Two pictures alike (PICKER tBMP 1001 is the Fleens' forest with a map
     // button): within 1%, the place with a puzzle's reader is chosen.
     const puzzle = k => !!ZB_SHOT_PUZZLES[k];
@@ -1767,20 +1777,57 @@ function zbShotTrim(rgba, width, height, share = 1) {
    `puzzle` likewise. Plain bars around the frame are cut off first
    (zbShotTrim), and `shot.bars` has their widths. A reader's
    `zoombinis` sets their order, as the cliffs' gives them by bridge and
-   the order they crossed in. */
+   the order they crossed in.
+
+   A screenshot with exact colors is read whole first (zbShotExactRead).
+   Any other, and one that way finds no place in, may be of a window, a
+   web page or a phone's screen, or stretched. So the frame is searched for
+   (zbShotLocate) and cut out, and the cut is read. The cut may have exact
+   colors though the page around it has many more. `shot.at` is then where the frame is in the
+   screenshot, { left, top, width, height }. A smoothed screenshot with no
+   frame found is read whole, since it may show too little of the frame
+   for the search. */
 function zbShotRead(rgba, width, height, archives) {
   const t = zbShotTrim(rgba, width, height);
   if (t.width < width || t.height < height) {
     const r = zbShotRead(t.rgba, t.width, t.height, archives);
-    return { ...r, shot: { ...r.shot, bars: { left: t.left, top: t.top, right: width - t.left - t.width, bottom: height - t.top - t.height } } };
+    const at = r.shot.at ? { at: { ...r.shot.at, left: r.shot.at.left + t.left, top: r.shot.at.top + t.top } } : {};
+    return { ...r, shot: { ...r.shot, bars: { left: t.left, top: t.top, right: width - t.left - t.width, bottom: height - t.top - t.height }, ...at } };
   }
-  if (zbShotSmoothed(rgba)) {
-    const r = zbShotSmoothRead(rgba, width, height, archives);
-    if (!r) return { shot: { width, height, scaleX: 1, scaleY: 1, smoothed: true }, place: null, fit: 0, zoombinis: [], puzzle: null };
-    const reader = r.place ? ZB_SHOT_PUZZLES[r.place] : null;
-    const puzzle = reader ? reader(r, r.zoombinis) : null;
-    return { ...r, zoombinis: puzzle && puzzle.zoombinis ? puzzle.zoombinis : r.zoombinis, puzzle };
+  const smoothed = zbShotSmoothed(rgba), exact = smoothed ? null : zbShotExactRead(rgba, width, height, archives);
+  if (exact && exact.place && exact.off <= ZB_SHOT_OFF) return exact;
+  const found = zbShotLocate(rgba, width, height, archives);
+  if (found) {
+    const cut = zbShotCut(rgba, width, height, found), whole = cut.width === width && cut.height === height;
+    const within = r => whole ? r : { ...r, shot: { ...r.shot, at: { left: cut.left, top: cut.top, width: cut.width, height: cut.height } } };
+    if (!whole && !zbShotSmoothed(cut.rgba)) {
+      const r = zbShotExactRead(cut.rgba, cut.width, cut.height, archives);
+      if (r.place && r.off <= ZB_SHOT_OFF) return within(r);
+    }
+    const r = zbShotSmoothWhole(cut.rgba, cut.width, cut.height, archives, cut);
+    if (r.place) return within(r);
   }
+  return exact || zbShotSmoothWhole(rgba, width, height, archives);
+}
+
+/* zbShotSmoothRead's reading, with the place's puzzle read. */
+function zbShotSmoothWhole(rgba, width, height, archives, found = null) {
+  const r = zbShotSmoothRead(rgba, width, height, archives, found);
+  if (!r) return { shot: { width, height, scaleX: 1, scaleY: 1, smoothed: true }, place: null, fit: 0, zoombinis: [], puzzle: null };
+  const reader = r.place ? ZB_SHOT_PUZZLES[r.place] : null;
+  const puzzle = reader ? reader(r, r.zoombinis) : null;
+  return { ...r, zoombinis: puzzle && puzzle.zoombinis ? puzzle.zoombinis : r.zoombinis, puzzle };
+}
+
+/* The most of an exact screenshot's pixels that may be of no color in the
+   place's palette, as the pointer is. A GIF has 256 colors of its encoder's
+   choice, and enough of them are the palette's for half the picture to fit. It
+   is read as a smoothed screenshot is. */
+const ZB_SHOT_OFF = 0.05;
+
+/* A screenshot whose colors are the palette's, in zbShotRead's terms, with
+   `off` the share of the frame's pixels whose color is not in the palette. */
+function zbShotExactRead(rgba, width, height, archives) {
   const shot = zbShotUnscale(rgba, width, height);
   let best = null;
   for (const p of ZB_SHOT_PLACES) {
@@ -1813,13 +1860,15 @@ function zbShotRead(rgba, width, height, archives) {
   }
   const { keys: unused, ...about } = shot;
   if (!best || best.fit < 0.5) return { shot: about, place: null, fit: best ? best.fit : 0, zoombinis: [], puzzle: null };
-  const sheet = zbSnoidSheet(archives.get('ZOOMBINI'));
+  const sheet = zbSnoidSheet(archives.get('ZOOMBINI')), inPalette = new Set(best.palKeys);
+  let shown = 0, other = 0;
+  for (const k of best.keys) if (k >= 0) { shown++; if (!inPalette.has(k)) other++; }
   const fg = zbShotForeground(best.keys, best.pixels, best.palKeys);
   const zoombinis = zbShotGroup(zbShotBestParts(zbShotFindParts(best.keys, fg, sheet, best.palKeys), best.keys, sheet, best.palKeys));
   zbShotInferHidden(best.keys, fg, zoombinis, sheet, best.palKeys);
   const reader = ZB_SHOT_PUZZLES[best.place];
   const puzzle = reader ? reader(best, zoombinis) : null;
-  return { shot: about, place: best.place, picture: best.picture, windows: best.windows, dx: best.dx, dy: best.dy, fit: best.fit,
+  return { shot: about, place: best.place, picture: best.picture, windows: best.windows, dx: best.dx, dy: best.dy, fit: best.fit, off: other / shown,
     keys: best.keys, zoombinis: puzzle && puzzle.zoombinis ? puzzle.zoombinis : zoombinis, puzzle };
 }
 
