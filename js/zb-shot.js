@@ -1110,7 +1110,7 @@ function zbShotSmoothZoombinis(env, tolerance, margin = 4) {
      read left out of the pieces' fit: a Zoombini in Hotel Dimensia's
      doorway covers most of the open door behind it */
   if (env.whole && env.whole.scene) env.whole = { ...env.whole, pixels: env.whole.scene(mask, read) || env.whole.pixels };
-  if (env.whole) zbShotWholeTraits(env, read);
+  if (env.whole) zbShotWholeTraits(env, read, env.whole.lead);
   return read;
 }
 
@@ -1146,13 +1146,36 @@ function zbShotSmoothZoombinis(env, tolerance, margin = 4) {
    The value with the least difference is the trait when it beats the
    next by `lead`, and otherwise the trait is unread. In twelve JPEGs made
    from the screenshots, every right value led by 1,726 or more, and the
-   values of Zoombinis whose part is hidden by 1,253 or less.
+   values of Zoombinis whose part is hidden by 1,253 or less. In a GIF the
+   lead is 4600, since a palette of the encoder's choice may lack a nose's
+   or a spring's color: in seven GIFs of 96 colors the wrong values led by up to 4,537.
 
-   `env.whole` is { colors, pixels, rgb, dx, dy }: the frame's colors as
-   given, the picture's indices, the palette's colors as given, and the
+   `env.whole` is { colors, pixels, rgb, zRgb, blur, dx, dy }: the frame's
+   colors as given, the picture's indices, the palette's colors as the
+   capture tinted them, the same for the Zoombinis, the frame's blur where it
+   was enlarged or shrunk, and the
    frame's offset in the screenshot, which sets where the blocks lie. It
-   sets each Zoombini's place, `traits`, and `whole`, the difference by
-   value for each trait. */
+   sets each Zoombini's place, `traits`, `whole`, the difference by
+   value for each trait, and `nearer`, the difference with the Zoombini
+   drawn over the difference without it. */
+/* A w x h drawing blurred by zbShotBlurFit's 3 x 3 kernel, as red, green,
+   blue and cover, 4 a pixel, the colors times the cover. `get(i, c)` puts
+   pixel i's four in `c`. Past the edges it goes on as at the edge. */
+function zbShotSoft(w, h, blur, get) {
+  const a = new Float32Array(4 * w * h), b = new Float32Array(4 * w * h), c = [0, 0, 0, 0], mid = 1 - 2 * blur;
+  for (let i = 0; i < w * h; i++) { get(i, c); a.set(c, 4 * i); }
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const o = 4 * (y * w + x), l = x ? o - 4 : o, r = x < w - 1 ? o + 4 : o;
+      for (let k = 0; k < 4; k++) b[o + k] = blur * (a[l + k] + a[r + k]) + mid * a[o + k];
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    const up = y ? -4 * w : 0, down = y < h - 1 ? 4 * w : 0;
+    for (let o = 4 * y * w; o < 4 * (y + 1) * w; o++) a[o] = blur * (b[o + up] + b[o + down]) + mid * b[o];
+  }
+  return a;
+}
 /* A standing Zoombini's feet as [pose, x, y], x and y from the body's
    record: the poses in the waiting scripts (ZOOMBINI SCRS 101). */
 const ZB_SHOT_STANDING_FEET = [[1, 0, 0], [2, 0, 0], [2, 0, 1], [2, 0, -1], [3, 0, 0], [3, 0, -1]];
@@ -1164,11 +1187,31 @@ const ZB_SHOT_HOLD = 1.3;
    In the JPEGs of Pizza Pass and Mudball Wall, the two Zoombinis there
    came to 0.34 and 0.51 of the difference without them, and the
    candidates where none stands, in those and Mirror Machine's, to 0.79 or
-   more. */
+   more. In a JPEG of low quality every Zoombini comes less near, so there
+   the bound is 1.15 times the middle one of the Zoombinis read the first
+   time, and one over ZB_SHOT_UNSURE is kept only with three traits read. */
 const ZB_SHOT_UNSURE_SHARE = 0.3, ZB_SHOT_UNSURE = 0.65;
+/* The same for any other candidate, on the second round. In a picture of the
+   Lion's Lair from the web, 307 pixels wide, the Zoombinis there came to
+   0.93 or less, and those read where none stands to 0.94 or more. In the
+   JPEGs at the game's size every Zoombini came to 0.71 or less. */
+const ZB_SHOT_PHANTOM = 0.935;
 function zbShotWholeTraits(env, read, lead = 1500, cap = 40, block = 8, weight = 2) {
   const { sheet, poses, grids } = env, { colors, pixels, rgb, dx, dy } = env.whole, W = ZB_SHOT_W, H = ZB_SHOT_H, abs = Math.abs, min = Math.min;
-  const images = new Map();
+  const images = new Map(), zRgb = env.whole.zRgb || rgb, blur = env.whole.blur || 0;
+  /* in a frame enlarged or shrunk, the picture blurred as the frame is,
+     and each Zoombini's drawing with its edges mixed into what is behind */
+  const picture = blur ? zbShotSoft(W, H, blur, (i, c) => { const p = rgb[pixels[i]]; c[0] = p[0]; c[1] = p[1]; c[2] = p[2]; c[3] = 1; }) : null;
+  const soften = img => {
+    if (!img || !blur) return img;
+    const w = img.width + 2, h = img.height + 2;
+    const soft = zbShotSoft(w, h, blur, (i, c) => {
+      const x = i % w - 1, y = ((i / w) | 0) - 1, v = x < 0 || y < 0 || x >= img.width || y >= img.height ? 0 : img.pixels[y * img.width + x], p = zRgb[v];
+      c[0] = v ? p[0] : 0; c[1] = v ? p[1] : 0; c[2] = v ? p[2] : 0; c[3] = v ? 1 : 0;
+    });
+    if (images.size > 1500) images.clear();
+    return { width: w, height: h, ox: img.ox + 1, oy: img.oy + 1, soft };
+  };
   /* `lift` 1 and up draws the feet as a standing Zoombini's are, in the
      pose ZB_SHOT_STANDING_FEET[lift - 1], whatever feet the pose draws */
   const image = (z, pi, lift = 0) => {
@@ -1181,14 +1224,16 @@ function zbShotWholeTraits(env, read, lead = 1500, cap = 40, block = 8, weight =
       }
       const missing = [], placed = zbSnoidPlacements(sheet, z, tick, missing);
       const img = missing.length ? null : zbSnoidCompose(sheet, placed);
-      images.set(id, img && { ...img, ox: img.ox + poses[pi].body.x, oy: img.oy + poses[pi].body.y });
+      const drawn = soften(img && { ...img, ox: img.ox + poses[pi].body.x, oy: img.oy + poses[pi].body.y });
+      images.set(id, drawn);
     }
     return images.get(id);
   };
   /* the frame's brightness, and its color differences by block */
   const luma = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b, cb = (r, g, b) => -0.169 * r - 0.331 * g + 0.5 * b, cr = (r, g, b) => 0.5 * r - 0.419 * g - 0.081 * b;
   let uniform = null, visit = 0;
-  for (const me of [...read, ...read]) {
+  /* the unsure ones after the rest, whose fit sets how near is enough */
+  for (const me of [...read.filter(z => !z.unsure), ...read.filter(z => z.unsure), ...read]) {
     /* on the second round, the body most of them are drawn with: a band
        that waits is drawn with one body, and a Zoombini given another, a
        head turned with its larger cap, covers its neighbor wrongly */
@@ -1208,13 +1253,23 @@ function zbShotWholeTraits(env, read, lead = 1500, cap = 40, block = 8, weight =
     if (w < 8 || h < 8) continue;
     const scene = new Float32Array(w * h * 3);
     const draw = (img, X, Y) => {
+      const soft = img.soft;
       for (let y = 0; y < img.height; y++) {
         const sy = Y + y - img.oy - y0;
         if (sy < 0 || sy >= h) continue;
+        if (soft) {
+          for (let x = 0; x < img.width; x++) {
+            const i = 4 * (y * img.width + x), a = soft[i + 3], sx = X + x - img.ox - x0;
+            if (!a || sx < 0 || sx >= w) continue;
+            const o = 3 * (sy * w + sx);
+            scene[o] = scene[o] * (1 - a) + soft[i]; scene[o + 1] = scene[o + 1] * (1 - a) + soft[i + 1]; scene[o + 2] = scene[o + 2] * (1 - a) + soft[i + 2];
+          }
+          continue;
+        }
         for (let x = 0; x < img.width; x++) {
           const v = img.pixels[y * img.width + x], sx = X + x - img.ox - x0;
           if (!v || sx < 0 || sx >= w) continue;
-          const c = rgb[v], o = 3 * (sy * w + sx);
+          const c = zRgb[v], o = 3 * (sy * w + sx);
           scene[o] = c[0]; scene[o + 1] = c[1]; scene[o + 2] = c[2];
         }
       }
@@ -1225,7 +1280,9 @@ function zbShotWholeTraits(env, read, lead = 1500, cap = 40, block = 8, weight =
     const under = new Float32Array(w * h * 3), place = read.indexOf(me);
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        const c = rgb[pixels[(y0 + y) * W + x0 + x]], o = 3 * (y * w + x);
+        const i = (y0 + y) * W + x0 + x, o = 3 * (y * w + x);
+        if (picture) { under[o] = picture[4 * i]; under[o + 1] = picture[4 * i + 1]; under[o + 2] = picture[4 * i + 2]; continue; }
+        const c = rgb[pixels[i]];
         under[o] = c[0]; under[o + 1] = c[1]; under[o + 2] = c[2];
       }
     }
@@ -1349,11 +1406,21 @@ function zbShotWholeTraits(env, read, lead = 1500, cap = 40, block = 8, weight =
     }
     /* an unsure one, settled once, is kept where the scene with it drawn
        comes nearer the frame than without it by ZB_SHOT_UNSURE */
+    me.nearer = differ(me.z, me.pi) / differ(null);
     if (me.unsure) {
-      const drawn = differ(me.z, me.pi), none = differ(null);
       me.unsure = false;
-      if (drawn > ZB_SHOT_UNSURE * none) { me.out = true; continue; }
+      const sure = read.filter(z => z !== me && !z.out && !z.unsure && z.nearer != null).map(z => z.nearer).sort((a, b) => a - b);
+      const enough = sure.length < 3 ? ZB_SHOT_UNSURE : Math.max(ZB_SHOT_UNSURE, Math.min(ZB_SHOT_PHANTOM - 0.05, 1.15 * sure[sure.length >> 1]));
+      if (me.nearer > enough) { me.out = true; continue; }
+      me.weak = me.nearer > ZB_SHOT_UNSURE;
     }
+    /* two read of one Zoombini: the one that fits worse goes */
+    if (visit > read.length) {
+      const twin = read.find(z => z !== me && !z.out && abs(z.x - me.x) <= 5 && abs(z.y - me.y) <= 5);
+      if (twin && twin.nearer <= me.nearer) { me.out = true; continue; }
+      if (twin) twin.out = true;
+    }
+    if (visit > read.length && me.nearer > ZB_SHOT_PHANTOM) { me.out = true; continue; }
     me.whole = {};
     for (const k of ZB_SHOT_TRAITS) {
       const by = [1, 2, 3, 4, 5].map(v => {
@@ -1368,10 +1435,11 @@ function zbShotWholeTraits(env, read, lead = 1500, cap = 40, block = 8, weight =
       me.traits[k] = next - least >= lead ? value : null;
       if (me.traits[k]) me.z[k] = value;
     }
+    if (visit > read.length && me.weak && ZB_SHOT_TRAITS.filter(k => me.traits[k]).length < 3) { me.out = true; continue; }
     Object.assign(me, { pose: poses[me.pi].from, tick: poses[me.pi].tick, body: poses[me.pi].body, facing: poses[me.pi].facing });
   }
   for (let i = read.length - 1; i >= 0; i--) if (read[i].out) read.splice(i, 1);
-  for (const me of read) { delete me.unsure; delete me.out; }
+  for (const me of read) { delete me.unsure; delete me.weak; delete me.out; }
 }
 
 /* A color with its brightness first and its two color differences at
@@ -1520,6 +1588,7 @@ function zbShotSmoothRead(rgba, width, height, archives, found = null) {
   let frame = zbShotSmoothFrame(rgba, width, height, best), rgb = zbShotTint(frame, best.pixels, best.rgb), display = null;
   // A frame at the game's size was not enlarged, so its many colors are
   // a compressed picture's, whatever its errors.
+  // A GIF, whose colors are its encoder's, reads best that way too.
   const compressed = (best.sx === 1 && best.sy === 1) || zbShotCompressed(frame, best.pixels, rgb) || zbShotHalfColor(rgba, width, height);
   /* In a JPEG a picture's brightness overall is as it was, though its
      detail is smeared. So in a compressed frame the look is the picture's
@@ -1548,6 +1617,7 @@ function zbShotSmoothRead(rgba, width, height, archives, found = null) {
       rgb = zbShotTint(frame, best.pixels, best.rgb);
     }
   }
+  const tinted = rgb;
   if (compressed) {
     display = frame;
     frame = Float32Array.from(frame);
@@ -1563,7 +1633,8 @@ function zbShotSmoothRead(rgba, width, height, archives, found = null) {
   const bare = zbShotBare(frame, best.pixels, rgb, blur, tolerance);
   // The Zoombinis' colors as shown, for reading them only: a puzzle's
   // reader draws its pieces in the same range in the palette's colors.
-  const zRgb = compressed ? rgb : zbShotSpriteTint(frame, bare, rgb);
+  const zTinted = zbShotSpriteTint(display || frame, bare, tinted);
+  const zRgb = zTinted === tinted ? rgb : compressed ? zTinted.map(c => zbShotLumaFirst(c[0], c[1], c[2])) : zTinted;
   const zBare = zRgb === rgb ? bare : zbShotBare(frame, best.pixels, zRgb, blur, tolerance);
   let shown = 0, same = 0;
   for (let i = 0; i < bare.length; i++) {
@@ -1585,7 +1656,7 @@ function zbShotSmoothRead(rgba, width, height, archives, found = null) {
   const scene = (skip, read) => ZB_SHOT_SCENES[best.place] ? ZB_SHOT_SCENES[best.place](zbShotEnv(out), best.pixels, skip, read)
     : zbShotSceneShown(zbShotEnv(out), best.pixels, skip);
   out.zoombinis = zbShotSmoothZoombinis({ frame, bare: zBare, sheet, rgb: zRgb, palKeys, blur, poses, families, grids, stands: zbShotStands(best.place, best.arc), share: compressed ? 0.5 : 0.55,
-    whole: compressed ? { colors: display, pixels: best.pixels, scene, rgb: best.rgb, dx: best.sx === 1 && best.sy === 1 ? Math.round(best.dx) : 0, dy: best.sx === 1 && best.sy === 1 ? Math.round(best.dy) : 0 } : null }, tolerance, compressed ? 10 : 4);
+    whole: compressed ? { colors: display, pixels: best.pixels, scene, rgb: tinted, zRgb: zTinted, lead: zbShotSmoothed(rgba) ? 1500 : 4600, blur: best.sx === 1 && best.sy === 1 ? 0 : blur, dx: best.sx === 1 && best.sy === 1 ? Math.round(best.dx) : 0, dy: best.sx === 1 && best.sy === 1 ? Math.round(best.dy) : 0 } : null }, tolerance, compressed ? 10 : 4);
   out.tolerance = tolerance;
   return out;
 }
@@ -1800,9 +1871,11 @@ function zbShotRead(rgba, width, height, archives) {
   if (found) {
     const cut = zbShotCut(rgba, width, height, found), whole = cut.width === width && cut.height === height;
     const within = r => whole ? r : { ...r, shot: { ...r.shot, at: { left: cut.left, top: cut.top, width: cut.width, height: cut.height } } };
-    if (!whole && !zbShotSmoothed(cut.rgba)) {
-      const r = zbShotExactRead(cut.rgba, cut.width, cut.height, archives);
-      if (r.place && r.off <= ZB_SHOT_OFF) return within(r);
+    if (!zbShotSmoothed(cut.rgba)) {
+      const r = whole ? null : zbShotExactRead(cut.rgba, cut.width, cut.height, archives);
+      if (r && r.place && r.off <= ZB_SHOT_OFF) return within(r);
+      const back = zbShotRestored(cut, archives), b = back && zbShotExactRead(back, cut.width, cut.height, archives, true);
+      if (b && b.place && b.off <= ZB_SHOT_OFF / 10) return within({ ...b, shot: { ...b.shot, restored: true } });
     }
     const r = zbShotSmoothWhole(cut.rgba, cut.width, cut.height, archives, cut);
     if (r.place) return within(r);
@@ -1826,8 +1899,10 @@ function zbShotSmoothWhole(rgba, width, height, archives, found = null) {
 const ZB_SHOT_OFF = 0.05;
 
 /* A screenshot whose colors are the palette's, in zbShotRead's terms, with
-   `off` the share of the frame's pixels whose color is not in the palette. */
-function zbShotExactRead(rgba, width, height, archives) {
+   `off` the share of the frame's pixels whose color is not in the palette.
+   `restored` is for one whose colors zbShotRestored put back, and a place's
+   reader has it as the frame's `restored`. */
+function zbShotExactRead(rgba, width, height, archives, restored = false) {
   const shot = zbShotUnscale(rgba, width, height);
   let best = null;
   for (const p of ZB_SHOT_PLACES) {
@@ -1867,7 +1942,7 @@ function zbShotExactRead(rgba, width, height, archives) {
   const zoombinis = zbShotGroup(zbShotBestParts(zbShotFindParts(best.keys, fg, sheet, best.palKeys), best.keys, sheet, best.palKeys));
   zbShotInferHidden(best.keys, fg, zoombinis, sheet, best.palKeys);
   const reader = ZB_SHOT_PUZZLES[best.place];
-  const puzzle = reader ? reader(best, zoombinis) : null;
+  const puzzle = reader ? reader({ ...best, restored }, zoombinis) : null;
   return { shot: about, place: best.place, picture: best.picture, windows: best.windows, dx: best.dx, dy: best.dy, fit: best.fit, off: other / shown,
     keys: best.keys, zoombinis: puzzle && puzzle.zoombinis ? puzzle.zoombinis : zoombinis, puzzle };
 }

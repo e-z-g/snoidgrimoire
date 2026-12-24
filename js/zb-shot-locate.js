@@ -320,6 +320,105 @@ function zbShotLocate(rgba, width, height, archives, atLeast = ZB_SHOT_LOCATE_AL
   return { place: of.place, picture: of.picture, sx, sy, x, y, alike, near };
 }
 
+/* A cut (zbShotCut) with the program's colors put back, or null. A Mac's
+   screenshot is in its screen's color profile, where each of the palette's
+   colors is one other color. The cut's pixels are
+   counted by the picture's color at their place. Where nearly every color of
+   the picture has a color of the cut to itself (ZB_SHOT_RESTORE), each goes back
+   to the palette's. The colors on no part of the picture, as a red nose may
+   be, go to the palette's color nearest a curve through the known ones. In a
+   GIF of fewer colors than the palette, two of the picture's colors are often one,
+   so it is not one of these. */
+const ZB_SHOT_RESTORE = 0.85;
+function zbShotRestored(cut, archives) {
+  const { rgba, width, height, start } = cut, arc = archives.get(cut.place), W = ZB_SHOT_W, H = ZB_SHOT_H;
+  const pic = zbShotPictures(arc, cut.place).find(p => p.id === cut.picture);
+  const bare = decodeBitmapResource(arc.get('tBMP', pic.id)).frames[0].pixels, pal = zbPalette(parsePaletteResource(arc.get('SHPL', pic.palette), 'SHPL'));
+  const looks = [true, false].flatMap(windows => [{ pixels: bare, rgb: zbShotPaletteRgb(pal, windows) }, ...zbShotOtherLooks(cut.place, arc, pic.id, pal, windows)]);
+  const code = o => (rgba[o] << 16) | (rgba[o + 1] << 8) | rgba[o + 2];
+  /* the commonest color of the cut for each of the picture's, with the frame moved by (mx, my) */
+  const count = (pixels, mx, my, step) => {
+    const by = new Map();
+    let shown = 0, top = 0;
+    for (let y = 0; y < height; y += step) {
+      const Y = Math.floor((y + 0.5) / start.sy + start.dy + my);
+      if (Y < 0 || Y >= H) continue;
+      for (let x = 0; x < width; x += step) {
+        const X = Math.floor((x + 0.5) / start.sx + start.dx + mx);
+        if (X < 0 || X >= W) continue;
+        const v = pixels[Y * W + X], c = code(4 * (y * width + x));
+        if (!by.has(v)) by.set(v, new Map());
+        by.get(v).set(c, (by.get(v).get(c) || 0) + 1);
+        shown++;
+      }
+    }
+    const pairs = [];
+    for (const [v, colors] of by) {
+      const [c, n] = [...colors].reduce((a, b) => (b[1] > a[1] ? b : a));
+      top += n;
+      let all = 0;
+      for (const k of colors.values()) all += k;
+      if (all * step * step >= 100 && n >= 0.3 * all) pairs.push([v, [c >> 16, (c >> 8) & 255, c & 255], n]);
+    }
+    return { share: shown ? top / shown : 0, pairs };
+  };
+  let best = null;
+  for (const pixels of new Set(looks.map(l => l.pixels))) {
+    for (let my = -1; my <= 1; my += 0.5) for (let mx = -1; mx <= 1; mx += 0.5) {
+      const c = count(pixels, mx, my, 3);
+      if (!best || c.share > best.share) best = { ...c, pixels, mx, my };
+    }
+  }
+  const { pairs, share } = count(best.pixels, best.mx, best.my, 1);
+  if (share < 0.4 || pairs.length < 30 || new Set(pairs.map(p => p[1].join())).size < ZB_SHOT_RESTORE * pairs.length) return null;
+  /* the look and the program whose colors are nearest the cut's */
+  const apart = l => pairs.reduce((e, [v, c, n]) => e + n * (Math.abs(l.rgb[v][0] - c[0]) + Math.abs(l.rgb[v][1] - c[1]) + Math.abs(l.rgb[v][2] - c[2])), 0);
+  const { rgb } = looks.filter(l => l.pixels === best.pixels).map(l => ({ rgb: l.rgb, e: apart(l) })).reduce((a, b) => (b.e < a.e ? b : a));
+  /* the curve: each of the palette's three channels as a quadratic in the cut's three, by least squares */
+  const terms = c => { const [r, g, b] = c.map(x => x / 255); return [1, r, g, b, r * r, g * g, b * b, r * g, r * b, g * b]; }, T = 10;
+  const curve = list => {
+    const M = Array.from({ length: T }, () => new Float64Array(T + 3));
+    for (const [v, c] of list) {
+      const t = terms(c);
+      for (let i = 0; i < T; i++) { for (let j = 0; j < T; j++) M[i][j] += t[i] * t[j]; for (let k = 0; k < 3; k++) M[i][T + k] += t[i] * (rgb[v][k] - c[k]); }
+    }
+    /* The curve is of the change from the cut's color, held near no change,
+       so that a color unlike any on the picture is not moved far. */
+    for (let i = 0; i < T; i++) M[i][i] += (i < 4 ? 0.0002 : 0.002) * list.length;
+    for (let i = 0; i < T; i++) {
+      let p = i;
+      for (let j = i + 1; j < T; j++) if (Math.abs(M[j][i]) > Math.abs(M[p][i])) p = j;
+      [M[i], M[p]] = [M[p], M[i]];
+      for (let j = 0; j < T; j++) if (j !== i) { const f = M[j][i] / M[i][i]; for (let k = i; k < T + 3; k++) M[j][k] -= f * M[i][k]; }
+    }
+    return c => { const t = terms(c); return [0, 1, 2].map(k => t.reduce((s, x, i) => s + x * M[i][T + k] / M[i][i], c[k])); };
+  };
+  /* A color of the picture mostly under other things is paired with one of
+     theirs. Such a pair is far off the curve through the rest, so the
+     farthest are left out, three times over. */
+  let kept = pairs, back = curve(kept);
+  for (const far of [60, 30, 15]) {
+    kept = pairs.filter(([v, c]) => { const b = back(c); return Math.abs(b[0] - rgb[v][0]) + Math.abs(b[1] - rgb[v][1]) + Math.abs(b[2] - rgb[v][2]) <= far; });
+    if (kept.length < 30) return null;
+    back = curve(kept);
+  }
+  /* of two pairs with one color, the one of more pixels */
+  kept.sort((a, b) => a[2] - b[2]);
+  const known = new Map(kept.map(([v, c]) => [(c[0] << 16) | (c[1] << 8) | c[2], rgb[v]])), out = new Uint8Array(rgba);
+  for (let o = 0; o < out.length; o += 4) {
+    const at = code(o);
+    if (!known.has(at)) {
+      const c = back([at >> 16, (at >> 8) & 255, at & 255]);
+      let near = null, least = 100;
+      for (let v = 0; v < 256; v++) { const d = Math.abs(rgb[v][0] - c[0]) + Math.abs(rgb[v][1] - c[1]) + Math.abs(rgb[v][2] - c[2]); if (d < least) { least = d; near = rgb[v]; } }
+      known.set(at, near);
+    }
+    const c = known.get(at);
+    if (c) { out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; }
+  }
+  return out;
+}
+
 /* The part of a screenshot inside the frame found, for reading it:
    { rgba, width, height, left, top, place, picture, start }. Only whole
    pixels of the frame are in it. `start` is zbShotSmoothAlign's, where the

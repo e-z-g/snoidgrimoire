@@ -128,6 +128,11 @@ function zbShotFleensSitting(env, zoombinis) {
       if (!best || f.fit > best.fit) best = f;
     }
     if (!best || best.fit < (env.smoothed ? 0.55 : 0.6) || best.known < 150) continue;
+    // In a JPEG the leaves are within the tolerance of a Zoombini's colors,
+    // so an empty place is one where the bare picture fits as well.
+    let picture = 0;
+    for (const part of ZB_SHOT_TRAITS) picture += zbShotPictureFit(env, best.parts[part].drawing, x, y + best.parts[part].dy, null).close;
+    if (picture >= best.matched) continue;
     const traits = {};
     for (const part of ZB_SHOT_TRAITS) traits[part] = zbShotFleensTrait(env, best.parts[part]);
     out.push({ x, y, traits, sitting: true });
