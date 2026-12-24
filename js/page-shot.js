@@ -25,9 +25,9 @@ SCENARIO_PANES.screenshot = function shotPane(view) {
     + 'At a puzzle it also shows the puzzle’s pieces as they stand and the hidden rules that fit them.</p>'
     + '<div class="shotdrop" id="shotDrop"><label class="btn">Choose a screenshot<input type="file" accept="image/*" id="shotFile" hidden></label>'
     + ' <span class="note">or drop one here or paste one.</span></div>'
-    + '<p class="note">A screenshot taken straight from the screen is readable at any size. '
-    + 'It also reads one that a browser or a forum enlarged or shrank with smoothing. It reads one saved as a JPEG too. '
-    + 'Such a reading needs several seconds. A Zoombini mostly hidden behind others may go unread. '
+    + '<p class="note">The game may be at any size. It may be in a window, on a web page, or on a phone’s screen. '
+    + 'A resized screenshot is readable. A JPEG and a GIF are readable too. Such a reading may need half a minute. '
+    + 'Some traits may go unread in a small or blurry screenshot. A Zoombini mostly hidden behind others may go unread too. '
     + 'A photo of a screen is not readable.</p>'
     + '<div id="shotOut"></div>';
   $('shotFile').addEventListener('change', e => {
@@ -129,7 +129,9 @@ function shotShow() {
   const scale = s.smoothed ? (same ? `, at the game’s size.${lossy}` : `, ${s.scaleX < 1 ? 'shrunk to' : 'enlarged'} ${factor} with smoothing.${lossy}`)
     : same ? ', pixel for pixel.'
     : `, enlarged ${factor}.`;
-  html += `<p>The screenshot is ${L.width} × ${L.height}${s.bars ? ', with plain bars around the frame' : ''}. ${size}${scale}`;
+  const where = s.at ? `. The game’s part of it is ${s.at.width} × ${s.at.height}` : s.bars ? ', with plain bars around the frame' : '';
+  const restored = s.restored ? ' Its colors were changed by a screen’s color profile. The picture below has the program’s colors.' : '';
+  html += `<p>The screenshot is ${L.width} × ${L.height}${where}. ${size}${scale}${restored}`;
   if (!r.place) {
     out.innerHTML = html + ' No picture of the game’s matches it. A readable screenshot is of a puzzle, a camp, Zoombini Isle, the map, or a passage between places.</p>';
     return;

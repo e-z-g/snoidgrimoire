@@ -1194,7 +1194,10 @@ const ZB_SHOT_UNSURE_SHARE = 0.3, ZB_SHOT_UNSURE = 0.65;
 /* The same for any other candidate, on the second round. In a picture of the
    Lion's Lair from the web, 307 pixels wide, the Zoombinis there came to
    0.93 or less, and those read where none stands to 0.94 or more. In the
-   JPEGs at the game's size every Zoombini came to 0.71 or less. */
+   JPEGs at the game's size every Zoombini came to 0.71 or less. In a clearer
+   picture the bound is 1.5 times the middle one of the Zoombinis, at least
+   0.8. In Mirror Machine's screenshot shrunk to 400 pixels the Zoombinis
+   came to 0.5 or less, and the six read where none stands to 0.84 or more. */
 const ZB_SHOT_PHANTOM = 0.935;
 function zbShotWholeTraits(env, read, lead = 1500, cap = 40, block = 8, weight = 2) {
   const { sheet, poses, grids } = env, { colors, pixels, rgb, dx, dy } = env.whole, W = ZB_SHOT_W, H = ZB_SHOT_H, abs = Math.abs, min = Math.min;
@@ -1420,7 +1423,10 @@ function zbShotWholeTraits(env, read, lead = 1500, cap = 40, block = 8, weight =
       if (twin && twin.nearer <= me.nearer) { me.out = true; continue; }
       if (twin) twin.out = true;
     }
-    if (visit > read.length && me.nearer > ZB_SHOT_PHANTOM) { me.out = true; continue; }
+    if (visit > read.length) {
+      const all = read.filter(z => !z.out && z.nearer != null).map(z => z.nearer).sort((a, b) => a - b);
+      if (me.nearer > Math.min(ZB_SHOT_PHANTOM, Math.max(0.8, 1.5 * all[all.length >> 1]))) { me.out = true; continue; }
+    }
     me.whole = {};
     for (const k of ZB_SHOT_TRAITS) {
       const by = [1, 2, 3, 4, 5].map(v => {

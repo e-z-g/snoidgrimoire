@@ -76,8 +76,9 @@ function zbShotLillyPads(env, skip) {
         if (!best || fit.value > best.fit.value) { next = best; best = { look, fit }; } else if (!next || fit.value > next.fit.value) next = { look, fit };
       }
       fits[row * 12 + col] = best.fit.fit;
-      /* read where most of the pad shows and fits, and no other look fits as well */
-      if (best.fit.shown < 0.6 || best.fit.fit < 0.85 || best.fit.value - next.fit.value < 4) { unread++; continue; }
+      /* read where most of the pad shows and fits, and no other look fits as
+         well. Smoothing blurs a pad's edge, so there less of it fits. */
+      if (best.fit.shown < 0.6 || best.fit.fit < (env.smoothed ? 0.6 : 0.85) || best.fit.value - next.fit.value < 4) { unread++; continue; }
       pads.pattern[row][col] = best.look.pattern;
       pads.shape[row][col] = best.look.shape;
       pads.color[row][col] = best.look.color;
@@ -106,7 +107,7 @@ function zbShotLillyToads(env, skip) {
       const fit = zbShotDrawingFit(env, drawing, 0, 0, skip);
       if (!best || fit.value > best.fit.value) { next = best; best = { tattoo, fit }; } else if (!next || fit.value > next.fit.value) next = { tattoo, fit };
     }
-    if (best.fit.shown >= 0.6 && best.fit.fit >= 0.85 && best.fit.value > next.fit.value) out.push({ toad, tattoo: best.tattoo, fit: best.fit.fit });
+    if (best.fit.shown >= 0.6 && best.fit.fit >= (env.smoothed ? 0.6 : 0.85) && best.fit.value - next.fit.value > (env.smoothed ? 10 : 0)) out.push({ toad, tattoo: best.tattoo, fit: best.fit.fit });
   }
   return out;
 }

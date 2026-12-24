@@ -523,11 +523,19 @@ function zbShotHotel(frame, read) {
     return { zoombinis, level: null, state: { view: 'near', level: null }, lines, link: null };
   }
   let level = frame.look.level;
-  const turnedAway = frame.look.turnedAway;
+  let turnedAway = frame.look.turnedAway;
   const boarded = level === 2 || level === 3 ? zbShotHotelBoards(env, false) : [];
   if (boarded.length) level = 3;
-  const chances = ZB_HOTEL_LAST_STEP - ZB_HOTEL_FIRST_STEP[level - 1];
   const clock = level === 4 ? null : zbShotHotelClock(env);
+  /* Where the program's colors were put back (zbShotRestored), the
+     darkness may be the screen's color profile too. There the level is 3
+     only with a board on a room, and how many were turned away is from the
+     clock. */
+  if (frame.restored) {
+    if (level === 3 && !boarded.length) level = 2;
+    if (clock != null && clock >= ZB_HOTEL_FIRST_STEP[level - 1]) turnedAway = clock - ZB_HOTEL_FIRST_STEP[level - 1];
+  }
+  const chances = ZB_HOTEL_LAST_STEP - ZB_HOTEL_FIRST_STEP[level - 1];
 
   /* the rooms whose door is open, and the Zoombinis that stand in them */
   const open = new Map();
