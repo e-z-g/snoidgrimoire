@@ -28,7 +28,9 @@
    through all five values, and once placed it blinks the value it gives.
    In one frame a step looks like a part that sets the value it shows, so
    the reader reads every part as a set, and where no placement works it
-   tries each part read as a step.
+   tries the parts as steps, one a filter at most and the fewest first
+   (zbShotSmokeSteps). Where none works even so, the filters may be the
+   ones the program deals wrong for a Zoombini riding alone (zbSmokeGrid).
 
    The level. A reflection in the mirror facing out, or reflections on
    the wall, mean level 1 or 2, and level 2 when filters stand in its four
@@ -154,14 +156,43 @@ const zbShotSmokeFilter = t => ({ traits: t.slice(), cycle: -1 });
 /* What a filter gives, in words: "gives a cap and sunglasses". */
 const zbShotSmokeGives = t => zbSmokeFilterWords(zbShotSmokeFilter(t)) || 'shows no part';
 
+/* The filters read with some of their parts as steps, one a filter at most:
+   the first choice with a placement that works, the fewest steps first, as
+   { filters, placements, steps: [{ filter, trait }] }, or null where no
+   choice has one. A filter shows one or two parts, so there are at most
+   3 ** 6 choices. */
+function zbShotSmokeSteps(filters, pairs) {
+  let choices = [{ filters: [], steps: [] }];
+  filters.forEach((f, i) => {
+    choices = choices.flatMap(c => [{ filters: [...c.filters, f], steps: c.steps },
+      ...f.traits.flatMap((v, t) => (v ? [{ filters: [...c.filters, { traits: f.traits.map((w, k) => (k === t ? 0 : w)), cycle: t }], steps: [...c.steps, { filter: i, trait: t }] }] : []))]);
+  });
+  choices.sort((a, b) => a.steps.length - b.steps.length);
+  for (const c of choices) {
+    const placements = zbSmokePlacements(c.filters, pairs);
+    if (placements.length) return { ...c, placements };
+  }
+  return null;
+}
+/* The traits that no placement brings together, each looked at alone and
+   with every part read as a value and as a step. */
+function zbShotSmokeApart(filters, pairs) {
+  return [0, 1, 2, 3].filter(t => {
+    const only = v => v.map((w, k) => (k === t ? w : 0));
+    return !zbShotSmokeSteps(filters.map(f => ({ traits: only(f.traits), cycle: -1 })), pairs.map(pair => pair.map(only)));
+  });
+}
+
 /* Mirror Machine. Reads the reflections on the wall, the filters, the
    reflection in the mirror, the image beside the cart and the center
    crystal's two images, and sets `where` on each Zoombini. Returns
    { level, levels, reflections, filters, mirror, second, image, center,
-   cart, waiting, matches, placements, stepped, zoombinis, state, lines,
-   link }: `levels` the levels the screenshot allows, `reflections` the
+   cart, waiting, matches, placements, stepped, impossible, zoombinis,
+   state, lines, link }: `levels` the levels the screenshot allows, `reflections` the
    eight on the wall (null where a place is empty), `filters` { home,
-   cart, mirror }. */
+   cart, mirror }, `stepped` the parts read as steps (zbShotSmokeSteps's
+   `steps`) or null, and `impossible` true where a Zoombini rides alone and
+   no placement works. */
 function zbShotSmoke(frame, zoombinis) {
   const env = zbShotEnv(frame), arc = frame.arc, skip = zbShotCovered(zoombinis);
   const sheet = { sprites: decodeBitmapResource(arc.get('tBMP', ZB_SHOT_SMOKE.sheet)).frames, xs: parseRegs(arc.get('REGS', ZB_SHOT_SMOKE.regs)),
@@ -201,7 +232,7 @@ function zbShotSmoke(frame, zoombinis) {
   const upper = t => t.replace(/^./, c => c.toUpperCase());
   lines.push(upper(`${count(cart.length, 'Zoombini is', 'Zoombinis are')} in the cart${waiting.length ? ` and ${count(waiting.length, 'waits', 'wait')} on the ledges` : ''}.`));
 
-  let matches = null, placements = null, filters, stepped = null;
+  let matches = null, placements = null, filters, stepped = null, impossible = false;
   if (!high) {
     filters = { cart: cartSide, mirror: mirrorSide };
     if (onWall) lines.push(`${count(onWall, 'reflection is', 'reflections are')} on the wall.`.replace(/^./, c => c.toUpperCase()));
@@ -237,7 +268,7 @@ function zbShotSmoke(frame, zoombinis) {
   } else {
     filters = { home: homes, cart: cartSide, mirror: mirrorSide };
     const all = [...homes.filter(Boolean), ...cartSide.map(f => f.traits), ...mirrorSide.map(f => f.traits)];
-    lines.push(`${count(atHome, 'filter is', 'filters are')} at home on the wall, ${count(cartSide.length, 'stands', 'stand')} on the cart’s side and ${count(mirrorSide.length, 'stands', 'stand')} on the mirror’s side.`.replace(/^./, c => c.toUpperCase()));
+    lines.push(`${count(atHome, 'filter is', 'filters are')} at home on the wall, ${cartSide.length ? count(cartSide.length, 'stands', 'stand') : 'none'} on the cart’s side and ${mirrorSide.length ? count(mirrorSide.length, 'stands', 'stand') : 'none'} on the mirror’s side.`.replace(/^./, c => c.toUpperCase()));
     if (mirror) lines.push(`The reflection in the mirror is ${zbZoombiniWords(zbSmokeObj(mirror.traits))}.`);
     if (second) lines.push(`The second reflection, beside the mirror, is ${zbZoombiniWords(zbSmokeObj(second.traits))}.`);
     /* the pairs: the first in line (the image beside the cart) with the
@@ -247,34 +278,30 @@ function zbShotSmoke(frame, zoombinis) {
     if (first && mirror && mirror.parts === 4) pairs.push([first, mirror.traits]);
     if (pairs.length && second && second.parts === 4 && cart[1] && zbShotSmokeOf(cart[1])) pairs.push([zbShotSmokeOf(cart[1]), second.traits]);
     if (pairs.length && all.length === 6) {
-      const fs = all.map(zbShotSmokeFilter);
-      placements = zbSmokePlacements(fs, pairs);
-      if (!placements.length) {
-        /* each part read as a step in turn */
-        for (let f = 0; f < 6 && !placements.length; f++) {
-          for (let c = 0; c < 4 && !placements.length; c++) {
-            if (!all[f][c]) continue;
-            const trial = fs.map((g, i) => (i === f ? { traits: g.traits.map((v, k) => (k === c ? 0 : v)), cycle: c } : g));
-            const found = zbSmokePlacements(trial, pairs);
-            if (found.length) { placements = found; stepped = { filter: f, trait: c }; }
-          }
-        }
-      }
+      const fs = all.map(zbShotSmokeFilter), read = zbShotSmokeSteps(fs, pairs);
+      placements = read ? read.placements : [];
+      stepped = read && read.steps.length ? read.steps : null;
       const homeAt = homes.map((h, k) => (h ? k : -1)).filter(k => k >= 0);
       const name = i => (i < atHome ? `the ${ZB_SMOKE_FILTER_HOMES[homeAt[i]].name} filter`
         : i < atHome + cartSide.length ? `the cart side’s ${ZB_SHOT_SMOKE_NTH[i - atHome]} filter`
           : `the mirror side’s ${ZB_SHOT_SMOKE_NTH[i - atHome - cartSide.length]} filter`);
-      if (stepped) lines.push(`No placement works with every part read as a value the filter gives. With ${name(stepped.filter)} read as a step of the ${ZB_TRAIT_KINDS[stepped.trait]}, ${placements.length} do.`);
+      if (stepped) lines.push(`No placement works with every part read as a value the filter gives. With ${zbWordsOr(stepped.map(s => `${name(s.filter)} read as a step of the ${ZB_TRAIT_KINDS[s.trait]}`), 'and')}, ${placements.length === 1 ? 'one does' : `${placements.length} do`}.`);
       if (placements.length) {
         const p = placements[0], k = p.left.length + p.right.length;
         lines.push(`${placements.length === 1 ? 'One placement works' : `${placements.length} placements work`} for ${pairs.length === 2 ? 'both pairs' : 'the Zoombini and its reflection'}. The simplest uses ${k} filter${k === 1 ? '' : 's'}, ${p.left.length ? zbWordsOr(p.left.map(name), 'then') : 'none'} on the cart’s side and ${p.right.length ? zbWordsOr(p.right.map(name), 'then') : 'none'} on the mirror’s side.`);
-      } else if (!stepped) lines.push('No placement of the filters read works, so a part was misread or more than one filter steps a trait.');
+      } else if (pairs.length === 1 && cart.length <= 1 && !waiting.length) {
+        const [[z, r]] = pairs, apart = zbShotSmokeApart(fs, pairs);
+        impossible = true;
+        lines.push('No placement of these filters works, so this Zoombini cannot cross.');
+        for (const t of apart) lines.push(`The Zoombini has ${zbTraitWith(ZB_TRAIT_KINDS[t], z[t])} and the reflection has ${zbTraitWith(ZB_TRAIT_KINDS[t], r[t])}, and no filter here can make them the same.`);
+        lines.push('This is a mistake in the 1996 program. A Zoombini that rides alone is sometimes dealt filters that cannot work, about one time in 40 at level 3 and one in 30 at level 4. It is turned away whatever the player does.');
+      } else lines.push('No placement of the filters read works, so a part was misread.');
       /* the filters as placed */
       const left = cartSide.map((_, i) => fs[atHome + i]), right = mirrorSide.map((_, i) => fs[atHome + cartSide.length + i]).reverse();
       const alike = pairs.every(([a, b]) => zbSmokeSame(zbSmokeThrough(a, left), zbSmokeThrough(b, right)));
-      if (cartSide.length || mirrorSide.length) lines.push(`With the filters as they stand and every part read as a value given, ${pairs.length === 2 ? 'the pairs' : 'the Zoombini and its reflection'} ${alike ? 'look' : 'do not look'} the same in the center crystal.`);
+      if (!impossible && (cartSide.length || mirrorSide.length)) lines.push(`With the filters as they stand and every part read as a value given, ${pairs.length === 2 ? 'the pairs' : 'the Zoombini and its reflection'} ${alike ? 'look' : 'do not look'} the same in the center crystal.`);
     }
-    lines.push('A screenshot of a filter that steps a trait shows one value of it, so each part shown is read as one of the filter’s values.');
+    if (!impossible) lines.push('A screenshot of a filter that steps a trait shows one value of it, so each part shown is read as one of the filter’s values.');
   }
   if (center[0] || center[1]) lines.push(`The center crystal shows ${center.map(c => (c ? zbShotSmokeCode(c.traits) : 'nothing')).join(' and ')}.`);
 
@@ -284,7 +311,7 @@ function zbShotSmoke(frame, zoombinis) {
     mirror: mirror ? zbShotSmokeCode(mirror.traits) : null, second: second ? zbShotSmokeCode(second.traits) : null,
     image: shown ? zbShotSmokeCode(shown.traits) : null, cart: cart.map(code), waiting: waiting.length,
   };
-  return { level, levels, reflections, filters, mirror, second, image: shown, center, cart, waiting, matches, placements, stepped,
+  return { level, levels, reflections, filters, mirror, second, image: shown, center, cart, waiting, matches, placements, stepped, impossible,
     zoombinis: [...cart, ...waiting, ...zoombinis.filter(z => !cart.includes(z) && !waiting.includes(z))], state, lines, link: null };
 }
 

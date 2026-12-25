@@ -1396,6 +1396,15 @@ const ZB_SHOT_UNSURE_SHARE = 0.3, ZB_SHOT_UNSURE = 0.65;
    0.8. In Mirror Machine's screenshot shrunk to 400 pixels the Zoombinis
    came to 0.5 or less, and the six read where none stands to 0.84 or more. */
 const ZB_SHOT_PHANTOM = 0.935;
+/* The least share of what shows for one read well the first time, which the
+   bound above does not drop. */
+const ZB_SHOT_WELL = 0.7;
+/* Above this share of the difference left, a trait's lead must be half as
+   long again in a frame enlarged or shrunk. In a WebP of Bubblewonder
+   Abyss the wrong eyes of a Zoombini in a bubble, at 0.92, led by 1,640.
+   At the game's size the longer lead left right traits unread, 16 of them
+   in a GIF. */
+const ZB_SHOT_FAINT = 0.8;
 function zbShotWholeTraits(env, read, lead = 1500, cap = 40, block = 8, weight = 2) {
   const { sheet, poses, grids } = env, { colors, pixels, rgb, dx, dy } = env.whole, W = ZB_SHOT_W, H = ZB_SHOT_H, abs = Math.abs, min = Math.min;
   const images = new Map(), zRgb = env.whole.zRgb || rgb, blur = env.whole.blur || 0;
@@ -1432,6 +1441,10 @@ function zbShotWholeTraits(env, read, lead = 1500, cap = 40, block = 8, weight =
   /* the frame's brightness, and its color differences by block */
   const luma = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b, cb = (r, g, b) => -0.169 * r - 0.331 * g + 0.5 * b, cr = (r, g, b) => 0.5 * r - 0.419 * g - 0.081 * b;
   let uniform = null, visit = 0;
+  for (const me of read) {
+    const sure = !me.unsure && me.matched >= 300 && me.matched >= ZB_SHOT_WELL * (me.matched + me.missed) && ZB_SHOT_TRAITS.filter(k => me.traits[k]).length >= 3;
+    if (sure) me.first = { x: me.x, y: me.y, z: { ...me.z }, pi: me.pi, traits: { ...me.traits }, pose: me.pose, tick: me.tick, body: me.body, facing: me.facing };
+  }
   /* the unsure ones after the rest, whose fit sets how near is enough */
   for (const me of [...read.filter(z => !z.unsure), ...read.filter(z => z.unsure), ...read]) {
     /* on the second round, the body most of them are drawn with: a band
@@ -1656,7 +1669,14 @@ function zbShotWholeTraits(env, read, lead = 1500, cap = 40, block = 8, weight =
     }
     if (visit > read.length) {
       const all = read.filter(z => !z.out && z.nearer != null).map(z => z.nearer).sort((a, b) => a - b);
-      if (me.nearer > Math.min(ZB_SHOT_PHANTOM, Math.max(0.8, 1.5 * all[all.length >> 1]))) { me.out = true; continue; }
+      if (me.nearer > Math.min(ZB_SHOT_PHANTOM, Math.max(0.8, 1.5 * all[all.length >> 1]))) {
+        /* one read well the first time stays as it was read then. In a
+           bubble over the Abyss the bubble's colors are over the
+           Zoombini and not in the scene. */
+        if (me.first) Object.assign(me, me.first, { nearer: me.nearer });
+        else me.out = true;
+        continue;
+      }
     }
     me.whole = {};
     for (const k of ZB_SHOT_TRAITS) {
@@ -1669,14 +1689,14 @@ function zbShotWholeTraits(env, read, lead = 1500, cap = 40, block = 8, weight =
       });
       const least = min(...by), value = by.indexOf(least) + 1, next = min(...by.filter((d, i) => i + 1 !== value));
       me.whole[k] = by;
-      me.traits[k] = next - least >= lead ? value : null;
+      me.traits[k] = next - least >= lead * (blur && me.nearer > ZB_SHOT_FAINT ? 1.5 : 1) ? value : null;
       if (me.traits[k]) me.z[k] = value;
     }
     if (visit > read.length && me.weak && ZB_SHOT_TRAITS.filter(k => me.traits[k]).length < 3) { me.out = true; continue; }
     Object.assign(me, { pose: poses[me.pi].from, tick: poses[me.pi].tick, body: poses[me.pi].body, facing: poses[me.pi].facing });
   }
   for (let i = read.length - 1; i >= 0; i--) if (read[i].out) read.splice(i, 1);
-  for (const me of read) { delete me.unsure; delete me.weak; delete me.out; }
+  for (const me of read) { delete me.unsure; delete me.weak; delete me.out; delete me.first; }
 }
 
 /* A color with its brightness first and its two color differences at
@@ -1693,17 +1713,23 @@ function zbShotLumaFirst(r, g, b) {
    brightness, under ZB_SHOT_HALF_COLOR. A screenshot enlarged with
    smoothing blurs the two alike, and so does one smoothed and then saved
    as a JPEG, whose color error is then no larger than its brightness's.
+   The color is stored for blocks of 2 x 2 pixels, and a frame cut out of a
+   larger picture may start in the middle of one. So the pixels are taken
+   two apart from each of the four starts, and the least share counts.
    The twelve JPEGs made from the screenshots came to 0.42 to 0.62, and
    the screenshots that are not JPEGs to 0.75 (the Reddit caves), 1.00 to
    1.05 and 1.5 (the Abyss at 2.25). */
 const ZB_SHOT_HALF_COLOR = 0.68;
 function zbShotHalfColor(rgba, width, height) {
+  return [[0, 0], [1, 0], [0, 1], [1, 1]].some(([x0, y0]) => zbShotColorShare(rgba, width, height, x0, y0) < ZB_SHOT_HALF_COLOR);
+}
+function zbShotColorShare(rgba, width, height, x0, y0) {
   const near = [0, 0], far = [0, 0], at = i => {
     const r = rgba[4 * i], g = rgba[4 * i + 1], b = rgba[4 * i + 2];
     return [0.299 * r + 0.587 * g + 0.114 * b, -0.169 * r - 0.331 * g + 0.5 * b, 0.5 * r - 0.419 * g - 0.081 * b];
   };
-  for (let y = 0; y < height - 4; y += 2) {
-    for (let x = 0; x < width - 4; x += 2) {
+  for (let y = y0; y < height - 4; y += 2) {
+    for (let x = x0; x < width - 4; x += 2) {
       const i = y * width + x, c = at(i);
       for (const [k, s] of [[1, 4], [width, 4 * width]]) {
         const n = at(i + k), f = at(i + s);
@@ -1712,8 +1738,8 @@ function zbShotHalfColor(rgba, width, height) {
       }
     }
   }
-  if (!far[0] || !far[1] || !near[0]) return false;
-  return (near[1] / far[1]) / (near[0] / far[0]) < ZB_SHOT_HALF_COLOR;
+  if (!far[0] || !far[1] || !near[0]) return Infinity;
+  return (near[1] / far[1]) / (near[0] / far[0]);
 }
 
 /* Whether a frame's colors are a compressed picture's: over a sample of

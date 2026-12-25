@@ -196,6 +196,26 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
       dealt++;
     }
   }
+  // ---- a lone Zoombini's filters in a screenshot --------------------------
+  // In a screenshot a step is one of the five values, picked here at random.
+  // Every deal that has a placement must have one with some choice of steps
+  // too (zbShotSmokeSteps).
+  let lone = 0;
+  for (const level of [3, 4]) {
+    for (const { band, seed } of bands(60, 700 + level, [1])) {
+      const st = P.deal(level, band, S.zbRandom(seed), {}).state, pair = [[st.questionTraits[0], st.primaryGridTraits[7]]], rnd = S.zbRandom(seed + 1);
+      const shown = st.gridRunnerStates.map(f => ({ traits: f.traits.map((v, c) => (c === f.cycle ? rnd.range(1, 5) : v)), cycle: -1 }));
+      lone++;
+      if (!S.zbShotSmokeSteps(shown, pair) && S.zbSmokePlacements(st.gridRunnerStates, pair).length) fail(`level ${level}, a lone ${JSON.stringify(st.questionTraits[0])} has a placement, and there is none in its screenshot`);
+    }
+  }
+  /* the filters, Zoombini and reflection of a screenshot of 25 December
+     2026, a round that cannot work, with the eyes as the trait apart */
+  const digits = s => [...s].map(Number), stuck = ['1050', '1050', '1020', '5040', '3020', '0200'].map(t => ({ traits: digits(t), cycle: -1 })), stuckPair = [[digits('3331'), digits('2151')]];
+  if (S.zbShotSmokeSteps(stuck, stuckPair)) fail('a round that cannot work has a placement');
+  if (!same(S.zbShotSmokeApart(stuck, stuckPair), [1])) fail('the trait apart in a round that cannot work is not the eyes');
+  print(`${lone} deals for a lone Zoombini, as a screenshot would show the filters`);
+
   // ---- the workbench -----------------------------------------------------
   // Nothing is hidden (the reflections and filters are in view), so no
   // strategy; the form picks the Zoombini and its reflection at levels 1

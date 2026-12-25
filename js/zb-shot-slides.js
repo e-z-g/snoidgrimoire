@@ -117,8 +117,13 @@ function zbShotSlidesHeights(arc) {
    false; any of them null where too little shows to read it. `arcShapes`
    are the arcs' shapes in the color that fits best, for drawing. A risen
    cell shows neither outline nor icon. `zoombinis` are the Zoombinis
-   read, each { x, y }. */
+   read, each { x, y }. In a compressed frame the stones are compared at 40
+   and not zbShotEnv's 60, at which a gray stone and the bare rock tie. In
+   five such pictures of one field, 1 to 100 of the 117 cells were unread
+   or wrong at 60, and at 45 and at 30 no more than 3. */
+const ZB_SHOT_SLIDES_TOLERANCE = 40;
 function zbShotSlidesCells(env, skip, zoombinis = []) {
+  if (env.compressed) env = { ...env, tolerance: Math.min(env.tolerance, ZB_SHOT_SLIDES_TOLERANCE) };
   const P = zbShotSlidesPieces(env.arc), S = ZB_SHOT_SLIDES;
   const looks = [[P[S.none]], [P[S.gray]], [P[S.gray], P[S.red]], [P[S.gray], P[S.blue]]];
   const lookNames = ['none', 'gray', 'red', 'blue'], heights = looks.map(() => 0);

@@ -451,6 +451,7 @@ else {
       else if (P.turned.length !== g.turned) fail(`${name}, ${P.turned.length} arrows turned, not ${g.turned}`);
     }
     if (expected.state) stateCheck(name, r, expected.state);
+    if (expected.impossible != null && (!r.puzzle || r.puzzle.impossible !== expected.impossible)) fail(`${name}, the round ${expected.impossible ? 'cannot work' : 'can work'}, and the reading has it the other way`);
     if (expected.smooth) {
       /* the same screenshot enlarged with smoothing: the same state, and
          no Zoombini read where none stands */
