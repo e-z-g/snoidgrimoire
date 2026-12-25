@@ -14,11 +14,14 @@
 //     and the rule, for the caves the guardians' rules, and for a reader
 //     in a separate file its `state`. With "smooth": 1.5 the check also
 //     reads the screenshot enlarged that much with smoothing. The reader
-//     matches all of it.
+//     matches all of it. Five of them are also read inside a larger
+//     picture, stretched, or in a color profile (FRAMED).
 //
 //   node utilities/shot_check.mjs        # both
 //   node utilities/shot_check.mjs -v     # and every Zoombini read
-//   node utilities/shot_check.mjs --taken   # the screenshots taken in the game alone
+//   node utilities/shot_check.mjs --taken   # the screenshots taken in the game alone,
+//                                        # with --match=^c those whose names start with c
+//   node utilities/shot_check.mjs --framed  # the five in a larger picture or changed
 //
 // The screenshots taken in the game are game-derived, so they are in
 // zoombini-reference, not here.
@@ -122,7 +125,7 @@ function shoot({ pixels, pal }, { windows, scale, cut = 0, cutEnd = 0 }) {
   return { rgba, width: w, height: h };
 }
 
-if (!process.argv.includes('--smoothed') && !process.argv.includes('--taken')) {
+if (!['--smoothed', '--taken', '--framed'].some(a => process.argv.includes(a))) {
   const ways = [
     { windows: true, scale: 1 }, { windows: false, scale: 1 }, { windows: true, scale: 2 },
     { windows: true, scale: 1.5, cut: 3 }, { windows: false, scale: 1.439, cut: 2, cutEnd: 4 },
@@ -186,7 +189,7 @@ function shootSmooth({ pixels, pal }, { windows, scale, cutX = 0, cutY = 0, w, h
   return { rgba, width: w, height: h };
 }
 
-if (!process.argv.includes('--exact') && !process.argv.includes('--taken')) {
+if (!['--exact', '--taken', '--framed'].some(a => process.argv.includes(a))) {
   const ways = [
     { windows: true, scale: 1.325, crop: [310, 320] }, { windows: true, scale: 2 },
     { windows: false, scale: 1.6, crop: [500, 375] }, { windows: true, scale: 1.25, bars: 120 },
@@ -276,10 +279,72 @@ function enlarge(png, scale) {
   return { rgba, width: w, height: h };
 }
 
-if (process.argv.includes('--smoothed')) { /* the screenshots made here, smoothed, alone */ }
+/* A PNG as part of a larger picture `w` x `h`, its frame `fw` x `fh` with
+   its corner at (left, top). Around it is a page: a pale ground with a
+   dark bar across the top and rows of small dark marks, as text has. Each
+   color goes through `tint`. */
+function framed(png, { w, h, left, top, fw = png.width, fh = png.height, tint = c => c }) {
+  const rgba = new Uint8Array(w * h * 4), one = fw === png.width && fh === png.height;
+  const at = (x, y, k) => png.rgba[4 * (Math.min(png.height - 1, Math.max(0, y)) * png.width + Math.min(png.width - 1, Math.max(0, x))) + k];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const o = 4 * (y * w + x), X = x - left, Y = y - top;
+      let c;
+      if (X >= 0 && Y >= 0 && X < fw && Y < fh) {
+        if (one) c = [at(X, Y, 0), at(X, Y, 1), at(X, Y, 2)];
+        else {
+          const u = (X + 0.5) * png.width / fw - 0.5, v = (Y + 0.5) * png.height / fh - 0.5, x0 = Math.floor(u), y0 = Math.floor(v), fx = u - x0, fy = v - y0;
+          c = [0, 1, 2].map(k => (at(x0, y0, k) * (1 - fx) + at(x0 + 1, y0, k) * fx) * (1 - fy) + (at(x0, y0 + 1, k) * (1 - fx) + at(x0 + 1, y0 + 1, k) * fx) * fy);
+        }
+      } else if (y < 40) c = [52, 54, 60];
+      else c = y % 22 < 9 && (x * 7 + (y / 22 | 0) * 13) % 11 < 5 ? [70, 70, 74] : [244, 243, 239];
+      c = tint(c);
+      for (let k = 0; k < 3; k++) rgba[o + k] = Math.round(Math.min(255, Math.max(0, c[k])));
+      rgba[o + 3] = 255;
+    }
+  }
+  return { rgba, width: w, height: h };
+}
+/* a line a channel with some of the next channel in it, near what a screen's color profile does */
+const profile = c => [0.88 * c[0] + 0.1 * c[1] + 4, 0.05 * c[0] + 0.93 * c[1] + 3, 0.03 * c[0] + 0.07 * c[1] + 0.86 * c[2] + 6];
+const FRAMED = [
+  ['caves-l2-mid', 'in a window', { w: 1280, h: 800, left: 311, top: 187 }],
+  ['ferry-level2-full', 'on a page, enlarged 1.3 times', { w: 1200, h: 760, left: 171, top: 90, fw: 832, fh: 624 }],
+  ['fleens-level1-four', 'stretched to 16:9', { w: 1280, h: 720, left: 0, top: 0, fw: 1280, fh: 720 }],
+  ['hotel-level2-three', 'in a color profile', { w: 640, h: 480, left: 0, top: 0, tint: profile }],
+  ['slides-l3-mid', 'in a window and a color profile', { w: 1100, h: 700, left: 402, top: 133, tint: profile }],
+];
+function framedChecks() {
+  for (const [name, how, opts] of FRAMED) {
+    const file = path.join(DIR, `${name}.png`), about = `${name} ${how}`;
+    if (!fs.existsSync(file)) { fail(`${name}.png is missing`); continue; }
+    const expected = JSON.parse(fs.readFileSync(file.replace(/\.png$/, '.json'), 'utf8')), t = Date.now();
+    const p = framed(readPng(new Uint8Array(fs.readFileSync(file))), opts), r = S.zbShotRead(p.rgba, p.width, p.height, archives);
+    if (r.place !== expected.place) { fail(`${about} read as ${r.place}, not ${expected.place}`); continue; }
+    if (expected.state) stateCheck(about, r, expected.state);
+    if (r.zoombinis.length !== expected.zoombinis.length) fail(`${about}, ${r.zoombinis.length} Zoombinis read, not ${expected.zoombinis.length}`);
+    for (const e of expected.zoombinis) {
+      const a = r.zoombinis.find(z => Math.abs(z.x - e.x) <= 1 && Math.abs(z.y - e.y) <= 1);
+      if (!a) fail(`${about}, no Zoombini read at (${e.x}, ${e.y})`);
+      else if (code(a.traits) !== e.code) {
+        /* resized with smoothing, a trait may go unread */
+        const wrong = [...code(a.traits)].some((c, k) => c !== e.code[k] && (c !== '?' || !opts.fw));
+        if (wrong) fail(`${about}, (${e.x}, ${e.y}) read ${code(a.traits)}, not ${e.code}`);
+        else console.log(`  (${e.x}, ${e.y}) read ${code(a.traits)} of ${e.code}`);
+      }
+    }
+    const at = r.shot.at;
+    if ((opts.left || opts.top) && !(at && Math.abs(at.left - opts.left) <= 2 && Math.abs(at.top - opts.top) <= 2)) fail(`${about}, the frame is at (${opts.left}, ${opts.top}) and was found at ${JSON.stringify(at)}`);
+    console.log(`Taken in the game, ${about}, ${p.width} x ${p.height}. ${r.zoombinis.length} Zoombinis read. ${Date.now() - t} ms.`);
+  }
+}
+
+const MATCH = new RegExp((process.argv.find(a => a.startsWith('--match=')) || '').slice(8));
+if (fs.existsSync(DIR) && !process.argv.includes('--smoothed') && !process.argv.includes('--taken')) framedChecks();
+if (process.argv.includes('--smoothed') || process.argv.includes('--framed')) { /* one part of the check alone */ }
 else if (!fs.existsSync(DIR)) console.log(`No screenshots taken in the game, as ${DIR} is missing`);
 else {
-  for (const name of fs.readdirSync(DIR).filter(f => f.endsWith('.png'))) {
+  for (const name of fs.readdirSync(DIR).filter(f => f.endsWith('.png') && MATCH.test(f))) {
     const expectedPath = path.join(DIR, name.replace(/\.png$/, '.json'));
     if (!fs.existsSync(expectedPath)) { fail(`${name} has no .json of what it shows`); continue; }
     const expected = JSON.parse(fs.readFileSync(expectedPath, 'utf8'));

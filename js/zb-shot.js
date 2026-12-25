@@ -302,7 +302,8 @@ const ZB_SHOT_TRAITS = ['hair', 'eyes', 'nose', 'feet'];
    something else counts neither way. So does one that a part already
    found shows, since those colors are everywhere in a crowd. Each value
    scores its best pose. The best value is inferred when it matches at
-   least 6 pixels and scores at least twice the next. Sets
+   least 6 pixels and scores at least twice the next. A part with more than
+   half its pixels past the screenshot's edge is unread. Sets
    `inferred[part]` = { value, matched, next } on each group, and the
    trait. */
 function zbShotInferHidden(keys, fg, groups, sheet, palKeys, slack = 2) {
@@ -323,35 +324,44 @@ function zbShotInferHidden(keys, fg, groups, sheet, palKeys, slack = 2) {
       }
     }
   }
+  /* the part of the frame the screenshot shows, its first and last column and row */
+  const edge = [ZB_SHOT_W, ZB_SHOT_H, -1, -1];
+  for (let o = 0; o < keys.length; o++) {
+    if (keys[o] < 0) continue;
+    const x = o % ZB_SHOT_W, y = (o - x) / ZB_SHOT_W;
+    if (x < edge[0]) edge[0] = x;
+    if (x > edge[2]) edge[2] = x;
+    if (y < edge[1]) edge[1] = y;
+    edge[3] = y;
+  }
   const fit = (p, x0, y0) => {
-    let matched = 0, bare = 0;
+    let matched = 0, bare = 0, past = 0;
     for (let i = 0; i < p.length; i += 3) {
-      const x = x0 + p[i], y = y0 + p[i + 1];
-      if (x < 0 || y < 0 || x >= ZB_SHOT_W || y >= ZB_SHOT_H) continue;
-      const o = y * ZB_SHOT_W + x;
+      const x = x0 + p[i], y = y0 + p[i + 1], o = y * ZB_SHOT_W + x;
+      if (x < edge[0] || y < edge[1] || x > edge[2] || y > edge[3]) { past++; continue; }
       if (keys[o] < 0 || shown[o]) continue;
       if (keys[o] === p[i + 2]) matched++;
       else if (!fg[o]) bare++;
     }
-    return { matched, score: matched - 2 * bare };
+    return { matched, score: matched - 2 * bare, past: past > p.length / 6 };
   };
   for (const g of groups) {
     g.inferred = {};
     for (const part of ZB_SHOT_TRAITS) {
       if (g.traits[part] != null) continue;
-      const scores = Array(6).fill(-Infinity), matches = Array(6).fill(0);
+      const scores = Array(6).fill(-Infinity), matches = Array(6).fill(0), past = Array(6).fill(false);
       for (const s of sprites) {
         if (s.part !== part) continue;
         const x0 = g.x - sheet.xs[s.frame + 1], y0 = g.y - sheet.ys[s.frame + 1];
         for (let dy = -slack; dy <= slack; dy++) {
           for (let dx = -slack; dx <= slack; dx++) {
             const f = fit(points(s.frame), x0 + dx, y0 + dy);
-            if (f.score > scores[s.value]) { scores[s.value] = f.score; matches[s.value] = f.matched; }
+            if (f.score > scores[s.value]) { scores[s.value] = f.score; matches[s.value] = f.matched; past[s.value] = f.past; }
           }
         }
       }
       const [first, second] = [1, 2, 3, 4, 5].sort((a, b) => scores[b] - scores[a]);
-      if (matches[first] >= 6 && scores[first] >= 2 * Math.max(1, scores[second])) {
+      if (matches[first] >= 6 && !past[first] && scores[first] >= 2 * Math.max(1, scores[second])) {
         g.inferred[part] = { value: first, matched: matches[first], next: second };
         g.traits[part] = first;
       }
@@ -1873,7 +1883,8 @@ function zbShotRead(rgba, width, height, archives) {
   }
   const smoothed = zbShotSmoothed(rgba), exact = smoothed ? null : zbShotExactRead(rgba, width, height, archives);
   if (exact && exact.place && exact.off <= ZB_SHOT_OFF) return exact;
-  const found = zbShotLocate(rgba, width, height, archives);
+  // A frame found less certainly is read only where its colors are the palette's.
+  const found = zbShotLocate(rgba, width, height, archives, 0.3);
   if (found) {
     const cut = zbShotCut(rgba, width, height, found), whole = cut.width === width && cut.height === height;
     const within = r => whole ? r : { ...r, shot: { ...r.shot, at: { left: cut.left, top: cut.top, width: cut.width, height: cut.height } } };
@@ -1883,10 +1894,15 @@ function zbShotRead(rgba, width, height, archives) {
       const back = zbShotRestored(cut, archives), b = back && zbShotExactRead(back, cut.width, cut.height, archives, true);
       if (b && b.place && b.off <= ZB_SHOT_OFF / 10) return within({ ...b, shot: { ...b.shot, restored: true } });
     }
-    const r = zbShotSmoothWhole(cut.rgba, cut.width, cut.height, archives, cut);
-    if (r.place) return within(r);
+    if (found.alike >= ZB_SHOT_LOCATE_ALIKE) {
+      const r = zbShotSmoothWhole(cut.rgba, cut.width, cut.height, archives, cut);
+      if (r.place) return within(r);
+    }
   }
-  return exact || zbShotSmoothWhole(rgba, width, height, archives);
+  if (exact) return exact;
+  const r = zbShotSmoothWhole(rgba, width, height, archives);
+  // Four of six screenshots of the 2015 remake fit a place's picture here, by 0.60 or less.
+  return r.place && r.fit < 0.65 ? { shot: r.shot, place: null, fit: r.fit, zoombinis: [], puzzle: null } : r;
 }
 
 /* zbShotSmoothRead's reading, with the place's puzzle read. */
@@ -1947,6 +1963,9 @@ function zbShotExactRead(rgba, width, height, archives, restored = false) {
   const fg = zbShotForeground(best.keys, best.pixels, best.palKeys);
   const zoombinis = zbShotGroup(zbShotBestParts(zbShotFindParts(best.keys, fg, sheet, best.palKeys), best.keys, sheet, best.palKeys));
   zbShotInferHidden(best.keys, fg, zoombinis, sheet, best.palKeys);
+  // A part cut by the screenshot's edge may fit another value as well. A
+  // nose's color is its value, so half of a nose is enough.
+  for (const z of zoombinis) for (const k of ['hair', 'eyes', 'feet']) if (z.parts[k] && z.parts[k].known < 0.8 * z.parts[k].pixels) z.traits[k] = null;
   const reader = ZB_SHOT_PUZZLES[best.place];
   const puzzle = reader ? reader({ ...best, restored }, zoombinis) : null;
   return { shot: about, place: best.place, picture: best.picture, windows: best.windows, dx: best.dx, dy: best.dy, fit: best.fit, off: other / shown,

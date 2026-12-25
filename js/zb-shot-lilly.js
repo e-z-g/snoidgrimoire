@@ -65,7 +65,7 @@ function zbShotLillyPads(env, skip) {
     }
   }
   const grid = () => Array.from({ length: 12 }, () => new Array(12).fill(null));
-  const pads = { pattern: grid(), shape: grid(), color: grid() }, fits = new Float32Array(144);
+  const pads = { pattern: grid(), shape: grid(), color: grid() }, fits = new Float32Array(144), found = [];
   let unread = 0;
   for (let row = 0; row < 12; row++) {
     for (let col = 0; col < 12; col++) {
@@ -76,13 +76,18 @@ function zbShotLillyPads(env, skip) {
         if (!best || fit.value > best.fit.value) { next = best; best = { look, fit }; } else if (!next || fit.value > next.fit.value) next = { look, fit };
       }
       fits[row * 12 + col] = best.fit.fit;
-      /* read where most of the pad shows and fits, and no other look fits as
-         well. Smoothing blurs a pad's edge, so there less of it fits. */
-      if (best.fit.shown < 0.6 || best.fit.fit < (env.smoothed ? 0.6 : 0.85) || best.fit.value - next.fit.value < 4) { unread++; continue; }
-      pads.pattern[row][col] = best.look.pattern;
-      pads.shape[row][col] = best.look.shape;
-      pads.color[row][col] = best.look.color;
+      found.push({ row, col, look: best.look, clear: best.fit.shown >= 0.6 && best.fit.value - next.fit.value >= 4 });
     }
+  }
+  /* A pad is read where most of it shows and fits, and no other look fits as
+     well. Smoothing blurs every pad's edge alike, so there a pad fits when
+     it fits nearly as well as the middle one of the 144. */
+  const least = Math.min(0.85, Math.max(0.55, Array.from(fits).sort((a, b) => a - b)[72] - 0.12));
+  for (const { row, col, look, clear } of found) {
+    if (!clear || fits[row * 12 + col] < least) { unread++; continue; }
+    pads.pattern[row][col] = look.pattern;
+    pads.shape[row][col] = look.shape;
+    pads.color[row][col] = look.color;
   }
   return { pads, fits, unread };
 }
