@@ -243,8 +243,9 @@ function zbShotCaves(frame, zoombinis) {
         if (p && X >= 0 && Y >= 0 && X < ZB_SHOT_W && Y < ZB_SHOT_H && keys[Y * ZB_SHOT_W + X] === frame.palKeys[p]) keys[Y * ZB_SHOT_W + X] = -1;
       }
     }
-    const parts = zbSnoidSheet(frame.archives.get('ZOOMBINI')), fg = zbShotForeground(keys, picture, frame.palKeys);
+    const parts = zbShotSheet(frame.archives, 'CAVES'), fg = zbShotForeground(keys, picture, frame.palKeys);
     const again = zbShotGroup(zbShotBestParts(zbShotFindParts(keys, fg, parts, frame.palKeys), keys, parts, frame.palKeys));
+    zbShotTumblers(keys, again, parts, frame.palKeys);
     zbShotInferHidden(keys, fg, again, parts, frame.palKeys);
     const read = z => ZB_SHOT_TRAITS.filter(k => z.traits[k] != null).length;
     const near = (a, b) => Math.abs(a.x - b.x) <= 3 && Math.abs(a.y - b.y) <= 3;

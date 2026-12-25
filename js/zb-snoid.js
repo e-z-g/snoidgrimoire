@@ -115,9 +115,26 @@ function zbSnoidSheet(arc, kind = 'zoombini') {
   return sheets[kind];
 }
 
+/* The Zoombini's sheet with the tumbling Zoombini's after it, for reading a
+   screenshot that may have both. The tumble's poses 1 to 18 are numbered
+   from 101 there. */
+const ZB_SNOID_TUMBLING = 100;
+function zbSnoidBothSheets(arc) {
+  const a = zbSnoidSheet(arc), b = zbSnoidSheet(arc, 'tumble'), cached = ZB_SNOID_CACHE.get(arc);
+  if (!cached.both) {
+    cached.both = { ...a, blocks: { ...a.blocks, tumble: b.blocks, tumbleAt: a.frames.length }, frames: [...a.frames, ...b.frames],
+      xs: [...a.xs, ...[...b.xs].slice(1)], ys: [...a.ys, ...[...b.ys].slice(1)] };
+  }
+  return cached.both;
+}
+
 /* The sprite of a part at a pose (1-based) facing one way (0) or the other
    (1), or null past its block. */
 function zbSnoidFrame(part, value, pose, facing = 0, blocks = ZB_SNOID_BLOCKS) {
+  if (blocks.tumble && pose > ZB_SNOID_TUMBLING) {
+    const f = zbSnoidFrame(part, value, pose - ZB_SNOID_TUMBLING, facing, blocks.tumble);
+    return f == null ? null : blocks.tumbleAt + f;
+  }
   const b = blocks[part], v = part === 'body' ? 0 : value - 1;
   if (pose < 1 || pose > b.poses[v]) return null;
   return b.base[v] + 2 * (pose - 1) + facing;

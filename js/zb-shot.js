@@ -165,7 +165,42 @@ function zbShotPartSprites(blocks = ZB_SNOID_BLOCKS) {
       }
     }
   }
+  if (blocks.tumble) for (const s of zbShotPartSprites(blocks.tumble)) out.push({ ...s, pose: s.pose + ZB_SNOID_TUMBLING, frame: blocks.tumbleAt + s.frame });
   return out;
+}
+
+/* The sheet a place's Zoombinis are read with: the standing Zoombini's,
+   and the tumbling one's with it where a snoid script of the place has
+   the tumble (layout 2). */
+const ZB_SHOT_TUMBLES = new WeakMap();
+function zbShotSheet(archives, place) {
+  const zoombini = archives.get('ZOOMBINI'), arc = archives.get(place);
+  if (!arc) return zbSnoidSheet(zoombini);
+  if (!ZB_SHOT_TUMBLES.has(arc)) {
+    const ticks = new Map();
+    for (const { id } of arc.list('SCRS')) {
+      const script = parseScript(arc.get('SCRS', id), 'SCRS');
+      if (script.layout !== 2) continue;
+      for (const facing of [0, 1]) {
+        for (const given of zbSnoidTicks(script, facing, place)) {
+          const tick = zbShotTumble(given);
+          if (!tick) continue;
+          const { x, y } = tick.records[0], records = tick.records.map(r => ({ shape: r.shape, x: r.x - x, y: r.y - y }));
+          ticks.set(JSON.stringify([records, tick.facing]), { records, layout: 2, facing: tick.facing });
+        }
+      }
+    }
+    ZB_SHOT_TUMBLES.set(arc, [...ticks.values()]);
+  }
+  const tumbles = ZB_SHOT_TUMBLES.get(arc);
+  return tumbles.length ? { ...zbSnoidBothSheets(zoombini), tumbles } : zbSnoidSheet(zoombini);
+}
+/* A tick of the tumble without its dust and stars, at zbSnoidBothSheets's
+   poses, or null for one that draws no Zoombini. */
+function zbShotTumble(tick) {
+  if (tick.layout !== 2) return null;
+  const parts = zbSnoidParts(tick, true).filter(p => p.part !== 'effect');
+  return parts.length === 5 ? { ...tick, records: parts.map(p => ({ shape: p.shape + ZB_SNOID_TUMBLING, x: p.x, y: p.y })) } : null;
 }
 
 /* How a sprite placed with its top left at (x0, y0) fits the frame:
@@ -271,22 +306,26 @@ function zbShotBestParts(found, keys, sheet, palKeys) {
    { body, hair, eyes, nose, feet }, traits: { hair, eyes, nose, feet }
    (null where that part was not found) }], from the top of the screen
    down. A group of fewer than three parts is a chance fit of a small
-   sprite, which this drops. */
+   sprite, which this drops. In a tumble the parts are nearly at one
+   origin, and such a group has `tumbling` and `facing` and any number of
+   parts until zbShotTumblers reads it. */
 function zbShotGroup(parts, radius = 6) {
   const order = ['body', 'hair', 'eyes', 'feet', 'nose'];
   const sorted = parts.slice().sort((a, b) => order.indexOf(a.part) - order.indexOf(b.part) || b.matched - a.matched);
   const groups = [];
   for (const p of sorted) {
     let best = null, bestD = Infinity;
+    const tumbling = p.pose > ZB_SNOID_TUMBLING;
     for (const g of groups) {
-      if (g.parts[p.part]) continue;
+      if (g.parts[p.part] || !!g.tumbling !== tumbling) continue;
       const d = Math.hypot(g.x - p.ox, g.y - p.oy);
+      if (tumbling && (d > 4 || g.facing !== p.facing)) continue;
       if (d <= radius && d < bestD) { best = g; bestD = d; }
     }
     if (best) best.parts[p.part] = p;
-    else if (p.part === 'body' || p.part === 'hair') groups.push({ x: p.ox, y: p.oy, parts: { [p.part]: p } });
+    else if (tumbling || p.part === 'body' || p.part === 'hair') groups.push({ x: p.ox, y: p.oy, parts: { [p.part]: p }, ...(tumbling ? { tumbling, facing: p.facing } : {}) });
   }
-  const kept = groups.filter(g => Object.keys(g.parts).length >= 3);
+  const kept = groups.filter(g => g.tumbling || Object.keys(g.parts).length >= 3);
   for (const g of kept) {
     g.traits = {};
     for (const k of ZB_SHOT_TRAITS) g.traits[k] = g.parts[k] ? g.parts[k].value : null;
@@ -294,6 +333,94 @@ function zbShotGroup(parts, radius = 6) {
   return kept.sort((a, b) => a.y - b.y || a.x - b.x);
 }
 const ZB_SHOT_TRAITS = ['hair', 'eyes', 'nose', 'feet'];
+
+/* The tumbling Zoombinis among the groups, read on the whole Zoombini. Each
+   group is drawn in every tick of the place's tumbles that has the pose of
+   some part found, within 4 pixels of the group's origin. The traits are
+   chosen one at a time, and the tick, place and traits that match the most
+   pixels are kept. One that matches under 60% of what the screenshot shows
+   of it is dropped, or under 80% where fewer than three parts were found.
+   So is one of fewer than three parts within 12 pixels of another group. A
+   trait is read by the pixels in which its best value's drawing and another
+   value's differ. The best must match at least 6 of them and at least twice
+   as many as the other, for each other value. So a closed eye, or hair past
+   the edge of the screen, may be unread. Changes `groups` in place. */
+function zbShotTumblers(keys, groups, sheet, palKeys) {
+  const W = ZB_SHOT_W, H = ZB_SHOT_H, drawn = new Map();
+  const image = (z, t) => {
+    const id = zbZoombiniId(z) * 1024 + t;
+    if (!drawn.has(id)) drawn.set(id, zbSnoidCompose(sheet, zbSnoidPlacements(sheet, z, sheet.tumbles[t])));
+    return drawn.get(id);
+  };
+  const fit = (z, t, X, Y) => {
+    const img = image(z, t);
+    let matched = 0, known = 0;
+    for (let y = 0; y < img.height; y++) {
+      for (let x = 0; x < img.width; x++) {
+        const v = img.pixels[y * img.width + x], fx = X + x - img.ox, fy = Y + y - img.oy;
+        if (!v || fx < 0 || fy < 0 || fx >= W || fy >= H || keys[fy * W + fx] < 0) continue;
+        known++;
+        if (keys[fy * W + fx] === palKeys[v]) matched++;
+      }
+    }
+    return { matched, known };
+  };
+  /* the pixels of `z` drawn that the frame has and `other` lacks */
+  const lead = (z, other, t, X, Y) => {
+    const a = image(z, t), b = image(other, t);
+    let n = 0;
+    for (let y = 0; y < a.height; y++) {
+      for (let x = 0; x < a.width; x++) {
+        const v = a.pixels[y * a.width + x], fx = X + x - a.ox, fy = Y + y - a.oy;
+        if (!v || fx < 0 || fy < 0 || fx >= W || fy >= H || keys[fy * W + fx] !== palKeys[v]) continue;
+        const bx = x - a.ox + b.ox, by = y - a.oy + b.oy;
+        const w = bx < 0 || by < 0 || bx >= b.width || by >= b.height ? 0 : b.pixels[by * b.width + bx];
+        if (!w || palKeys[w] !== palKeys[v]) n++;
+      }
+    }
+    return n;
+  };
+  for (let i = groups.length - 1; i >= 0; i--) {
+    const g = groups[i];
+    if (!g.tumbling) continue;
+    let best = null;
+    const from = Object.fromEntries(ZB_SHOT_TRAITS.map(k => [k, g.traits[k] || 1]));
+    sheet.tumbles.forEach((tick, t) => {
+      if (tick.facing !== g.facing || !ZB_LAYER_ORDERS[2].some((part, k) => g.parts[part] && g.parts[part].pose === tick.records[k].shape)) return;
+      let c = null;
+      for (let dy = -4; dy <= 4; dy++) {
+        for (let dx = -4; dx <= 4; dx++) {
+          const f = fit(from, t, g.x + dx, g.y + dy);
+          if (!c || f.matched > c.matched) c = { z: from, t, x: g.x + dx, y: g.y + dy, ...f };
+        }
+      }
+      for (let pass = 0; pass < 2; pass++) {
+        for (const k of ZB_SHOT_TRAITS) {
+          for (let v = 1; v <= 5; v++) {
+            const z = { ...c.z, [k]: v }, f = fit(z, t, c.x, c.y);
+            if (f.matched > c.matched) c = { ...c, z, ...f };
+          }
+        }
+      }
+      if (!best || c.matched > best.matched) best = c;
+    });
+    const few = Object.keys(g.parts).length < 3;
+    if (!best || best.matched < (few ? 0.8 : 0.6) * best.known || (few && best.known < 200)
+      || groups.some(o => o !== g && (!o.tumbling || o.inferred || Object.keys(o.parts).length > Object.keys(g.parts).length) && Math.hypot(o.x - best.x, o.y - best.y) < 12)) { groups.splice(i, 1); continue; }
+    const { z, t, x, y } = best, tick = sheet.tumbles[t], traits = {};
+    for (const k of ZB_SHOT_TRAITS) {
+      const read = [1, 2, 3, 4, 5].every(v => {
+        if (v === z[k]) return true;
+        const other = { ...z, [k]: v }, a = lead(z, other, t, x, y);
+        return a >= 6 && a >= 2 * lead(other, z, t, x, y);
+      });
+      traits[k] = read ? z[k] : null;
+    }
+    const parts = Object.fromEntries(zbSnoidPlacements(sheet, z, tick).map((p, k) => [p.part,
+      { part: p.part, value: p.part === 'body' ? 1 : z[p.part], pose: tick.records[k].shape, facing: tick.facing, frame: p.frame, x: x + p.x, y: y + p.y }]));
+    groups[i] = { x, y, parts, traits, tumbling: true, facing: tick.facing, inferred: {} };
+  }
+}
 
 /* A trait whose part is mostly hidden, read from what shows of it: every
    pose of the part placed so that it gives the Zoombini's origin, within
@@ -347,11 +474,12 @@ function zbShotInferHidden(keys, fg, groups, sheet, palKeys, slack = 2) {
   };
   for (const g of groups) {
     g.inferred = {};
+    if (g.tumbling) continue;
     for (const part of ZB_SHOT_TRAITS) {
       if (g.traits[part] != null) continue;
       const scores = Array(6).fill(-Infinity), matches = Array(6).fill(0), past = Array(6).fill(false);
       for (const s of sprites) {
-        if (s.part !== part) continue;
+        if (s.part !== part || s.pose > ZB_SNOID_TUMBLING) continue;
         const x0 = g.x - sheet.xs[s.frame + 1], y0 = g.y - sheet.ys[s.frame + 1];
         for (let dy = -slack; dy <= slack; dy++) {
           for (let dx = -slack; dx <= slack; dx++) {
@@ -747,9 +875,10 @@ function zbShotPoses(archives, place) {
     if (!arc) continue;
     for (const { id } of arc.list('SCRS')) {
       const script = parseScript(arc.get('SCRS', id), 'SCRS');
-      if (script.layout !== 0 && script.layout !== 1) continue;
+      if (![0, 1, 2].includes(script.layout)) continue;
       for (const facing of [0, 1]) {
-        for (const tick of zbSnoidTicks(script, facing, name)) {
+        for (const given of zbSnoidTicks(script, facing, name)) {
+          const tick = zbShotTumble(given) || given;
           const parts = zbSnoidParts(tick);
           if (parts.length !== 5) continue;
           const body = parts.find(p => p.part === 'body');
@@ -835,6 +964,9 @@ function zbShotBodyCount(frame, bare, bx, by, bc, n, X, Y, tolerance, step) {
   return v;
 }
 
+/* The least score at which a tumble is read in a smoothed frame. The least
+   of the real ones in the JPEGs of quality 40 scored 56. */
+const ZB_SHOT_TUMBLE_LEAST = 50;
 /* Zoombinis in a smoothed frame, drawn whole and compared. A candidate is
    a pose (zbShotPoses's), a place for its body's record and four traits.
    Its look is the Zoombini drawn in that pose and blurred as the frame is
@@ -932,30 +1064,32 @@ function zbShotSmoothZoombinis(env, tolerance, margin = 4) {
     h.votes += votes;
   };
   const bodies = [];
-  for (let pose = 1; pose <= sheet.blocks.body.poses[0]; pose++) {
-    for (const facing of [0, 1]) {
-      const fr = zbSnoidFrame('body', 1, pose, facing, sheet.blocks), pts = zbShotBlurred(sheet.frames[fr], rgb, blur);
-      for (let p = 0; p < pts.length; p += 7) { pts[p] -= sheet.xs[fr + 1]; pts[p + 1] -= sheet.ys[fr + 1]; }
-      bodies.push({ pose, facing, pts });
-    }
+  for (const { part, pose, facing, frame: fr } of zbShotPartSprites(sheet.blocks)) {
+    if (part !== 'body') continue;
+    const pts = zbShotBlurred(sheet.frames[fr], rgb, blur);
+    for (let p = 0; p < pts.length; p += 7) { pts[p] -= sheet.xs[fr + 1]; pts[p + 1] -= sheet.ys[fr + 1]; }
+    bodies.push({ pose, facing, pts });
   }
-  const { bodyAt, bodyOf } = zbShotBodyScan(frame, bare, bodies, tolerance);
-  for (let Y = 0; Y < H; Y += 2) {
-    for (let X = 0; X < W; X += 2) {
-      const i = Y * W + X, v = bodyAt[i];
-      if (v < 40) continue;
-      let top = true;
-      for (let j = -4; j <= 4 && top; j += 2) {
-        for (let k = -4; k <= 4; k += 2) {
-          const x = X + k, y = Y + j;
-          if ((j || k) && x >= 0 && y >= 0 && x < W && y < H && (bodyAt[y * W + x] > v || (bodyAt[y * W + x] === v && (j < 0 || (j === 0 && k < 0))))) { top = false; break; }
+  for (const some of [bodies.filter(b => b.pose < ZB_SNOID_TUMBLING), bodies.filter(b => b.pose > ZB_SNOID_TUMBLING)]) {
+    if (!some.length) continue;
+    const { bodyAt, bodyOf } = zbShotBodyScan(frame, bare, some, tolerance);
+    for (let Y = 0; Y < H; Y += 2) {
+      for (let X = 0; X < W; X += 2) {
+        const i = Y * W + X, v = bodyAt[i];
+        if (v < 40) continue;
+        let top = true;
+        for (let j = -4; j <= 4 && top; j += 2) {
+          for (let k = -4; k <= 4; k += 2) {
+            const x = X + k, y = Y + j;
+            if ((j || k) && x >= 0 && y >= 0 && x < W && y < H && (bodyAt[y * W + x] > v || (bodyAt[y * W + x] === v && (j < 0 || (j === 0 && k < 0))))) { top = false; break; }
+          }
         }
-      }
-      if (!top) continue;
-      const b = bodies[bodyOf[i]];
-      for (const members of families.values()) {
-        const p = poses[members[0]];
-        if (p.body.shape === b.pose && p.facing === b.facing) propose(X, Y, members[0], {}, v);
+        if (!top) continue;
+        const b = some[bodyOf[i]];
+        for (const members of families.values()) {
+          const p = poses[members[0]];
+          if (p.body.shape === b.pose && p.facing === b.facing) propose(X, Y, members[0], {}, v);
+        }
       }
     }
   }
@@ -1023,39 +1157,59 @@ function zbShotSmoothZoombinis(env, tolerance, margin = 4) {
   /* the place's standing places where no part gave a candidate, in every
      family */
   const stands = env.stands || [], standing = (x, y) => zbShotPlaceIn(stands, x, y) >= 0;
-  const near = [...hyp.values()];
+  const tumbled = pi => poses[pi].body.shape > ZB_SNOID_TUMBLING;
+  const near = [...hyp.values()].filter(h => !tumbled(h.pi));
   for (let i = 0; i < stands.length; i += 2) {
     const x = stands[i], y = stands[i + 1];
     if (x < 0 || y < 0 || x >= W || y >= H || frame[3 * (y * W + x)] !== frame[3 * (y * W + x)]) continue;
     if (near.some(h => abs(h.x - x) <= 3 && abs(h.y - y) <= 3)) continue;
-    for (const members of families.values()) propose(x, y, members[0], {}, 0);
+    for (const members of families.values()) if (!tumbled(members[0])) propose(x, y, members[0], {}, 0);
   }
-  const atPlace = new Map();
-  for (const h of hyp.values()) {
-    const s = score(h.z, h.pi, h.x, h.y), k = h.y * W + h.x;
-    if (!atPlace.has(k) || s.value > atPlace.get(k).value) atPlace.set(k, { ...h, ...s });
-  }
+  /* the tumbling ones in a list apart, 40 at most, so that they leave the
+     standing ones as they are */
   let cands = [];
-  for (const c of [...atPlace.values()].sort((a, b) => b.value - a.value)) {
-    if (cands.length >= 120) break;
-    if (cands.some(o => abs(o.x - c.x) <= 3 && abs(o.y - c.y) <= 3)) continue;
-    cands.push(descend(c, 2));
+  for (const [tumbling, most] of [[false, 120], [true, 40]]) {
+    const atPlace = new Map(), list = [];
+    for (const h of hyp.values()) {
+      if (tumbled(h.pi) !== tumbling) continue;
+      const s = score(h.z, h.pi, h.x, h.y), k = h.y * W + h.x;
+      if (!atPlace.has(k) || s.value > atPlace.get(k).value) atPlace.set(k, { ...h, ...s });
+    }
+    for (const c of [...atPlace.values()].sort((a, b) => b.value - a.value)) {
+      if (list.length >= most) break;
+      if (list.some(o => abs(o.x - c.x) <= 3 && abs(o.y - c.y) <= 3)) continue;
+      list.push(descend(c, 2));
+    }
+    cands.push(...list);
   }
 
   /* read the best, cover it, and try the rest again. A candidate that
      fails is tried again only once another is read, since only what that
-     one covers changes its score. */
-  const read = [];
-  let version = 0, behind = false;
+     one covers changes its score. The candidates in a tumble come last. The
+     parts of one half hidden at a standing place can fit a tumble by
+     chance, so it is read first. The standing ones left over keep their
+     scores from before the tumbles, with the scenery taken to cover. */
+  const read = [], firsts = [...families.values()].map(m => m[0]);
+  const tumbles = firsts.filter(tumbled), upright = firsts.filter(pi => !tumbled(pi));
+  let version = 0, behind = false, last = false, hidden = false;
+  const openCost = bareCost;
   for (;;) {
-    for (const o of cands) Object.assign(o, score(o.z, o.pi, o.x, o.y));
+    for (const o of cands) if (!last || tumbled(o.pi)) Object.assign(o, score(o.z, o.pi, o.x, o.y));
     cands.sort((a, b) => b.value - a.value);
-    let at = cands.findIndex(o => o.failed !== version && o.matched >= 40 && (!behind || standing(o.x, o.y)));
-    if (at < 0 && !behind && stands.length) {
+    let at = cands.findIndex(o => o.failed !== version && o.matched >= 40 && tumbled(o.pi) === last && (!behind || standing(o.x, o.y)));
+    if (at < 0 && !behind && !last && stands.length) {
       /* everything in the open is read: the standing places again, with
          the scenery taken to cover what shows the bare picture */
       behind = true;
       bareCost = 0;
+      version++;
+      continue;
+    }
+    if (at < 0 && !last && tumbles.length) {
+      last = true;
+      hidden = behind;
+      behind = false;
+      bareCost = openCost;
       version++;
       continue;
     }
@@ -1076,7 +1230,34 @@ function zbShotSmoothZoombinis(env, tolerance, margin = 4) {
       }
     }
     c = descend(c, 3);
-    if (c.matched < 60 || c.matched < (env.share || 0.55) * (c.matched + c.missed)) {
+    if (tumbles.length && !standing(c.x, c.y)) {
+      /* a dazed Zoombini is upright and may have fit a standing pose
+         first. At a standing place this is skipped, since one half hidden
+         there fits a dazed pose by chance. Where a tumble fits better, the
+         standing poses are tried again from its place and traits, since a
+         standing one a pixel out of place fits badly. */
+      const nearest = (from, list, reach) => {
+        let best = null;
+        for (const pi of list) {
+          for (let dy = -reach; dy <= reach; dy++) {
+            for (let dx = -reach; dx <= reach; dx++) {
+              const s = score(from.z, pi, from.x + dx, from.y + dy);
+              if (!best || s.value > best.value) best = { ...from, pi, x: from.x + dx, y: from.y + dy, ...s };
+            }
+          }
+        }
+        return descend(best, 3);
+      };
+      const other = tumbled(c.pi) ? c : nearest(c, tumbles, 4);
+      if (tumbled(c.pi) || (other.value > c.value && other.value >= ZB_SHOT_TUMBLE_LEAST)) {
+        const again = nearest(other, upright, 1);
+        c = again.value > other.value ? again : other;
+      }
+    }
+    /* a tumble that fits beside one already read is what that one's
+       drawing left uncovered */
+    const beside = tumbled(c.pi) && read.some(o => Math.hypot(o.x - c.x, o.y - c.y) <= 16);
+    if (c.matched < 60 || beside || (tumbled(c.pi) && c.value < ZB_SHOT_TUMBLE_LEAST) || c.matched < (env.share || 0.55) * (c.matched + c.missed)) {
       cands[at] = { ...c, failed: version };
       continue;
     }
@@ -1108,10 +1289,10 @@ function zbShotSmoothZoombinis(env, tolerance, margin = 4) {
      Two ponytailed Zoombinis with their heads turned, over Pizza Pass's
      rocks in a JPEG, fit 0.39 and 0.41. */
   if (env.whole) {
-    const weak = cands.filter(o => o.failed != null && o.matched >= 60 && o.matched >= ZB_SHOT_UNSURE_SHARE * (o.matched + o.missed));
+    const weak = cands.filter(o => o.failed != null && !tumbled(o.pi) && o.matched >= 60 && o.matched >= ZB_SHOT_UNSURE_SHARE * (o.matched + o.missed));
     for (const o of weak.sort((a, b) => b.value - a.value)) {
       if (read.some(r => Math.hypot(r.x - o.x, r.y - o.y) <= 6)) continue;
-      read.push({ x: o.x, y: o.y, traits: {}, scores: {}, behind, z: { ...o.z }, pi: o.pi, pose: poses[o.pi].from, tick: poses[o.pi].tick, body: poses[o.pi].body,
+      read.push({ x: o.x, y: o.y, traits: {}, scores: {}, behind: behind || hidden, z: { ...o.z }, pi: o.pi, pose: poses[o.pi].from, tick: poses[o.pi].tick, body: poses[o.pi].body,
         facing: poses[o.pi].facing, matched: o.matched, missed: o.missed, unsure: true });
     }
   }
@@ -1121,6 +1302,7 @@ function zbShotSmoothZoombinis(env, tolerance, margin = 4) {
      doorway covers most of the open door behind it */
   if (env.whole && env.whole.scene) env.whole = { ...env.whole, pixels: env.whole.scene(mask, read) || env.whole.pixels };
   if (env.whole) zbShotWholeTraits(env, read, env.whole.lead);
+  for (const z of read) if (z.body.shape > ZB_SNOID_TUMBLING) z.tumbling = true;
   return read;
 }
 
@@ -1192,6 +1374,11 @@ const ZB_SHOT_STANDING_FEET = [[1, 0, 0], [2, 0, 0], [2, 0, 1], [2, 0, -1], [3, 
 /* How much worse than its best pose in any body a Zoombini's best pose in
    the body most are drawn with may fit, for it to be held to that body. */
 const ZB_SHOT_HOLD = 1.3;
+/* The same where its best pose is in a tumble. In JPEGs of the Allergic
+   Cliffs, a dazed Zoombini, upright again under its stars, fit 1.16 times
+   worse or more as a standing one. A standing one fit at most 1.10 times
+   worse than as a dazed one. */
+const ZB_SHOT_HOLD_TUMBLING = 1.13;
 /* The least share of what shows for an unsure candidate, and how much
    nearer the frame the scene must come with it drawn, for it to be kept.
    In the JPEGs of Pizza Pass and Mudball Wall, the two Zoombinis there
@@ -1347,12 +1534,43 @@ function zbShotWholeTraits(env, read, lead = 1500, cap = 40, block = 8, weight =
       const t = { ...me.z, [k]: v };
       let least = Infinity, pose = me.pi;
       for (const pj of zbShotPoseChoices(poses, grids, me.pi, k)) { const d = differ(t, pj, k === 'feet' ? 0 : me.lift || 0); if (d < least) { least = d; pose = pj; } }
-      if (k === 'feet') for (const up of lifts.slice(1)) { const d = differ(t, me.pi, up); if (d < least) { least = d; pose = me.pi; } }
+      if (k === 'feet' && poses[me.pi].body.shape < ZB_SNOID_TUMBLING) for (const up of lifts.slice(1)) { const d = differ(t, me.pi, up); if (d < least) { least = d; pose = me.pi; } }
       return { least, pose };
     });
     const stands = env.stands || [], stand = zbShotPlaceIn(stands, me.x, me.y);
     if (stand >= 0) { me.x = stands[2 * stand]; me.y = stands[2 * stand + 1]; }
     const reach = stand >= 0 ? 0 : 3;
+    /* on the second round, one that fits worse than most is tried in every
+       tumble up to 6 pixels away, and then with every value of each trait.
+       A dazed Zoombini read as a standing one is a few pixels out of place
+       and may have the wrong feet. */
+    if (visit > read.length && stand < 0 && poses[me.pi].body.shape < ZB_SNOID_TUMBLING) {
+      const fits = read.filter(z => !z.out && z.nearer != null).map(z => z.nearer).sort((a, b) => a - b);
+      if (me.nearer > 1.1 * fits[fits.length >> 1]) {
+        const { x, y } = me, now = differ(me.z, me.pi);
+        let to = null, least = Infinity;
+        for (const members of env.families.values()) {
+          if (poses[members[0]].body.shape < ZB_SNOID_TUMBLING) continue;
+          for (let j = -6; j <= 6; j += 2) {
+            for (let i = -6; i <= 6; i += 2) {
+              me.x = x + i; me.y = y + j;
+              const d = differ(me.z, members[0], 0);
+              if (d < least) { least = d; to = { x: me.x, y: me.y, pi: members[0], z: { ...me.z }, lift: 0, free: true }; }
+            }
+          }
+        }
+        if (to) {
+          me.x = to.x; me.y = to.y;
+          for (const k of ZB_SHOT_TRAITS) {
+            for (let v = 1; v <= 5; v++) {
+              const t = { ...to.z, [k]: v }, d = differ(t, to.pi, 0);
+              if (d < least) { least = d; to.z = t; }
+            }
+          }
+        }
+        Object.assign(me, ZB_SHOT_HOLD_TUMBLING * least < now ? to : { x, y });
+      }
+    }
     for (let pass = 0; pass < 3; pass++) {
       const at = { x: me.x, y: me.y };
       let least = Infinity, to = at;
@@ -1375,14 +1593,17 @@ function zbShotWholeTraits(env, read, lead = 1500, cap = 40, block = 8, weight =
       let pose = me.pi, free = me.pi;
       least = inUniform(me.pi) ? differ(me.z, me.pi) : Infinity;
       let leastFree = differ(me.z, me.pi);
+      const upright = poses[me.pi].body.shape < ZB_SNOID_TUMBLING;
       for (const members of env.families.values()) {
+        const tumbles = poses[members[0]].body.shape > ZB_SNOID_TUMBLING;
+        if (tumbles && stand >= 0) continue;
         for (const pj of zbShotPoseChoices(poses, grids, members[0], 'eyes')) {
-          const d = differ(me.z, pj);
+          const d = differ(me.z, pj), held = tumbles && upright ? ZB_SHOT_HOLD_TUMBLING * d : d;
           if (inUniform(pj) && d < least) { least = d; pose = pj; }
-          if (d < leastFree) { leastFree = d; free = pj; }
+          if (held < leastFree) { leastFree = held; free = pj; }
         }
       }
-      if (uniform && least > ZB_SHOT_HOLD * leastFree) me.free = true;
+      if (uniform && least > (poses[free].body.shape > ZB_SNOID_TUMBLING ? 1 : ZB_SHOT_HOLD) * leastFree) me.free = true;
       me.pi = pose = uniform && !me.free ? pose : free;
       /* the feet with the pose, among the families that draw this body,
          and as a standing Zoombini's: a family draws its feet in its
@@ -1403,7 +1624,7 @@ function zbShotWholeTraits(env, read, lead = 1500, cap = 40, block = 8, weight =
       }
       /* standing feet, which are the same whatever the pose's feet */
       for (let v = 1; v <= 5; v++) {
-        for (let up = 1; up <= ZB_SHOT_STANDING_FEET.length; up++) {
+        for (let up = 1; up <= ZB_SHOT_STANDING_FEET.length && body < ZB_SNOID_TUMBLING; up++) {
           const d = differ({ ...me.z, feet: v }, pose, up);
           if (d < least) { least = d; feet = v; lift = up; }
         }
@@ -1443,7 +1664,7 @@ function zbShotWholeTraits(env, read, lead = 1500, cap = 40, block = 8, weight =
         const t = { ...me.z, [k]: v };
         let least = Infinity;
         for (const pj of zbShotPoseChoices(poses, grids, me.pi, k)) least = min(least, differ(t, pj, k === 'feet' ? 0 : me.lift || 0));
-        if (k === 'feet') for (const up of lifts.slice(1)) least = min(least, differ(t, me.pi, up));
+        if (k === 'feet' && poses[me.pi].body.shape < ZB_SNOID_TUMBLING) for (const up of lifts.slice(1)) least = min(least, differ(t, me.pi, up));
         return least;
       });
       const least = min(...by), value = by.indexOf(least) + 1, next = min(...by.filter((d, i) => i + 1 !== value));
@@ -1668,7 +1889,7 @@ function zbShotSmoothRead(rgba, width, height, archives, found = null) {
   if (display) out.display = display;
   if (best.look) out.look = best.look;
   if (out.fit < 0.3) return { ...out, place: null };
-  const sheet = zbSnoidSheet(archives.get('ZOOMBINI')), { poses, families, grids } = zbShotPoses(archives, best.place);
+  const sheet = zbShotSheet(archives, best.place), { poses, families, grids } = zbShotPoses(archives, best.place);
   const scene = (skip, read) => ZB_SHOT_SCENES[best.place] ? ZB_SHOT_SCENES[best.place](zbShotEnv(out), best.pixels, skip, read)
     : zbShotSceneShown(zbShotEnv(out), best.pixels, skip);
   out.zoombinis = zbShotSmoothZoombinis({ frame, bare: zBare, sheet, rgb: zRgb, palKeys, blur, poses, families, grids, stands: zbShotStands(best.place, best.arc), share: compressed ? 0.5 : 0.55,
@@ -1957,11 +2178,12 @@ function zbShotExactRead(rgba, width, height, archives, restored = false) {
   }
   const { keys: unused, ...about } = shot;
   if (!best || best.fit < 0.5) return { shot: about, place: null, fit: best ? best.fit : 0, zoombinis: [], puzzle: null };
-  const sheet = zbSnoidSheet(archives.get('ZOOMBINI')), inPalette = new Set(best.palKeys);
+  const sheet = zbShotSheet(archives, best.place), inPalette = new Set(best.palKeys);
   let shown = 0, other = 0;
   for (const k of best.keys) if (k >= 0) { shown++; if (!inPalette.has(k)) other++; }
   const fg = zbShotForeground(best.keys, best.pixels, best.palKeys);
   const zoombinis = zbShotGroup(zbShotBestParts(zbShotFindParts(best.keys, fg, sheet, best.palKeys), best.keys, sheet, best.palKeys));
+  zbShotTumblers(best.keys, zoombinis, sheet, best.palKeys);
   zbShotInferHidden(best.keys, fg, zoombinis, sheet, best.palKeys);
   // A part cut by the screenshot's edge may fit another value as well. A
   // nose's color is its value, so half of a nose is enough.
@@ -2106,8 +2328,8 @@ function zbShotPlaceIn(at, x, y) {
 
 /* Allergic Cliffs. A Zoombini across stands at its bridge's next place
    (ZB_BRIDGE_ARRIVALS), so the place gives the bridge and the order it
-   crossed in. One on the left of the chasm is waiting, and any other is on
-   its way. The gate shows how many pegs the sneezes knocked out
+   crossed in. One on the left of the chasm is waiting, one tumbling is
+   sneezed back to wait again, and any other is on its way. The gate shows how many pegs the sneezes knocked out
    (ZB_BRIDGE_GATE). Returns { pegsGone, gateFit, upper, lower, waiting,
    crossing, levels }, the four lists of Zoombinis (across in the order
    they crossed), and for each level the rules that split them as they
@@ -2119,6 +2341,7 @@ function zbShotBridge(frame, zoombinis) {
   const { arc, keys, palKeys } = frame;
   const upper = [], lower = [], waiting = [], crossing = [];
   for (const z of zoombinis) {
+    if (z.tumbling) { z.where = { side: 'waiting' }; waiting.push(z); continue; }
     const u = zbShotPlaceIn(ZB_BRIDGE_ARRIVALS.upper.at, z.x, z.y), l = zbShotPlaceIn(ZB_BRIDGE_ARRIVALS.lower.at, z.x, z.y);
     z.where = u >= 0 ? { side: 'upper', slot: u } : l >= 0 ? { side: 'lower', slot: l } : { side: z.x < 300 ? 'waiting' : 'crossing' };
     ({ upper, lower, waiting, crossing })[z.where.side].push(z);
@@ -2168,7 +2391,7 @@ function zbShotTunnels(frame, zoombinis) {
   const through = [[], [], [], []], waiting = [];
   for (const z of zoombinis) {
     let cave = -1, slot = -1;
-    ZB_TUNNELS_CAVES.at.forEach((at, c) => { const i = zbShotPlaceIn(at, z.x, z.y); if (i >= 0) { cave = c; slot = i; } });
+    if (!z.tumbling) ZB_TUNNELS_CAVES.at.forEach((at, c) => { const i = zbShotPlaceIn(at, z.x, z.y); if (i >= 0) { cave = c; slot = i; } });
     if (cave < 0) { z.where = { side: 'waiting' }; waiting.push(z); continue; }
     z.where = { side: 'cave', cave, slot, tunnel: ZB_TUNNELS_CAVES.entrance[cave] };
     through[z.where.tunnel].push(z);

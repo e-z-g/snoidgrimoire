@@ -1,4 +1,4 @@
-// The screenshot reader (js/zb-shot.js), two ways:
+// The screenshot reader (js/zb-shot.js), three ways:
 //
 //   - screenshots made here: a band dealt at each place drawn at its
 //     waiting places in the program (ZB_WAITING), over the place's picture, in
@@ -7,6 +7,8 @@
 //     the offset and every Zoombini, and reads no trait wrong. A Zoombini
 //     mostly behind others may go unread or have a trait inferred, and those
 //     are counted;
+//   - tumbling Zoombinis made here: every pose of every place's tumbles,
+//     with its dust and stars, exact and with smoothing;
 //   - screenshots taken in the game, in reference/screenshots (or
 //     $ZB_SCREENSHOTS), each with a .json beside it of what a person read
 //     off it by eye: the place, each Zoombini's origin and traits (four
@@ -17,10 +19,12 @@
 //     matches all of it. Five of them are also read inside a larger
 //     picture, stretched, or in a color profile (FRAMED).
 //
-//   node utilities/shot_check.mjs        # both
+//   node utilities/shot_check.mjs        # all
 //   node utilities/shot_check.mjs -v     # and every Zoombini read
 //   node utilities/shot_check.mjs --taken   # the screenshots taken in the game alone,
 //                                        # with --match=^c those whose names start with c
+//   node utilities/shot_check.mjs --tumbling  # the tumbling Zoombinis alone,
+//                                        # with --only=BRIDGE,NET those at two places
 //   node utilities/shot_check.mjs --framed  # the five in a larger picture or changed
 //
 // The screenshots taken in the game are game-derived, so they are in
@@ -125,7 +129,7 @@ function shoot({ pixels, pal }, { windows, scale, cut = 0, cutEnd = 0 }) {
   return { rgba, width: w, height: h };
 }
 
-if (!['--smoothed', '--taken', '--framed'].some(a => process.argv.includes(a))) {
+if (!['--smoothed', '--taken', '--framed', '--tumbling'].some(a => process.argv.includes(a))) {
   const ways = [
     { windows: true, scale: 1 }, { windows: false, scale: 1 }, { windows: true, scale: 2 },
     { windows: true, scale: 1.5, cut: 3 }, { windows: false, scale: 1.439, cut: 2, cutEnd: 4 },
@@ -189,7 +193,7 @@ function shootSmooth({ pixels, pal }, { windows, scale, cutX = 0, cutY = 0, w, h
   return { rgba, width: w, height: h };
 }
 
-if (!['--exact', '--taken', '--framed'].some(a => process.argv.includes(a))) {
+if (!['--exact', '--taken', '--framed', '--tumbling'].some(a => process.argv.includes(a))) {
   const ways = [
     { windows: true, scale: 1.325, crop: [310, 320] }, { windows: true, scale: 2 },
     { windows: false, scale: 1.6, crop: [500, 375] }, { windows: true, scale: 1.25, bars: 120 },
@@ -251,6 +255,65 @@ if (!['--exact', '--taken', '--framed'].some(a => process.argv.includes(a))) {
     if (verbose) console.log(`  ${about}: ${here} Zoombinis read, blur ${r.shot.blur}, tolerance ${r.tolerance}, ${Date.now() - t1} ms`);
   });
   console.log(`Made here and smoothed, ${keys.length} places and ${all} Zoombinis. ${read} traits read and ${unread} unread, in ${Date.now() - t} ms.`);
+}
+
+// ---- tumbling Zoombinis made here ----------------------------------------------
+
+/* Each place that has tumbles, with one Zoombini in each of its tumble's
+   ticks that differ, drawn eight to a picture with their dust and stars.
+   Every one is found at its place, with no trait wrong. One picture of
+   each place is also read enlarged with smoothing. */
+if (!['--exact', '--smoothed', '--taken', '--framed'].some(a => process.argv.includes(a))) {
+  const tumble = S.zbSnoidSheet(archives.get('ZOOMBINI'), 'tumble'), only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7);
+  for (const [key, arc] of archives) {
+    if (only && !only.split(',').includes(key)) continue;
+    const ticks = new Map(), t = Date.now(), random = S.zbRandom(3000);
+    for (const { id } of arc.list('SCRS')) {
+      const script = S.parseScript(arc.get('SCRS', id), 'SCRS');
+      if (script.layout !== 2) continue;
+      for (const facing of [0, 1]) {
+        for (const tick of S.zbSnoidTicks(script, facing, key)) {
+          const parts = S.zbSnoidParts(tick, true).filter(p => p.part !== 'effect');
+          if (tick.layout === 2 && parts.length === 5) ticks.set(JSON.stringify([tick.facing, parts.map(p => [p.shape, p.x - parts[0].x, p.y - parts[0].y])]), { tick, body: parts[0] });
+        }
+      }
+    }
+    if (!ticks.size) continue;
+    const list = [...ticks.values()], pic = S.zbShotPictures(arc, key).slice(-1)[0], count = { read: 0, unread: 0, smooth: 0, smoothUnread: 0 };
+    const bare = S.decodeBitmapResource(arc.get('tBMP', pic.id)).frames[0].pixels, pal = S.zbPalette(S.parsePaletteResource(arc.get('SHPL', pic.palette), 'SHPL'));
+    for (let from = 0; from < list.length; from += 8) {
+      const pixels = Uint8Array.from(bare), band = S.zbDealBand(random, 8);
+      const placed = list.slice(from, from + 8).map(({ tick, body }, i) => {
+        const x = 90 + 150 * (i % 4), y = 130 + 200 * (i >> 2);
+        for (const p of S.zbSnoidPlacements(tumble, band[i], tick)) {
+          const f = tumble.frames[p.frame];
+          for (let v = 0; v < f.height; v++) {
+            for (let u = 0; u < f.width; u++) {
+              const c = f.pixels[v * f.width + u], X = x - body.x + p.x + u, Y = y - body.y + p.y + v;
+              if (c && X >= 0 && Y >= 0 && X < 640 && Y < 480) pixels[Y * 640 + X] = c;
+            }
+          }
+        }
+        return { x, y, z: band[i], shape: body.shape };
+      });
+      for (const smooth of from ? [false] : [false, true]) {
+        const shot = smooth ? shootSmooth({ pixels, pal }, { windows: true, scale: 1.5 }) : shoot({ pixels, pal }, { windows: true, scale: 1 });
+        const r = S.zbShotRead(shot.rgba, shot.width, shot.height, archives), about = `${key} tumbling${smooth ? ' x1.5 with smoothing' : ''}`;
+        if (r.place !== key) { fail(`${about} read as ${r.place}`); continue; }
+        for (const p of placed) {
+          const slack = smooth ? 1 : 0, z = r.zoombinis.find(g => Math.abs(g.x - p.x) <= slack && Math.abs(g.y - p.y) <= slack);
+          if (!z || !z.tumbling) { fail(`${about}, pose ${p.shape} at (${p.x}, ${p.y}) with ${S.zbBandCode([p.z])} is ${z ? 'read as standing' : 'unread'}`); continue; }
+          for (const k of TRAITS) {
+            if (z.traits[k] == null) { count[smooth ? 'smoothUnread' : 'unread']++; if (verbose) console.log(`  ${about}, pose ${p.shape} has ${k} ${p.z[k]} unread`); }
+            else if (z.traits[k] !== p.z[k]) fail(`${about}, pose ${p.shape} at (${p.x}, ${p.y}) has ${k} ${z.traits[k]}, not ${p.z[k]}`);
+            else count[smooth ? 'smooth' : 'read']++;
+          }
+        }
+        for (const g of r.zoombinis) if (!placed.some(p => Math.abs(g.x - p.x) <= 1 && Math.abs(g.y - p.y) <= 1)) fail(`${about}, a Zoombini read at (${g.x}, ${g.y}) where none is drawn`);
+      }
+    }
+    console.log(`Tumbling at ${key}, ${list.length} poses. ${count.read} traits read and ${count.unread} unread, and with smoothing ${count.smooth} read and ${count.smoothUnread} unread. ${Date.now() - t} ms.`);
+  }
 }
 
 // ---- screenshots taken in the game --------------------------------------------
@@ -340,8 +403,8 @@ function framedChecks() {
 }
 
 const MATCH = new RegExp((process.argv.find(a => a.startsWith('--match=')) || '').slice(8));
-if (fs.existsSync(DIR) && !process.argv.includes('--smoothed') && !process.argv.includes('--taken')) framedChecks();
-if (process.argv.includes('--smoothed') || process.argv.includes('--framed')) { /* one part of the check alone */ }
+if (fs.existsSync(DIR) && !['--smoothed', '--taken', '--tumbling'].some(a => process.argv.includes(a))) framedChecks();
+if (['--smoothed', '--framed', '--tumbling'].some(a => process.argv.includes(a))) { /* one part of the check alone */ }
 else if (!fs.existsSync(DIR)) console.log(`No screenshots taken in the game, as ${DIR} is missing`);
 else {
   for (const name of fs.readdirSync(DIR).filter(f => f.endsWith('.png') && MATCH.test(f))) {
@@ -352,13 +415,14 @@ else {
     const t = Date.now();
     const r = S.zbShotRead(png.rgba, png.width, png.height, archives);
     if (r.place !== expected.place) { fail(`${name} read as ${r.place}, not ${expected.place}`); continue; }
-    const actual = r.zoombinis.map(z => ({ x: z.x, y: z.y, code: code(z.traits), inferred: Object.keys(z.inferred || {}) }));
+    const actual = r.zoombinis.map(z => ({ x: z.x, y: z.y, code: code(z.traits), tumbling: !!z.tumbling, inferred: Object.keys(z.inferred || {}) }));
     /* a smoothed screenshot places a Zoombini within a pixel */
     const slack = r.shot.smoothed ? 1 : 0, at = (a, e) => Math.abs(a.x - e.x) <= slack && Math.abs(a.y - e.y) <= slack;
     for (const e of expected.zoombinis) {
       const a = actual.find(z => at(z, e));
       if (!a) fail(`${name}, no Zoombini read at (${e.x}, ${e.y})`);
       else if (a.code !== e.code) fail(`${name}, (${e.x}, ${e.y}) read ${a.code}, not ${e.code}`);
+      else if (a.tumbling !== !!e.tumbling) fail(`${name}, (${e.x}, ${e.y}) read as ${a.tumbling ? 'tumbling' : 'standing'}`);
     }
     /* `behind` lists Zoombinis that others hide, which a reading may leave
        out. One read there must have the traits given, a '?' being any. */
@@ -397,7 +461,7 @@ else {
         for (const z of rs.zoombinis) {
           const e = expected.zoombinis.find(q => Math.abs(q.x - z.x) <= 1 && Math.abs(q.y - z.y) <= 1);
           if (!e) fail(`${about}, a Zoombini read at (${z.x}, ${z.y}) where none stands`);
-          else if ([...code(z.traits)].some((c, k) => c !== '?' && c !== e.code[k])) fail(`${about}, (${e.x}, ${e.y}) read ${code(z.traits)}, not ${e.code}`);
+          else if ([...code(z.traits)].some((c, k) => c !== '?' && e.code[k] !== '?' && c !== e.code[k])) fail(`${about}, (${e.x}, ${e.y}) read ${code(z.traits)}, not ${e.code}`);
         }
         console.log(`  and smoothed x${expected.smooth}, ${rs.zoombinis.length} of ${expected.zoombinis.length} Zoombinis read.`);
       }

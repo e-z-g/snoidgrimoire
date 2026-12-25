@@ -202,6 +202,7 @@ function shotPuzzleHtml(r, place) {
 
 /* Where a Zoombini stands, in words. */
 function shotWhere(z) {
+  if (z.tumbling) return 'tumbling';
   if (!z.where) return '';
   if (typeof z.where === 'string') return z.where;
   const w = z.where;
@@ -255,7 +256,9 @@ function shotBridgeHtml(r) {
   const counts = [];
   if (P.upper.length) counts.push(`${P.upper.length} across the upper bridge`);
   if (P.lower.length) counts.push(`${P.lower.length} across the lower bridge`);
-  if (P.waiting.length) counts.push(`${P.waiting.length} waiting`);
+  const back = P.waiting.filter(z => z.tumbling).length;
+  if (P.waiting.length > back) counts.push(`${P.waiting.length - back} waiting`);
+  if (back) counts.push(`${back} sneezed back`);
   if (P.crossing.length) counts.push(`${P.crossing.length} on the way`);
   if (counts.length) html += `There are ${zbWordsOr(counts, 'and')}.`;
   html += '</p>';

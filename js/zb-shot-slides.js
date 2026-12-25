@@ -211,7 +211,7 @@ function zbShotSlidesCells(env, skip, zoombinis = []) {
    (zbZoombiniPlacements), with an unread trait drawn as the first value,
    two pixels wider all round. */
 function zbShotSlidesCovered(env, zoombinis) {
-  const skip = new Uint8Array(ZB_SHOT_W * ZB_SHOT_H), sheet = zbSnoidSheet(env.archives.get('ZOOMBINI'));
+  const skip = new Uint8Array(ZB_SHOT_W * ZB_SHOT_H), sheet = zbShotSheet(env.archives, 'SLIDES');
   for (const z of zoombinis) {
     let parts = Object.values(z.parts || {}), wide = 1;
     if (!parts.length) {
