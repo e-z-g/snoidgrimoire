@@ -308,7 +308,7 @@ function zbShotBestParts(found, keys, sheet, palKeys) {
    down. A group of fewer than three parts is a chance fit of a small
    sprite, which this drops. In a tumble the parts are nearly at one
    origin, and such a group has `tumbling` and `facing` and any number of
-   parts until zbShotTumblers reads it. */
+   parts. It is read later, in zbShotTumblers. */
 function zbShotGroup(parts, radius = 6) {
   const order = ['body', 'hair', 'eyes', 'feet', 'nose'];
   const sorted = parts.slice().sort((a, b) => order.indexOf(a.part) - order.indexOf(b.part) || b.matched - a.matched);
