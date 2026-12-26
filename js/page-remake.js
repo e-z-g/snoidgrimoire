@@ -175,14 +175,16 @@ function remakeSwfAtlas(swfPath, texture, pixels) {
    alpha, blend }], each matrix from the atlas's pixels to the clips'
    space. Several clips drawn at one origin (a Zoombini's five parts) are
    steps one after another. With `pixels`, each step has the atlas's
-   pixels as `img` in place of `canvas`, for zbRasterSteps. */
-async function remakeClipSteps(swfPath, swf, symbols, frame, pixels) {
+   pixels as `img` in place of `canvas`, for zbRasterSteps. `without`, if
+   given, is a Set of the names of parts to leave out. A toad's clip has all
+   twelve tattoos, and only one is visible in play. */
+async function remakeClipSteps(swfPath, swf, symbols, frame, pixels, without = null) {
   const steps = [];
   for (const symbol of symbols) {
     const clip = swf.byClass[symbol];
     if (!clip) continue;
     for (const op of zbUniSwfFrame(swf, symbol, Math.min(frame, clip.frames.length - 1))) {
-      if (op.mask) continue;
+      if (op.mask || (without && op.chain.some(name => without.has(name)))) continue;
       const canvas = await remakeSwfAtlas(swfPath, op.texture, pixels);
       if (!canvas) continue;
       steps.push({ [pixels ? 'img' : 'canvas']: canvas, src: op.src, alpha: op.multiply[3], blend: op.blend,
@@ -350,7 +352,7 @@ async function remakeSceneSteps(scene, H, pixels) {
       if (!clip) { missed.clips++; continue; }
       let f = it.frame ? it.frame - 1 : 0;
       if (it.label && clip.labels && clip.labels[it.label]) f = clip.labels[it.label] - 1;
-      const s = await remakeClipSteps(it.swf.toLowerCase(), swf, [it.symbol], Math.max(0, f), pixels);
+      const s = await remakeClipSteps(it.swf.toLowerCase(), swf, [it.symbol], Math.max(0, f), pixels, it.without);
       steps.push(s.map(x => ({ ...x, matrix: zbSceneMul(it.matrix, x.matrix) })));
     }
   }

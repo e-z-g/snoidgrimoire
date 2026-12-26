@@ -227,7 +227,10 @@ async function zbShotIn2015(r) {
   const map = await zbTraitMap(), back = {};
   for (const t of ZB_TRAIT_KINDS) back[t] = map[t].map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   const c = document.createElement('canvas');
-  await remakeDrawScene(c, await remakeScene('level' + n));
+  const scene = await remakeScene('level' + n);
+  const pond = scene.pond && r.puzzle && r.puzzle.pond && r.puzzle.state.pads !== null ? zbRemakePond(scene, r.puzzle) : null;
+  await remakeDrawScene(c, pond ? pond.scene : scene);
+  if (pond) return { canvas: c, title: remakeSceneTitle(n), link: `#scenario/places/${n}`, note: pond.note };
   const { parts, poses } = await remakeShotParts(), pose = poses[0], box = zbRemakeZoombiniBox(parts, pose);
   const W = c.width, H = c.height;
   // A 1996 Zoombini's height, read off ZOOMBINI's sheet, as a share of the frame's.
@@ -235,7 +238,7 @@ async function zbShotIn2015(r) {
   const k = (tall / ZB_SHOT_H) * H / box.height;
   const g = c.getContext('2d');
   const whole = z => ZB_TRAIT_KINDS.every(t => z.traits[t] != null);
-  const scene = await remakeScene('level' + n), band = r.zoombinis.filter(whole);
+  const band = r.zoombinis.filter(whole);
   // The band stands on the scene's arrival slots, in their order, as the
   // remake fills them, through the camera's view as the scene is drawn.
   // Without them, each Zoombini stands at its share of the frame.
@@ -307,7 +310,7 @@ function zbShotOtherButton(out, r, from) {
     box.innerHTML = '<p class="note">Drawing…</p>';
     try {
       const d = await (to === '2015' ? zbShotIn2015(r) : zbShotIn1996(r));
-      box.innerHTML = `<p>The Zoombinis here are as read in <a href="${d.link}">${esc(d.title)}</a>.${d.left ? ` It leaves out ${plural(d.left, 'Zoombini')} whose traits are not all read.` : ''} ${d.waiting || 'Each one stands at the same share of the frame. The other game lays out its picture differently. Each place is only close to the right spot.'}</p>`;
+      box.innerHTML = d.note ? `<p>This is <a href="${d.link}">${esc(d.title)}</a>. ${esc(d.note)}</p>` : `<p>The Zoombinis here are as read in <a href="${d.link}">${esc(d.title)}</a>.${d.left ? ` It leaves out ${plural(d.left, 'Zoombini')} whose traits are not all read.` : ''} ${d.waiting || 'Each one stands at the same share of the frame. The other game lays out its picture differently. Each place is only close to the right spot.'}</p>`;
       d.canvas.style.maxWidth = '100%';
       d.canvas.className = 'scene';
       box.appendChild(d.canvas);

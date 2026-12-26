@@ -303,7 +303,7 @@ for (const [p, list] of byPath) {
   }
 }
 console.log(`${swfCount} uniSWF files, each read to its last byte (${swfBytes.toLocaleString()} bytes), the first frames of ${clipCount.toLocaleString()} clips with their atlases`);
-let sceneSprites = 0, sceneClips = 0, scenesRead = 0;
+let sceneSprites = 0, sceneClips = 0, scenesRead = 0, ponds = 0;
 const sceneFiles = new Map();   // a scene with sprites -> the files its sprites and textures are in
 for (let i = 0; i < sceneList.length; i++) {
   if (!parsed.has('level' + i)) continue;
@@ -323,7 +323,33 @@ for (let i = 0; i < sceneList.length; i++) {
     }
   }
   if (files.size > 1) sceneFiles.set(i, files);
+  // The toads' pond: 144 pads, and a sprite or a part by name for each thing in a 1996 reading (zbRemakePond).
+  if (scene.pond) {
+    ponds++;
+    const { pads, shapes, marks } = scene.pond, gos = new Set(scene.items.map(it => it.go));
+    if (pads.length !== 144 || new Set(pads.map(p => p.row * 12 + p.col)).size !== 144 || !pads.every(p => p.row < 12 && p.col < 12 && gos.has(p.pad) && gos.has(p.mark))) fail(`level${i}: the pond is not 12 rows of 12 pads`);
+    const names = shapes.map(at => at && readAt(at.file, at.pathId).m_Name).join();
+    if (names !== 'lilypad1,lilypad2,lilypad3,lilypad4') fail(`level${i}: the pad shapes are ${names}`);
+    for (const p of S.ZB_REMAKE_PATTERNS) for (const c of S.ZB_REMAKE_MARK_COLORS) if (!marks[`${p}_${c}`]) fail(`level${i}: there is no mark ${p}_${c}`);
+    const toads = scene.items.filter(it => it.symbol === 'Toads'), parts = new Set();
+    if (toads.length !== 12) fail(`level${i}: ${toads.length} toads on the bank`);
+    else for (const op of S.zbUniSwfFrame(swfAt(toads[0].swf), 'Toads', 0)) for (const n of op.chain) parts.add(n);
+    for (const t of S.ZB_REMAKE_TATTOOS) if (!parts.has(t)) fail(`level${i}: a toad has no part ${t}`);
+    // A pond with a different look at each pad, one pad unread and one toad gone, read back from the drawing's sprites.
+    const grid = f => Array.from({ length: 12 }, (_, r) => Array.from({ length: 12 }, (_, c) => (r === 3 && c === 5 ? null : f(12 * r + c))));
+    const look = { shape: grid(k => k % 4), pattern: grid(k => k % 3), color: grid(k => k % 5) };
+    const drawn = S.zbRemakePond(scene, { pond: { pads: look, unread: 1 }, toads: [...Array(11).keys()].map(k => ({ toad: k, tattoo: 11 - k })), wand: null }).scene.items;
+    const nameOf = go => { const it = drawn.find(q => q.go === go); return it ? readAt(it.file, it.pathId).m_Name : null; };
+    for (const p of pads) {
+      const s = look.shape[p.row][p.col], m = s == null ? null : `lilypadflowers_${S.ZB_REMAKE_PATTERNS[look.pattern[p.row][p.col]]}_${S.ZB_REMAKE_MARK_COLORS[look.color[p.row][p.col]]}`;
+      if (nameOf(p.pad) !== (s == null ? null : `lilypad${s + 1}`) || nameOf(p.mark) !== m) fail(`level${i}: the pad at row ${p.row}, column ${p.col} is drawn as ${nameOf(p.pad)} and ${nameOf(p.mark)}`);
+    }
+    const waiting = drawn.filter(it => it.symbol === 'Toads').sort((a, b) => b.matrix[5] - a.matrix[5]);
+    if (waiting.length !== 11 || !waiting.every((it, k) => it.without.size === 11 && !it.without.has(S.ZB_REMAKE_TATTOOS[11 - k]))) fail(`level${i}: the toads' tattoos are not the ones given`);
+    if (drawn.some(it => /^(ZoombiniDropTarget|(Under|Fill|Over)Layer)$/.test(it.name))) fail(`level${i}: a light or a wand is in a pond read without one`);
+  }
 }
+if (ponds !== 1) fail(`${ponds} scenes with a pond`);
 const towns = ['north', 'east', 'south', 'west'].map(d => atPath(`zoombiniville/zoombiniville_${d}_bg`, 1));
 const townItems = [];
 for (const t of towns) townItems.push(t ? (await S.zbRemakeScene(t.file, sceneApi, sortingLayers, t.pathId)).items.length : 0);

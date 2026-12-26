@@ -53,7 +53,8 @@ function zbSceneLocal(t) {
    GameObject's path id, the list is of that GameObject and the ones under
    it, as for a prefab in Resources, and the root's position counts as well.
    Each item has `go`, its GameObject's path id. At Stone Rise the result has
-   `floor` too (zbSceneFloor), the stones with each one's parts. */
+   `floor` too (zbSceneFloor), the stones with each one's parts, and at
+   Titanic Tattooed Toads `pond` (zbScenePond), the pads and their sprites. */
 async function zbRemakeScene(file, api, sortingLayers = [], root = null) {
   const objs = api.objects(file);
   const byId = new Map(objs.map(o => [o.pathId, o]));
@@ -148,7 +149,90 @@ async function zbRemakeScene(file, api, sortingLayers = [], root = null) {
   // Unity's order is the layer, the order in layer, then the farther (larger z) first. Ties stay in the file's order.
   items.sort((p, q) => p.layer - q.layer || p.order - q.order || q.z - p.z);
   return { camera, items, arrival: root == null ? await zbSceneArrival(gos, comps, transformOf, get, local, worldOf) : null,
-    floor: root == null ? await zbSceneFloor(file, api, comps, transformOf, get, local, worldOf) : null };
+    floor: root == null ? await zbSceneFloor(file, api, comps, transformOf, get, local, worldOf) : null,
+    pond: root == null ? await zbScenePond(file, api, comps, transformOf, get, local, worldOf) : null };
+}
+
+/* The pads of Titanic Tattooed Toads. In the scene file every pad is a
+   placeholder (a one-notch pad with an aqua cross), and its look in play
+   comes from the game's code as a level starts (ToadsTileGridView's
+   SetLilies and SetFlowers). The fields of the ToadsTileGridView are its
+   rows (_rowsInGrid), the four pad shapes' sprites (_lilySprites) and the
+   fifteen marks' (_flowerSprites, 5 x pattern + color). The fields of each
+   tile in a row (_tilesInRow) are the renderers of its pad and its mark.
+   Returns { pads, shapes, marks } or null for any other scene. A pad is
+   { row, col, pad, mark }, rows from the top and columns from the left,
+   `pad` and `mark` the GameObjects' path ids. `shapes` is the four sprites
+   in the game's order, and `marks` is { <pattern>_<color>: sprite }, from
+   the sprites' names. A sprite is { file, pathId }. */
+async function zbScenePond(file, api, comps, transformOf, get, local, worldOf) {
+  const goOf = new Map();   // a component's GameObject
+  let view = null;
+  for (const [g, list] of comps) for (const c of list) {
+    goOf.set(c.id, g);
+    if (c.classId !== 114 || view) continue;
+    const v = await get(c.id);
+    if (v && v._lilySprites && v._flowerSprites && v._rowsInGrid) view = v;
+  }
+  if (!view) return null;
+  const rows = [];
+  for (const r of view._rowsInGrid) {
+    const row = [];
+    for (const t of (await get(local(r)))._tilesInRow) {
+      const tile = await get(local(t)), pad = goOf.get(local(tile._lilySprite)), mark = goOf.get(local(tile._flowerSprite));
+      const m = (await worldOf(transformOf.get(pad))).m;
+      row.push({ pad, mark, x: m[4], y: m[5] });
+    }
+    rows.push(row.sort((a, b) => a.x - b.x));
+  }
+  rows.sort((a, b) => b[0].y - a[0].y);
+  const marks = {};
+  for (const p of view._flowerSprites) {
+    const at = api.target(file, p), name = (await api.read(at.file, at.pathId)).m_Name;
+    marks[name.split('_').slice(-2).join('_')] = at;
+  }
+  return { pads: rows.flatMap((list, row) => list.map(({ pad, mark }, col) => ({ row, col, pad, mark }))),
+    shapes: view._lilySprites.map(p => api.target(file, p)), marks };
+}
+
+/* The remake's names for the marks at Titanic Tattooed Toads, by the 1996
+   numbers (ZB_LILLY_VALUE_WORDS). The remake has no orange and no beige.
+   Its yellow is here for beige, the nearer of the two, and its blue, the
+   one color left, for orange. */
+const ZB_REMAKE_PATTERNS = ['diamond', 'cross', 'flower'];
+const ZB_REMAKE_MARK_COLORS = ['pink', 'red', 'blue', 'aqua', 'yellow'];
+const ZB_REMAKE_TATTOOS = [...ZB_REMAKE_PATTERNS, 'lily1', 'lily2', 'lily3', 'lily4', ...ZB_REMAKE_MARK_COLORS];
+
+/* The remake's toads scene with the pond as read in a 1996 screenshot
+   (zbShotLilly's result): { scene, note }, the scene to draw and the text
+   above the drawing. Each pad has the sprites of its shape and mark, and
+   an unread pad is left out. The toads on the bank are the ones read, from
+   the top, each with its tattoo alone. The wand is there where one was
+   read. The white lights on the first column (ZoombiniDropTarget) are left
+   out, since they cover its pads. */
+function zbRemakePond(scene, puzzle) {
+  const { shapes, marks, pads } = scene.pond, read = puzzle.pond.pads, looks = new Map();
+  for (const p of pads) {
+    const shape = read.shape[p.row][p.col], pattern = read.pattern[p.row][p.col], color = read.color[p.row][p.col];
+    looks.set(p.pad, shape == null ? null : shapes[shape]);
+    looks.set(p.mark, pattern == null || color == null ? null : marks[`${ZB_REMAKE_PATTERNS[pattern]}_${ZB_REMAKE_MARK_COLORS[color]}`]);
+  }
+  const bank = scene.items.filter(q => q.kind === 'clip' && q.symbol === 'Toads').sort((a, b) => b.matrix[5] - a.matrix[5]);
+  const tattooOf = new Map(puzzle.toads.map(t => [bank[t.toad], t.tattoo]));
+  const wand = puzzle.wand != null && puzzle.wand < 6;
+  const items = [];
+  for (const q of scene.items) {
+    if (looks.has(q.go) && q.kind === 'sprite') {
+      if (looks.get(q.go)) items.push({ ...q, ...looks.get(q.go) });
+    } else if (q.kind === 'clip' && q.symbol === 'Toads') {
+      if (tattooOf.has(q)) items.push({ ...q, without: new Set(ZB_REMAKE_TATTOOS.filter((_, k) => k !== tattooOf.get(q))) });
+    } else if (q.name !== 'ZoombiniDropTarget' && (wand || !/^(Under|Fill|Over)Layer$/.test(q.name))) items.push(q);
+  }
+  const gone = puzzle.pond.unread;
+  const missing = !gone ? '' : gone === 1 ? ' One pad is missing here. Something covers it in the screenshot.'
+    : ` There are ${gone} pads missing here. Something covers them in the screenshot.`;
+  return { scene: { ...scene, items },
+    note: `The pads and the waiting toads are as read.${missing} The remake has no orange or beige marks. Here blue is for orange. Yellow is for beige. The drawing leaves out anyone on the water.` };
 }
 
 /* Stone Rise's stones. In the scene file every stone is a placeholder (a lit
