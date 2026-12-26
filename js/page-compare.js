@@ -16,10 +16,11 @@
  In a screenshot drawn in the 1996 game, the band stands at the 1996
    program's spots for a band coming to the place (ZB_WAITING), in the order the
    reading lists it, and where the place has no such table, at its share
-   of the frame. In one drawn in the remake, each Zoombini stands at its
-   share of the frame stretched over the whole 16:9 scene, since no table
-   of the remake's places is read. The two games lay out a place
-   differently, so that is near the spot, not on the same stone or seat.
+   of the frame. In one drawn in the remake, the band stands on the scene's
+   arrival slots, or at its share of the frame where the scene has none.
+   Three puzzles are drawn as read. They are the pads and toads
+   (zbRemakePond), Stone Rise's stones (zbRemakeStones) and the
+   Zoombinis on the Lion's Lair's path (zbRemakeLair).
 
    The page's script: DOM here. LOAD ORDER: after page-tabs.js,
    page-shot.js, page-remake.js and page-remake-shot.js. */
@@ -228,9 +229,15 @@ async function zbShotIn2015(r) {
   for (const t of ZB_TRAIT_KINDS) back[t] = map[t].map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   const c = document.createElement('canvas');
   const scene = await remakeScene('level' + n);
-  const pond = scene.pond && r.puzzle && r.puzzle.pond && r.puzzle.state.pads !== null ? zbRemakePond(scene, r.puzzle) : null;
-  await remakeDrawScene(c, pond ? pond.scene : scene);
-  if (pond) return { canvas: c, title: remakeSceneTitle(n), link: `#scenario/places/${n}`, note: pond.note };
+  // The puzzle's pieces as read, where the page can lay them out: the
+  // scene to draw, the text above it and the places of the Zoombinis in the puzzle.
+  const P = r.puzzle;
+  const laid = scene.pond && P && P.pond && P.state.pads !== null ? zbRemakePond(scene, P)
+    : scene.floor && P && P.standing ? zbRemakeStones(scene, P)
+      : scene.lair && P && P.stones ? zbRemakeLair(scene, P)
+        : r.place === 'FERRY' ? zbRemakeDock(scene) : null;
+  await remakeDrawScene(c, laid ? laid.scene : scene);
+  if (laid && !laid.spots) return { canvas: c, title: remakeSceneTitle(n), link: `#scenario/places/${n}`, note: laid.note };
   const { parts, poses } = await remakeShotParts(), pose = poses[0], box = zbRemakeZoombiniBox(parts, pose);
   const W = c.width, H = c.height;
   // A 1996 Zoombini's height, read off ZOOMBINI's sheet, as a share of the frame's.
@@ -242,18 +249,28 @@ async function zbShotIn2015(r) {
   // The band stands on the scene's arrival slots, in their order, as the
   // remake fills them, through the camera's view as the scene is drawn.
   // Without them, each Zoombini stands at its share of the frame.
-  const slots = scene.arrival && scene.camera && scene.arrival.length >= band.length ? scene.arrival : null;
-  const at = band.map((z, i) => {
-    if (!slots) return { z, x: z.x / ZB_SHOT_W * W, y: z.y / ZB_SHOT_H * H };
+  // One in the puzzle stands at its place there (laid.spots).
+  const spots = laid ? laid.spots : new Map(), waiting = band.filter(z => !spots.has(z));
+  const slots = scene.arrival && scene.camera && scene.arrival.length >= waiting.length ? scene.arrival : null;
+  const at = band.map(z => {
+    const spot = spots.get(z) || (slots && slots[waiting.indexOf(z)]);
+    if (!spot) return { z, x: z.x / ZB_SHOT_W * W, y: z.y / ZB_SHOT_H * H };
     const cam = scene.camera, s = H / (2 * cam.size);
-    return { z, x: W / 2 + (slots[i][0] - cam.x) * s, y: H / 2 - (slots[i][1] - cam.y) * s };
+    return { z, x: W / 2 + (spot[0] - cam.x) * s, y: H / 2 - (spot[1] - cam.y) * s };
   }).sort((a, b) => a.y - b.y);
   for (const { z, x, y } of at) {
     const v = Object.fromEntries(ZB_TRAIT_KINDS.map(t => [t, back[t][z.traits[t] - 1]]));
     zbRemakeDrawZoombini(g, parts, pose, v, x, y, k, false);
   }
-  return { canvas: c, title: remakeSceneTitle(n), link: `#scenario/places/${n}`, left: r.zoombinis.length - band.length,
-    waiting: slots ? 'The band stands on the slots the remake fills as a band comes in.' : null };
+  const left = r.zoombinis.length - band.length, title = remakeSceneTitle(n), link = `#scenario/places/${n}`;
+  if (laid) {
+    return { canvas: c, title, link, note: laid.note
+      + (waiting.length && slots ? ` ${spots.size ? 'The others stand' : 'The band stands'} where the remake puts a band as it comes in.` : '')
+      + (left ? ` The drawing leaves out ${plural(left, 'Zoombini')} whose traits are not all read.` : '') };
+  }
+  return { canvas: c, title, link, left,
+    waiting: (slots ? 'The band stands where the remake puts a band as it comes in.' : 'Each one stands at the same share of the frame. Each place is only close to the right spot.')
+      + (ZB_PUZZLES.has(r.place) ? ' Only the band is from the screenshot. The puzzle is as the remake has it before play starts.' : '') };
 }
 
 function zbRemakeDrawZoombini(g, parts, pose, t, x, y, k, flip) {

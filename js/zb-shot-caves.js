@@ -398,7 +398,7 @@ function zbShotCaves(frame, zoombinis) {
   else if (level && gateDown && !gateFalling && !open.length && !moving.length && !leaving) lines.push('The page may have missed Zoombinis behind the gate, so it does not count the orders that fit.');
   else if (level && !settled) lines.push('A move is under way in the screenshot, so the orders that fit are not counted.');
 
-  return { zoombinis: band, state, lines, link };
+  return { stones, zoombinis: band, state, lines, link };
 }
 
 ZB_SHOT_PUZZLES.CAVES = zbShotCaves;

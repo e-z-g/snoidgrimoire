@@ -226,6 +226,49 @@ function zbRemakeFloorItems(scene, read) {
   return items.sort((p, q) => p.layer - q.layer || p.order - q.order || q.z - p.z);
 }
 
+/* The remake's stone for a cell of the 1996 field. Both fields are 13 rows,
+   the odd ones half a stone to the left. A 1996 row is 9 cells, counted from
+   the right. A remake row is 9 or 10 stones here, counted from the left, and
+   the tenth is past the right end of the 1996 field. */
+function zbRemakeFloorTile(floor, cell) {
+  const row = Math.floor(cell / 9), col = 8 - cell % 9;
+  return floor.tiles.find(t => t.row === row && t.col === col) || null;
+}
+
+/* The remake's Stone Rise with the field as read in a 1996 screenshot
+   (zbShotSlides's result): { scene, note, spots }. `spots` is a Map from
+   each Zoombini on a stone to its place [x, y] in the world. A stone to
+   stand on has the outline, lit where the 1996 one is red or blue. A base
+   is a solid stone, and a joining stone has its symbol, dark or lit. A
+   plain joining stone has no symbol, and lit it has the lit outline. A
+   connector is lit between two lit stones. An unread cell is a plain stone. */
+function zbRemakeStones(scene, puzzle) {
+  const { cells, kinds, standing } = puzzle, { floor } = scene, reads = new Map(), spots = new Map();
+  const lookOf = (look, symbol = null, lit = false) => ZB_FLOOR_LOOKS.find(L => L.look === look && (!symbol || (L.symbol === symbol && L.lit === lit)));
+  const lit = cells.map(c => c.look === 'red' || c.look === 'blue');
+  cells.forEach((c, i) => {
+    const tile = zbRemakeFloorTile(floor, i), kind = kinds[i];
+    const L = kind === 'base' ? lookOf('solid') : kind === 'join' && c.icon >= 0 ? lookOf('symbol', ZB_FLOOR_SYMBOLS[c.icon], lit[i])
+      : kind === 'stone' ? lookOf(lit[i] ? 'lit' : 'empty') : (kind === 'join' || kind === 'risen') && lit[i] ? lookOf('lit') : lookOf('plain');
+    reads.set(tile, { tile, stone: 1 + (2 * tile.row + tile.col) % 3, ...L, edges: {} });
+  });
+  cells.forEach((c, i) => c.arcs.forEach((arc, k) => {
+    const n = zbShotSlidesNeighbor(i, k);
+    if (n < 0) return;
+    // An arc under a Zoombini is a link here on the same terms as in zbShotSlidesField.
+    const pair = [kinds[i], kinds[n]].sort().join(' ');
+    if (!arc && !(arc == null && (pair === 'join stone' || pair === 'base base' || pair === 'base stone'))) return;
+    const a = zbRemakeFloorTile(floor, i), b = zbRemakeFloorTile(floor, n);
+    for (const [from, to] of [[a, b], [b, a]]) for (const e of ZB_FLOOR_EDGES) if (from.near[e] === to) reads.get(from).edges[e] = lit[i] && lit[n] ? 'lit' : 'dark';
+  }));
+  for (const { cell, zoombini } of standing) { const t = zbRemakeFloorTile(floor, cell); spots.set(zoombini, [t.x, t.y]); }
+  const unread = kinds.filter(k => k == null).length;
+  return { scene: { ...scene, items: zbRemakeFloorItems(scene, { tiles: [...reads.values()] }) }, spots,
+    note: 'The stones and the Zoombinis on them are as read.'
+      + (unread === 1 ? ' One stone is unread. It is plain here.' : unread ? ` There are ${unread} unread stones. They are plain here.` : '')
+      + (cells.some(c => c.height) ? ' In the screenshot some stones have risen. They are flat here.' : '') };
+}
+
 /* What is in front of the stones, as { z, item }: the items after the first
    stone that are no part of one. A cliff's edge between two rows is in front
    of the stones farther than its z, and an item of a later layer or order is

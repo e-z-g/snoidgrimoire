@@ -299,6 +299,32 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   print(`${trips} forms given back and dealt again as dealt. ${solved} solves replayed from their words (${whole} whole, the slowest ${worstMs} ms. Bands of 16 as level:most/swaps ${summary.join(' ')})`);
   print(`tables as ScummVM's and in ZOOMBINI.EXE (tattoos 0x${exeTattoos.toString(16)}, numbers 0x${exeNumbers.toString(16)}, routes needed 0x${exeRouteCounts.toString(16)}, swaps 0x${exeSwaps.toString(16)}, the toads' copy 0x${(exeToads[0] || 0).toString(16)}). Maps as REGS 15000-15002. ${dealt} deals drawn in the program's order, every route whole once mended (${mended}), and at level 1 every band crosses by the ${spared} spared routes`);
 
+  // ---- the one swap a screenshot's reader gives (zbLillyOpeningSwap) -------
+  // Against every pair of pads on two dealt ponds: the swap opens as many ways
+  // as the best pair, and shuts out nobody.
+  {
+    const crossing = (pads, t) => [...Array(12).keys()].some(r => S.zbLillyCrosses(pads, t.type, t.value, r)), found = [];
+    for (const [level, seed] of [[2, 31], [3, 32]]) {
+      const st = P.deal(level, bands(1, seed, [16])[0].band, S.zbRandom(seed), {}, arc).state;
+      const pads = { pattern: st.padPattern, shape: st.padShape, color: st.padColor }, toads = st.toads.map(t => ({ type: t.attrType, value: t.attrValue }));
+      const open = toads.filter(t => crossing(pads, t)), work = S.zbLillyCopyPads(pads), at = c => [Math.floor(c / 12), c % 12];
+      let most = 0;
+      for (let a = 0; a < 144; a++) for (let b = a + 1; b < 144; b++) {
+        S.zbLillySwap(work, at(a), at(b));
+        if (open.every(t => crossing(work, t))) most = Math.max(most, toads.filter(t => !open.includes(t) && crossing(work, t)).length);
+        S.zbLillySwap(work, at(a), at(b));
+      }
+      const swap = S.zbLillyOpeningSwap(pads, toads);
+      if ((swap ? swap.opened.length : 0) !== most) fail(`level ${level}: the swap opens ${swap ? swap.opened.length : 0} ways, and the best pair ${most}`);
+      if (swap) {
+        S.zbLillySwap(work, swap.a, swap.b);
+        if (![...open, ...swap.opened].every(t => crossing(work, t))) fail(`level ${level}: a toad has no way across after the swap`);
+      }
+      found.push(`${open.length} of ${toads.length} toads with a way at level ${level} and ${most} more by one swap`);
+    }
+    print(`the best single swap as every pair of pads tried gives it (${found.join(', ')})`);
+  }
+
   // ---- a route map edited (the page's layout editor) ----------------------
   // Every route on the disc runs from the first column to the last, a pad
   // repainted and painted back gives the words back, and a route broken in

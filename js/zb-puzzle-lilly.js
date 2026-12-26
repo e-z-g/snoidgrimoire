@@ -532,6 +532,40 @@ function zbLillyPath(pads, type, value, row) {
   return null;
 }
 
+/* The one swap of two pads that opens a way for the most of these toads,
+   or null where no single swap helps. A toad here is { type, value }. The
+   result is { a, b, opened }, `a` and `b` the pads as [row, column] and
+   `opened` the toads that cross only with the swap. A toad that crosses
+   without it still crosses with it. An unread pad (null) is never swapped. */
+function zbLillyOpeningSwap(pads, toads) {
+  const crosses = (p, t) => zbLillyReach(p, t.type, t.value).rows.length > 0;
+  const open = toads.filter(t => crosses(pads, t)), shut = toads.filter(t => !open.includes(t));
+  const work = zbLillyCopyPads(pads), cells = [...Array(144).keys()].map(c => [c / 12 | 0, c % 12]).filter(([r, k]) => pads.shape[r][k] != null);
+  let best = null;
+  for (const t of shut) {
+    const grid = work[ZB_LILLY_FAMILY[t.type]];
+    // The pads that would complete a way for this toad if they matched.
+    const gaps = cells.filter(([r, k]) => {
+      const v = grid[r][k];
+      if (v === t.value) return false;
+      grid[r][k] = t.value;
+      const way = crosses(work, t);
+      grid[r][k] = v;
+      return way;
+    });
+    for (const a of gaps) for (const b of cells) {
+      if (grid[b[0]][b[1]] !== t.value) continue;
+      zbLillySwap(work, a, b);
+      if (open.every(o => crosses(work, o))) {
+        const opened = shut.filter(o => crosses(work, o));
+        if (opened.length > (best ? best.opened.length : 0)) best = { a, b, opened };
+      }
+      zbLillySwap(work, a, b);
+    }
+  }
+  return best;
+}
+
 /* The most of a band of n that can cross, with the fewest wand swaps in the
    search's result: { pads (after the swaps), swaps: [[row, col], [row, col]],
    crossers: [{ slot, row, path }], plain (toads crossing with no swap),

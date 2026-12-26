@@ -348,7 +348,8 @@ function zbShotSlidesLetter(cell, kind, standing) {
 /* Stone Rise. Returns { cells, kinds, level, stones, zoombinis, state,
    lines, link }: `cells` zbShotSlidesCells's, `kinds` zbShotSlidesField's,
    `stones` the stones in the game's reading order (zbSlidesNumbers), each
-   { cell, zoombini } with the Zoombini standing there or null. */
+   { cell, zoombini } with the Zoombini standing there or null, and
+   `standing` the ones with a Zoombini. */
 function zbShotSlides(frame, zoombinis) {
   const env = zbShotEnv(frame);
   const cells = zbShotSlidesCells(env, zbShotSlidesCovered(env, zoombinis), zoombinis);
@@ -389,7 +390,7 @@ function zbShotSlides(frame, zoombinis) {
     lines.push(`The arrow has been pressed and ${risen === 1 ? 'one cell has' : `${risen} cells have`} risen. ${count(up.length, 'Zoombini stands', 'Zoombinis stand')} on risen stones and go on,`
       + ` ${standing.length - up.length === 1 ? 'one stands on a stone' : `${standing.length - up.length || 'none'} stand on stones`} that did not rise, and ${waiting.length === 1 ? 'one is' : `${waiting.length || 'none'} are`} off the stones.`);
     if (unread) lines.push(`The risen stones hide ${unread === 1 ? 'one cell' : `${unread} cells`} behind them, which the page leaves unread.`);
-    return { cells, kinds, level: null, stones: null, zoombinis: band, lines, link: null,
+    return { cells, kinds, level: null, stones: null, standing, zoombinis: band, lines, link: null,
       state: { level: null, cells: rows, risen, aboard: up.length, stayed: standing.length - up.length, off: waiting.length } };
   }
   lines.push(`${stones.length === 1 ? 'There is' : 'There are'} ${stones.length} ${stones.length === 1 ? 'stone' : 'stones'} to stand on in the field`
@@ -434,7 +435,7 @@ function zbShotSlides(frame, zoombinis) {
   const state = { level, cells: rows, stones: stones.map(s => (s.zoombini ? code(s.zoombini) : null)), waiting: waiting.length,
     satisfied };
   if (solve) state.most = solve.most;
-  return { cells, kinds, level, stones, satisfied, solve, zoombinis: band, state, lines, link: null };
+  return { cells, kinds, level, stones, standing, satisfied, solve, zoombinis: band, state, lines, link: null };
 }
 
 ZB_SHOT_PUZZLES.SLIDES = zbShotSlides;

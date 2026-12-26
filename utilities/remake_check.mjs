@@ -303,7 +303,7 @@ for (const [p, list] of byPath) {
   }
 }
 console.log(`${swfCount} uniSWF files, each read to its last byte (${swfBytes.toLocaleString()} bytes), the first frames of ${clipCount.toLocaleString()} clips with their atlases`);
-let sceneSprites = 0, sceneClips = 0, scenesRead = 0, ponds = 0;
+let sceneSprites = 0, sceneClips = 0, scenesRead = 0, ponds = 0, floors = 0, lairs = 0;
 const sceneFiles = new Map();   // a scene with sprites -> the files its sprites and textures are in
 for (let i = 0; i < sceneList.length; i++) {
   if (!parsed.has('level' + i)) continue;
@@ -323,6 +323,44 @@ for (let i = 0; i < sceneList.length; i++) {
     }
   }
   if (files.size > 1) sceneFiles.set(i, files);
+  // Stone Rise's floor: a stone for each of the 117 cells of the 1996 field, a connector for each two
+  // neighbors, and a field of every kind of cell read back from the drawing's sprites (zbRemakeStones).
+  if (scene.floor) {
+    floors++;
+    const { floor } = scene, tiles = [...Array(117).keys()].map(c => S.zbRemakeFloorTile(floor, c));
+    if (tiles.some(t => !t) || new Set(tiles).size !== 117) fail(`level${i}: there is no stone for a cell of the 1996 game`);
+    else {
+      const kindAt = c => ['stone', 'join', 'join', 'none', 'base', 'stone', 'join', null][c % 8], lookAt = c => (kindAt(c) == null ? null : kindAt(c) === 'none' ? 'none' : c % 3 ? 'gray' : 'red');
+      const cells = tiles.map((t, c) => ({ look: lookAt(c), height: 0, icon: kindAt(c) === 'join' && c % 5 ? c % 4 : -1, arcs: [0, 1, 2].map(k => S.zbShotSlidesNeighbor(c, k) >= 0) }));
+      const z = { traits: {} }, laid = S.zbRemakeStones(scene, { cells, kinds: tiles.map((t, c) => kindAt(c)), standing: [{ cell: 40, zoombini: z }] });
+      const at = new Map(laid.scene.items.map(it => [it.go, `${it.file} ${it.pathId}`])), is = (go, name) => at.get(go) === (name ? `${floor.sprites[name].file} ${floor.sprites[name].pathId}` : undefined);
+      let joined = 0, pairs = 0;
+      tiles.forEach((t, c) => {
+        const lit = lookAt(c) === 'red', kind = kindAt(c), icon = cells[c].icon >= 0 ? S.ZB_FLOOR_SYMBOLS[cells[c].icon] : null;
+        const glow = kind === 'base' ? 'solid' : kind === 'stone' ? (lit ? 'glowLit' : 'glowEmpty') : kind === 'join' && lit ? 'glowLit' : null;
+        if (!is(t.parts.glow.go, glow) || !is(t.parts.glyph.go, icon && icon + (lit ? 'Lit' : ''))) fail(`level${i}: cell ${c} (${kind}, ${lookAt(c)}, ${icon}) is not drawn as read`);
+        for (let k = 0; k < 3; k++) {
+          const n = S.zbShotSlidesNeighbor(c, k);
+          if (n < 0) continue;
+          pairs++;
+          const both = lit && lookAt(n) === 'red' ? 'Lit' : '';
+          for (const [from, to] of [[t, tiles[n]], [tiles[n], t]]) for (const e of S.ZB_FLOOR_EDGES) if (from.near[e] === to && is(from.parts[e].go, e + both)) joined++;
+        }
+      });
+      if (joined !== pairs) fail(`level${i}: ${joined} connectors for ${pairs} pairs of neighbors`);
+      const spot = laid.spots.get(z);
+      if (!spot || spot[0] !== tiles[40].x || spot[1] !== tiles[40].y) fail(`level${i}: a Zoombini on a stone is not drawn there`);
+    }
+  }
+  // The Lion's Lair: sixteen stones in a row, the first the nearest to the ledge where the band waits.
+  if (scene.lair) {
+    lairs++;
+    const stones = scene.lair, far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), ledge = scene.arrival[4];
+    if (stones.length !== 16 || stones.slice(1).some((p, k) => far(p, stones[k]) > 200)) fail(`level${i}: the lair's path is not sixteen stones in a row`);
+    if (far(stones[0], ledge) > far(stones[15], ledge)) fail(`level${i}: the lair's first stone is not the one at the ledge`);
+    const z = { traits: {} }, laid = S.zbRemakeLair(scene, { stones: stones.map((p, k) => (k === 6 ? z : null)) });
+    if (laid.spots.size !== 1 || laid.spots.get(z) !== stones[6] || laid.scene.items.some(it => it.name === 'Highlight')) fail(`level${i}: a Zoombini on the seventh stone is not drawn there`);
+  }
   // The toads' pond: 144 pads, and a sprite or a part by name for each thing in a 1996 reading (zbRemakePond).
   if (scene.pond) {
     ponds++;
@@ -350,6 +388,8 @@ for (let i = 0; i < sceneList.length; i++) {
   }
 }
 if (ponds !== 1) fail(`${ponds} scenes with a pond`);
+if (floors !== 1) fail(`${floors} scenes with Stone Rise's floor`);
+if (lairs !== 1) fail(`${lairs} scenes with the lair's stones`);
 const towns = ['north', 'east', 'south', 'west'].map(d => atPath(`zoombiniville/zoombiniville_${d}_bg`, 1));
 const townItems = [];
 for (const t of towns) townItems.push(t ? (await S.zbRemakeScene(t.file, sceneApi, sortingLayers, t.pathId)).items.length : 0);

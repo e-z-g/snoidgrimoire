@@ -150,7 +150,47 @@ async function zbRemakeScene(file, api, sortingLayers = [], root = null) {
   items.sort((p, q) => p.layer - q.layer || p.order - q.order || q.z - p.z);
   return { camera, items, arrival: root == null ? await zbSceneArrival(gos, comps, transformOf, get, local, worldOf) : null,
     floor: root == null ? await zbSceneFloor(file, api, comps, transformOf, get, local, worldOf) : null,
-    pond: root == null ? await zbScenePond(file, api, comps, transformOf, get, local, worldOf) : null };
+    pond: root == null ? await zbScenePond(file, api, comps, transformOf, get, local, worldOf) : null,
+    lair: root == null ? await zbSceneLair(gos, comps, transformOf, get, local, worldOf) : null };
+}
+
+/* The Lion's Lair's sixteen stones, as [x, y] in the world, from the ledge
+   to the far end of the path, or null for any other scene. They are the
+   _slots of the DestinationGroup on the GameObject TileSpots, whose first
+   is the far end. */
+async function zbSceneLair(gos, comps, transformOf, get, local, worldOf) {
+  for (const [g, go] of gos) {
+    if (go.m_Name !== 'TileSpots') continue;
+    for (const c of comps.get(g)) {
+      const v = c.classId === 114 ? await get(c.id) : null;
+      if (!v || !Array.isArray(v._slots) || v._slots.length !== 16) continue;
+      const stones = [];
+      for (const s of v._slots) { const w = await worldOf(transformOf.get(local(s.marker))); stones.unshift([w.m[4], w.m[5]]); }
+      return stones;
+    }
+  }
+  return null;
+}
+
+/* The remake's Lion's Lair with the Zoombinis on the stones as in a 1996
+   screenshot (zbShotCaves's result): { scene, note, spots }, `spots` a Map
+   from each of them to its place in the world. The path is sixteen stones
+   from the ledge in both games. The lights over the stones (Highlight) are
+   left out, since the remake lights them only as a Zoombini is carried. */
+function zbRemakeLair(scene, puzzle) {
+  const spots = new Map();
+  puzzle.stones.forEach((z, i) => { if (z) spots.set(z, scene.lair[i]); });
+  return { scene: { ...scene, items: scene.items.filter(it => it.name !== 'Highlight') }, spots,
+    note: `${spots.size ? 'Each Zoombini on the path is on the same stone as in the screenshot. ' : ''}The symbols on the wall and the pegs are not drawn as read.` };
+}
+
+/* The remake's ferry for a 1996 band: { scene, note, spots }. The remake has
+   one raft a level and the 1996 game twenty in all, so no seat of a 1996
+   raft has its match there. `spots` is empty. The lights over the seats
+   (Highlight) are left out, as at the Lion's Lair. */
+function zbRemakeDock(scene) {
+  return { scene: { ...scene, items: scene.items.filter(it => it.name !== 'Highlight') }, spots: new Map(),
+    note: 'Nobody is seated here. The two games have different rafts.' };
 }
 
 /* The pads of Titanic Tattooed Toads. In the scene file every pad is a
