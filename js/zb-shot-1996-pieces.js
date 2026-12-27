@@ -66,7 +66,7 @@ function zb1996Scene(arc, zarc, key, P, zoombinis) {
   rest.forEach((z, i) => { if (2 * i < at.length) stand.push({ z, x: at[2 * i], y: at[2 * i + 1], sheet: W.small ? zbSnoidSheet(zarc, 'small') : sheet }); });
   zb1996Copy(pixels, stage.back);
   for (const s of [...stand, ...stage.snoids].sort((a, b) => a.y - b.y || a.x - b.x)) {
-    const placed = s.tick ? zbSnoidPlacements(s.sheet, s.z.traits, s.tick) : zbZoombiniPlacements(s.sheet, s.z.traits);
+    const placed = s.tick ? zbSnoidPlacements(s.sheet, s.z.traits, s.tick) : zbZoombiniTurned(s.sheet, s.z.traits);
     zb1996Copy(pixels, placed.map(p => ({ sprite: s.sheet.frames[p.frame], x: s.x + p.x, y: s.y + p.y, box: s.box })));
   }
   zb1996Copy(pixels, stage.front);
@@ -102,9 +102,8 @@ const ZB_1996_LAY = {
 
   /* Stone Cold Caves: the Zoombinis let through, each in its cave. */
   TUNNELS(stage, P) {
-    // In the caves they are turned partly to the right, as in ZOOMBINI's snoid script 101.
-    const spots = new Map(), turned = zb1996Tick(stage.zarc, 101, 0);
-    for (const z of P.through.flat()) { const at = z.where && ZB_TUNNELS_CAVES.at[z.where.cave]; if (at) spots.set(z, [at[2 * z.where.slot], at[2 * z.where.slot + 1], null, turned]); }
+    const spots = new Map();
+    for (const z of P.through.flat()) { const at = z.where && ZB_TUNNELS_CAVES.at[z.where.cave]; if (at) spots.set(z, [at[2 * z.where.slot], at[2 * z.where.slot + 1]]); }
     // The walls in front of the caves, and the four guardians.
     for (let id = 9000; id <= 9006; id++) stage.script(id, 9000, 0, null, stage.front);
     for (let id = 6000; id <= 6003; id++) stage.script(id, 6000, 0, null, stage.front);

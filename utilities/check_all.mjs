@@ -31,6 +31,7 @@ const CHECKS = [
   ['music', 'every tune made into what QuickTime\'s instruments play, nothing left out, and two rendered'],
   ['puzzle', 'the twelve puzzles\' rules and deals against ScummVM and the program'],
   ['shot', 'screenshots read back, made here at every waiting place and taken in the game, against what a person read'],
+  ['drawn', 'every puzzle drawn in the 1996 game\'s scene, against screenshots of the game pixel by pixel, and read back'],
   ['remake', 'the 2015 remake\'s Unity files against UnityPy, every object, text asset, sound and texture, its scenes and uniSWF clips, and opened in the page'],
   ['builds', 'the remake\'s builds side by side, each catalog and size against UnityPy, the table in the page, and the marks with Both on'],
   ['movie', 'the intro movies\' frames, palettes and sound against zbtools\' reader, pixel for pixel'],

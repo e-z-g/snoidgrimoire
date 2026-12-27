@@ -497,6 +497,82 @@ function zbShotInferHidden(keys, fg, groups, sheet, palKeys, slack = 2) {
   }
 }
 
+/* The Zoombinis let through the Stone Cold Caves, in a screenshot in exact
+   colors. Each is half behind the next, so less than half of a part may
+   show. That is too little for zbShotFindParts, and the parts of two
+   neighbors can also pass for a third Zoombini between them. But they stand
+   at known places (`stands`, zbShotStands's). So at each of those, whole
+   Zoombinis are compared with the frame, in the poses of zbShotPoses. One is
+   read where 80% of what shows of it matches, and at least 40 pixels. What
+   shows is without the pixels of `walls`, which are in front of every
+   Zoombini, and without those of a Zoombini already read. The one behind it
+   may fit once those are gone, so the places are tried again until no more
+   are read. A trait is read where its best value matches 6 pixels more than
+   any other value. Returns { zoombinis, keys }, `keys` the frame's without
+   the pixels of the Zoombinis read. */
+function zbShotStanding(given, fg, sheet, palKeys, stands, walls, { poses, families }) {
+  const W = ZB_SHOT_W, H = ZB_SHOT_H, keys = given.slice(), left = [], out = [], drawn = new Map();
+  for (let o = 0; o < keys.length; o++) if (walls[o]) keys[o] = -1;
+  const image = (z, p) => {
+    const id = p * 1024 + zbZoombiniId(z);
+    if (!drawn.has(id)) {
+      const { tick, body } = poses[p];
+      drawn.set(id, zbSnoidCompose(sheet, zbSnoidPlacements(sheet, z, { ...tick, records: tick.records.map(r => ({ ...r, x: r.x - body.x, y: r.y - body.y })) })));
+    }
+    return drawn.get(id);
+  };
+  const each = (img, X, Y, use) => {
+    for (let y = 0; y < img.height; y++) {
+      for (let x = 0; x < img.width; x++) {
+        const v = img.pixels[y * img.width + x], fx = X + x - img.ox, fy = Y + y - img.oy;
+        if (v && fx >= 0 && fy >= 0 && fx < W && fy < H && keys[fy * W + fx] >= 0) use(fy * W + fx, palKeys[v]);
+      }
+    }
+  };
+  const fit = (z, p, X, Y) => {
+    let matched = 0, known = 0;
+    each(image(z, p), X, Y, (o, k) => { known++; if (keys[o] === k) matched++; });
+    return { z, p, matched, known };
+  };
+  for (let i = 0; i < stands.length; i += 2) {
+    let other = 0;
+    for (let y = stands[i + 1] - 20; y < stands[i + 1] + 20; y++) {
+      for (let x = stands[i] - 14; x < stands[i] + 14; x++) if (x >= 0 && y >= 0 && x < W && y < H) other += fg[y * W + x];
+    }
+    if (other >= 40) left.push([stands[i], stands[i + 1]]);
+  }
+  const some = { hair: 1, eyes: 1, nose: 1, feet: 1 };
+  for (let more = true; more;) {
+    more = false;
+    for (const at of left.slice()) {
+      const [X, Y] = at;
+      let best = null;
+      const likely = [...families.values()].map(l => [fit(some, l[0], X, Y).matched, l]).sort((a, b) => b[0] - a[0]).slice(0, 24);
+      for (const [, list] of likely) {
+        let c = fit(some, list[0], X, Y);
+        for (let pass = 0; pass < 2; pass++) {
+          for (const k of ZB_SHOT_TRAITS) {
+            for (let v = 1; v <= 5; v++) { const f = fit({ ...c.z, [k]: v }, c.p, X, Y); if (f.matched > c.matched) c = f; }
+          }
+          for (const p of list) { const f = fit(c.z, p, X, Y); if (f.matched > c.matched) c = f; }
+        }
+        if (!best || c.matched > best.matched) best = c;
+      }
+      if (!best || best.matched < 40 || best.matched < 0.8 * best.known) continue;
+      const traits = {};
+      for (const k of ZB_SHOT_TRAITS) {
+        const clear = [1, 2, 3, 4, 5].every(v => v === best.z[k] || best.matched - fit({ ...best.z, [k]: v }, best.p, X, Y).matched >= 6);
+        traits[k] = clear ? best.z[k] : null;
+      }
+      out.push({ x: X, y: Y, parts: {}, traits, inferred: {} });
+      each(image(best.z, best.p), X, Y, (o, k) => { if (keys[o] === k) keys[o] = -1; });
+      left.splice(left.indexOf(at), 1);
+      more = true;
+    }
+  }
+  return { zoombinis: out, keys: out.length ? keys : given };
+}
+
 /* The archives whose pictures a screenshot may show, with a name for each:
    the places, the map (RODMAP, or MAP in the European layout) and the
    passages between places. */
@@ -2207,10 +2283,14 @@ function zbShotExactRead(rgba, width, height, archives, restored = false) {
   const sheet = zbShotSheet(archives, best.place), inPalette = new Set(best.palKeys);
   let shown = 0, other = 0;
   for (const k of best.keys) if (k >= 0) { shown++; if (!inPalette.has(k)) other++; }
-  const fg = zbShotForeground(best.keys, best.pixels, best.palKeys);
-  const zoombinis = zbShotGroup(zbShotBestParts(zbShotFindParts(best.keys, fg, sheet, best.palKeys), best.keys, sheet, best.palKeys));
-  zbShotTumblers(best.keys, zoombinis, sheet, best.palKeys);
-  zbShotInferHidden(best.keys, fg, zoombinis, sheet, best.palKeys);
+  const walls = zbShotWalls(best.place, best.arc);
+  const caves = walls ? zbShotStanding(best.keys, zbShotForeground(best.keys, best.pixels, best.palKeys), sheet, best.palKeys, zbShotStands(best.place, best.arc), walls, zbShotPoses(archives, best.place))
+    : { zoombinis: [], keys: best.keys };
+  const fg = zbShotForeground(caves.keys, best.pixels, best.palKeys);
+  const zoombinis = zbShotGroup(zbShotBestParts(zbShotFindParts(caves.keys, fg, sheet, best.palKeys), caves.keys, sheet, best.palKeys));
+  zbShotTumblers(caves.keys, zoombinis, sheet, best.palKeys);
+  zbShotInferHidden(caves.keys, fg, zoombinis, sheet, best.palKeys);
+  if (caves.zoombinis.length) { zoombinis.push(...caves.zoombinis); zoombinis.sort((a, b) => a.y - b.y || a.x - b.x); }
   // A part cut by the screenshot's edge may fit another value as well. A
   // nose's color is its value, so half of a nose is enough.
   for (const z of zoombinis) for (const k of ['hair', 'eyes', 'feet']) if (z.parts[k] && z.parts[k].known < 0.8 * z.parts[k].pixels) z.traits[k] = null;
@@ -2631,6 +2711,23 @@ function zbShotSceneShown(env, pixels, skip = null, fit = 0.75) {
     }
   }
   return drawn ? out : null;
+}
+
+/* The pixels of the walls in front of the Zoombinis in the Stone Cold Caves,
+   SCRB 9000-9006 on tBMP 9000, or null at another place. */
+function zbShotWalls(place, arc) {
+  if (place !== 'TUNNELS') return null;
+  const out = new Uint8Array(ZB_SHOT_W * ZB_SHOT_H), frames = decodeBitmapResource(arc.get('tBMP', 9000)).frames;
+  for (let id = 9000; id <= 9006; id++) {
+    for (const r of zbFeatureTicks(parseScript(arc.get('SCRB', id), 'SCRB')).find(t => t.records.length).records) {
+      const f = frames[r.shape - 1];
+      if (f) for (let i = 0; i < f.pixels.length; i++) {
+        const x = r.x + i % f.width, y = r.y + Math.floor(i / f.width);
+        if (f.pixels[i] && x >= 0 && y >= 0 && x < ZB_SHOT_W && y < ZB_SHOT_H) out[y * ZB_SHOT_W + x] = 1;
+      }
+    }
+  }
+  return out;
 }
 
 function zbShotStands(place, arc) {

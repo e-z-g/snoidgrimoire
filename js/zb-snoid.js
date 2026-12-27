@@ -44,7 +44,7 @@
    fitted, and the placements with animate.py's.
 */
 
-const ZB_SNOID_SHEET = 3000, ZB_SNOID_REGS = 100, ZB_SNOID_STANDING = 100;
+const ZB_SNOID_SHEET = 3000, ZB_SNOID_REGS = 100, ZB_SNOID_STANDING = 100, ZB_SNOID_TURNED = 101;
 /* Each part's blocks, by trait value 1-5 at 0-4 (the body has one): the
    first frame, and how many poses. */
 const ZB_SNOID_BLOCKS = {
@@ -99,7 +99,11 @@ const ZB_SNOID_ICON_BASE = 850;
 const ZB_SNOID_ICONS = ['hair', 'eyes', 'feet', 'nose'];
 
 /* A snoid's sheet and its registration points, read once an archive. The
-   Zoombini's, near or far, also has SCRS 100, its standing pose. */
+   Zoombini's, near or far, also has SCRS 100, the one standing and facing
+   the viewer. The near one's also has SCRS 101 as `turned`, the one
+   standing turned partly to the right. In screenshots of the game nearly
+   every standing Zoombini is in that pose, so it is the one drawn
+   (zbZoombiniTurned). */
 const ZB_SNOID_CACHE = new WeakMap();
 function zbSnoidSheet(arc, kind = 'zoombini') {
   if (!ZB_SNOID_CACHE.has(arc)) ZB_SNOID_CACHE.set(arc, {});
@@ -110,7 +114,8 @@ function zbSnoidSheet(arc, kind = 'zoombini') {
     const xs = parseRegs(arc.get('REGS', K.regs)), ys = parseRegs(arc.get('REGS', K.regs + 1));
     if (xs.length !== d.frames.length + 1 || ys.length !== d.frames.length + 1) throw new Error(`REGS ${K.regs} and ${K.regs + 1} do not fit tBMP ${K.sheet}'s ${d.frames.length} sprites`);
     const standing = kind === 'zoombini' || kind === 'small' ? parseScript(arc.get('SCRS', ZB_SNOID_STANDING), 'SCRS') : null;
-    sheets[kind] = { kind, blocks: K.blocks, effects: K.effects || null, frames: d.frames, xs, ys, standing };
+    const turned = kind === 'zoombini' ? parseScript(arc.get('SCRS', ZB_SNOID_TURNED), 'SCRS') : null;
+    sheets[kind] = { kind, blocks: K.blocks, effects: K.effects || null, frames: d.frames, xs, ys, standing, turned };
   }
   return sheets[kind];
 }
@@ -236,11 +241,18 @@ function zbZoombiniPlacements(sheet, z, frame = sheet.standing.frames[0], layout
   return out;
 }
 
+/* A Zoombini standing as it does in the game, turned partly to the right, or
+   for the far-off one in its only standing pose. */
+function zbZoombiniTurned(sheet, z, facing = 0) {
+  const s = sheet.turned || sheet.standing;
+  return zbZoombiniPlacements(sheet, z, s.frames[0], s.layout, facing);
+}
+
 /* A Zoombini standing, as one indexed image: { width, height, pixels, ox,
    oy }, index 0 clear, (ox, oy) where the script's origin falls, which is
    where it stands. */
 function zbZoombiniImage(sheet, z, facing = 0) {
-  return zbSnoidCompose(sheet, zbZoombiniPlacements(sheet, z, undefined, undefined, facing));
+  return zbSnoidCompose(sheet, zbZoombiniTurned(sheet, z, facing));
 }
 /* The part that shows a trait, alone, as the Zoombini standing wears it: the
    nose's ball, the hair's tuft; the way a diagram shows a trait. */

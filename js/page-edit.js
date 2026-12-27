@@ -404,7 +404,7 @@ function recolorMaker(box) {
   box.innerHTML += html;
   const map = R.from ? zbRecolorMap(R.from, R.to) : new Map();
   // Before and after: the Zoombini standing, the part's sprites mapped.
-  const sheet = zbSnoidSheet(zarc), placed = zbZoombiniPlacements(sheet, R.z);
+  const sheet = zbSnoidSheet(zarc), placed = zbZoombiniTurned(sheet, R.z);
   const draw = mapped => {
     const im = zbSnoidPaint(sheet, placed.map(q => ({ ...q })), zbSnoidBox(sheet, placed));
     if (mapped) {

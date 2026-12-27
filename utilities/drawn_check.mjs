@@ -20,8 +20,8 @@ const DIR = process.env.ZB_SCREENSHOTS || path.join(REF, 'screenshots');
 // Each screenshot with the least share of its pixels that are the same in the
 // drawing. Most of the others are the waiting Zoombinis, which stand elsewhere,
 // and the buttons in the corner.
-const SHOTS = [['pizza-level4-eight', 0.94], ['ferry-level2-full', 0.95], ['lilly-level1-start', 0.98], ['slides-l3-mid', 0.94], ['fleens-level2-seven', 0.94],
-  ['hotel-level2-three', 0.94], ['hotel-far-level3', 0.97], ['net-level3-hits', 0.94], ['caves-l3-all', 0.95], ['smoke-level4-placed', 0.98], ['smoke-level1-mirror', 0.93], ['bridge-tumble-air', 0.9], ['bridge-crossed', 0], ['caves-reddit', 0], ['abyss-band', 0]];
+const SHOTS = [['pizza-level4-eight', 0.95], ['ferry-level2-full', 0.98], ['lilly-level1-start', 0.98], ['slides-l3-mid', 0.95], ['fleens-level2-seven', 0.95],
+  ['hotel-level2-three', 0.95], ['hotel-far-level3', 0.97], ['net-level3-hits', 0.94], ['caves-l3-all', 0.97], ['smoke-level4-placed', 0.98], ['smoke-level1-mirror', 0.94], ['bridge-tumble-air', 0.91], ['bridge-crossed', 0], ['caves-reddit', 0], ['abyss-band', 0]];
 if (!haveDisc() || !fs.existsSync(path.join(DIR, SHOTS[0][0] + '.png'))) { console.log('SKIP: needs reference/disc/DATA and the screenshots'); process.exit(0); }
 
 const one = process.argv.find(a => a.startsWith('--one='));
