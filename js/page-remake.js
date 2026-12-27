@@ -378,15 +378,18 @@ async function remakeRasterScene(scene, H = 768) {
   return { ...zbRasterPixels(pic), missed };
 }
 
-/* A scene drawn on a canvas H pixels high (remakeSceneSteps). Returns
-   what was left out, { sprites, clips }. */
-async function remakeDrawScene(canvas, scene, H = 768) {
+/* A scene drawn on a canvas H pixels high (remakeSceneSteps). With `over`
+   it goes on top of what is on the canvas. Returns what was left out,
+   { sprites, clips }. */
+async function remakeDrawScene(canvas, scene, H = 768, over = false) {
   // Every texture is decoded first, and then everything is drawn in order.
   const { steps, W, view, missed } = await remakeSceneSteps(scene, H, false);
-  canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#334';
-  ctx.fillRect(0, 0, W, H);
+  if (!over) {
+    canvas.width = W; canvas.height = H;
+    ctx.fillStyle = '#334';
+    ctx.fillRect(0, 0, W, H);
+  }
   for (const s of steps) remakeDrawSteps(ctx, s, view);
   return missed;
 }

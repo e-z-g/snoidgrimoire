@@ -231,12 +231,17 @@ async function zbShotIn2015(r) {
   const scene = await remakeScene('level' + n);
   // The puzzle's pieces as read, where the page can lay them out: the
   // scene to draw, the text above it and the places of the Zoombinis in the puzzle.
-  const P = r.puzzle;
+  const P = r.puzzle, layers = await remakeSortingLayers();
+  const context = { api: REMAKE_SCENE_API, layers, back, band: r.zoombinis.filter(z => ZB_TRAIT_KINDS.every(t => z.traits[t] != null)),
+    asset: (p, classId) => { const at = remakeAtPath(p, classId); return at ? { file: at.entry.name, pathId: at.obj.pathId } : null; },
+    labels: async (swf, symbol) => { const s = await remakeSwf(swf), clip = s && s.byClass[symbol]; return { labels: (clip && clip.labels) || {}, frames: clip ? clip.frames.length : 1 }; } };
   const laid = scene.pond && P && P.pond && P.state.pads !== null ? zbRemakePond(scene, P)
     : scene.floor && P && P.standing ? zbRemakeStones(scene, P)
-      : scene.lair && P && P.stones ? zbRemakeLair(scene, P)
-        : r.place === 'FERRY' ? zbRemakeDock(scene) : null;
-  await remakeDrawScene(c, laid ? laid.scene : scene);
+      : P ? await zbRemakeLay(r.place, scene, 'level' + n, context, P) : null;
+  // The things on the Foreground sorting layer and past it are in front of the Zoombinis.
+  const near = layers.findIndex(l => l.name === 'Foreground'), all = laid ? laid.scene : scene;
+  const front = laid && laid.spots && near >= 0 ? all.items.filter(it => it.layer >= near) : [];
+  await remakeDrawScene(c, { ...all, items: all.items.filter(it => !front.includes(it)) });
   if (laid && !laid.spots) return { canvas: c, title: remakeSceneTitle(n), link: `#scenario/places/${n}`, note: laid.note };
   const { parts, poses } = await remakeShotParts(), pose = poses[0], box = zbRemakeZoombiniBox(parts, pose);
   const W = c.width, H = c.height;
@@ -254,14 +259,21 @@ async function zbShotIn2015(r) {
   const slots = scene.arrival && scene.camera && scene.arrival.length >= waiting.length ? scene.arrival : null;
   const at = band.map(z => {
     const spot = spots.get(z) || (slots && slots[waiting.indexOf(z)]);
-    if (!spot) return { z, x: z.x / ZB_SHOT_W * W, y: z.y / ZB_SHOT_H * H };
+    if (!spot) return { z, x: z.x / ZB_SHOT_W * W, y: z.y / ZB_SHOT_H * H, size: 1 };
     const cam = scene.camera, s = H / (2 * cam.size);
-    return { z, x: W / 2 + (spot[0] - cam.x) * s, y: H / 2 - (spot[1] - cam.y) * s };
+    return { z, x: W / 2 + (spot[0] - cam.x) * s, y: H / 2 - (spot[1] - cam.y) * s, size: spot[2] || 1 };
   }).sort((a, b) => a.y - b.y);
-  for (const { z, x, y } of at) {
-    const v = Object.fromEntries(ZB_TRAIT_KINDS.map(t => [t, back[t][z.traits[t] - 1]]));
-    zbRemakeDrawZoombini(g, parts, pose, v, x, y, k, false);
-  }
+  const draw = list => {
+    for (const { z, x, y, size } of list) {
+      const v = Object.fromEntries(ZB_TRAIT_KINDS.map(t => [t, back[t][z.traits[t] - 1]]));
+      zbRemakeDrawZoombini(g, parts, pose, v, x, y, k * size, false);
+    }
+  };
+  const last = q => !!laid && !!laid.over && spots.has(q.z);
+  draw(at.filter(q => !last(q)));
+  if (front.length) await remakeDrawScene(c, { ...all, items: front }, H, true);
+  draw(at.filter(last));
+  if (laid && laid.shade) { g.fillStyle = `rgba(0, 0, 0, ${laid.shade})`; g.fillRect(0, 0, W, H); }
   const left = r.zoombinis.length - band.length, title = remakeSceneTitle(n), link = `#scenario/places/${n}`;
   if (laid) {
     return { canvas: c, title, link, note: laid.note

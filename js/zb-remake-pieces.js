@@ -1,0 +1,382 @@
+/* zb-remake-pieces.js -- the pieces of a puzzle as read in a 1996
+   screenshot, laid out in the 2015 remake's scene of that puzzle.
+   =========================================================================
+   ZB_REMAKE_LAY has a function for each puzzle, by its 1996 archive. Its
+   arguments are a ZbRemakeStage and the puzzle's reading (the result of
+   its reader in js/zb-shot*.js), and it returns { note, spots, over, shade }.
+   `note` is the text above the drawing. `spots` is a Map from a Zoombini
+   of the reading to [x, y] in the world, or [x, y, scale]. With
+   `over` those Zoombinis are in front of everything. `shade`, if any, is how dark the whole drawing is, from 0 to 1.
+   Titanic Tattooed Toads and Stone Rise are in zb-remake-scene.js and
+   zb-shot-remake-floor.js.
+
+   The place of each piece is from the remake's files: the slots of the
+   scene's DestinationGroups, the RectTransforms of its canvases and the
+   fields of its scripts. The pairing of the two games' colors, toppings and
+   Fleen parts is the site's, by their look.
+   =========================================================================
+   Pure: no DOM. LOAD ORDER: after zb-remake-tree.js. */
+
+/* The names of the white lights over the places where a Zoombini can be
+   dropped. They cover the puzzle, so no drawing has them. */
+const ZB_REMAKE_LIGHT = /^Highlight$|DropTarget\d*$|Spot-Glow$/;
+
+/* A remake scene with its pieces changed. `items` starts as the scene's
+   without the white lights.
+   Its context is { api, layers, back, band, asset(path, classId),
+   labels(swf, symbol) }. `back` is the remake's number, from 0, for each
+   trait's 1996 value, from 1 (back.hair[v - 1]), and `band` the Zoombinis
+   whose traits are all read. asset() is the { file, pathId } of a
+   path in Resources, or null, and labels() a clip's labels, by name, with
+   the frame count as `frames`. */
+class ZbRemakeStage {
+  constructor(scene, file, context) {
+    Object.assign(this, { scene, file, ...context });
+    this.items = scene.items.filter(it => !ZB_REMAKE_LIGHT.test(it.name));
+  }
+  async open() { this.tree = await zbRemakeTree(this.file, this.api, this.layers); return this; }
+  find(path, under) {
+    const n = this.tree.find(path, under);
+    if (!n) throw new Error(`the remake's scene has no ${path}`);
+    return n;
+  }
+  slots(path) { return zbRemakeSlots(this.tree, this.find(path)); }
+  /* Take a node and the ones under it out of the drawing. */
+  drop(node) {
+    const gone = new Set();
+    (function walk(n) { gone.add(n.go); n.kids.forEach(walk); })(node);
+    this.items = this.items.filter(it => it.foreign || !gone.has(it.go));
+  }
+  /* Draw a node of the scene, with zbRemakeTreeItems's options. */
+  async show(node, options) {
+    this.drop(node);
+    const items = (await zbRemakeTreeItems(this.tree, node, options)).filter(it => !ZB_REMAKE_LIGHT.test(it.name));
+    this.items.push(...items);
+    return items;
+  }
+  /* Draw another prefab's tree at a matrix. `foreign` marks its items,
+     since its GameObjects are numbered in another file. */
+  async put(tree, node, options) {
+    const items = await zbRemakeTreeItems(tree, node, options);
+    for (const it of items) it.foreign = true;
+    this.items.push(...items);
+    return items;
+  }
+  /* The tree of a prefab, from a script's field or a path in Resources. */
+  prefab(at) {
+    this.prefabs ||= new Map();
+    const k = at.file + '/' + at.pathId;
+    if (!this.prefabs.has(k)) this.prefabs.set(k, zbRemakeTree(at.file, this.api, this.layers, at.pathId));
+    return this.prefabs.get(k);
+  }
+  /* The fields of the scene's script with a field of that name. */
+  async script(field) {
+    for (const n of this.tree.nodes) {
+      const v = await zbRemakeScript(this.tree, n, field);
+      if (v) return v;
+    }
+    throw new Error(`the remake's scene has no script with ${field}`);
+  }
+  target(pptr) { return this.api.target(this.file, pptr); }
+  /* The clips at a node set to a frame (from 1) or a label. */
+  frame(node, frame) {
+    for (const it of this.items) if (!it.foreign && it.go === node.go && it.kind === 'clip') Object.assign(it, typeof frame === 'string' ? { label: frame, frame: 0 } : { label: null, frame });
+  }
+  done() { return { ...this.scene, items: zbRemakeSorted(this.items) }; }
+}
+
+const zbRemakeAt = (x, y, s = 1, sx = s) => [sx, 0, 0, s, x, y];
+
+/* Pairs of the nearest from two lists of points, each scaled to its box.
+   Returns the index in `to` for each of `from`, and null past the end. */
+function zbRemakeNearest(from, to) {
+  const unit = list => {
+    const [x0, x1] = [Math.min(...list.map(p => p[0])), Math.max(...list.map(p => p[0]))], [y0, y1] = [Math.min(...list.map(p => p[1])), Math.max(...list.map(p => p[1]))];
+    return list.map(p => [(p[0] - x0) / (x1 - x0 || 1), (p[1] - y0) / (y1 - y0 || 1)]);
+  };
+  const a = unit(from), b = unit(to), out = from.map(() => null), pairs = [];
+  a.forEach((p, i) => b.forEach((q, j) => pairs.push([Math.hypot(p[0] - q[0], p[1] - q[1]), i, j])));
+  const used = new Set();
+  for (const [, i, j] of pairs.sort((p, q) => p[0] - q[0])) if (out[i] == null && !used.has(j)) { out[i] = j; used.add(j); }
+  return out;
+}
+
+/* The remake's Fleen parts for the 1996 values, in order. The 1996 gray
+   nose is the remake's blue one. */
+const ZB_REMAKE_FLEEN = { hair: [1, 0, 3, 2, 4], eyes: [0, 1, 4, 3, 2], nose: [0, 4, 1, 2, 3], feet: [0, 1, 4, 3, 2] };
+
+const ZB_REMAKE_LAY = {
+  /* Allergic Cliffs. The bridges' clips are one long run, with a stretch
+     for each peg that goes. */
+  async BRIDGE(stage, P) {
+    const spots = new Map();
+    for (const [path, list] of [['UpperExitZoombiniSlots', P.upper], ['LowerExitZoombiniSlots', P.lower]]) {
+      const slots = await stage.slots(path);
+      list.forEach((z, i) => { if (slots[i]) spots.set(z, slots[i]); });
+    }
+    const gone = P.pegsGone;
+    for (const [name, symbol] of [['BridgeBackground', 'AllergicCliffsBackground'], ['BridgeForeground', 'AllergicCliffsForeground']]) {
+      const node = stage.find(name), it = stage.items.find(q => q.go === node.go), at = (await stage.labels(it.swf, symbol)).labels;
+      const next = gone >= 6 ? at.space : at[`face1_peg${(gone || 0) + 1}`];
+      stage.frame(node, Math.max(1, next - 1));
+    }
+    return { spots, note: 'Each Zoombini across is on the same bridge’s side as in the screenshot, in the same order.'
+      + (gone == null ? '' : gone === 0 ? ' All six pegs are in.' : gone >= 6 ? ' All six pegs are out.' : ` The pegs are as read, with ${gone} out.`) };
+  },
+
+  /* Stone Cold Caves. */
+  async TUNNELS(stage, P) {
+    const spots = new Map();
+    const caves = ['UpperLeft', 'UpperRight', 'LowerLeft', 'LowerRight'];
+    let past = false;
+    for (let c = 0; c < 4; c++) {
+      const slots = await stage.slots(caves[c] + 'CaveSlots'), n = slots.length;
+      for (const z of P.through.flat()) {
+        if (!z.where || z.where.cave !== c) continue;
+        const i = z.where.slot;
+        // The remake has 15 places in a cave and the 1996 game 16. The last goes on along the back row.
+        if (i >= n) past = true;
+        spots.set(z, slots[i] || [2 * slots[n - 1][0] - slots[n - 2][0], 2 * slots[n - 1][1] - slots[n - 2][1]]);
+      }
+    }
+    return { spots, note: 'Each Zoombini let through is in the same cave as in the screenshot.' + (past ? ' The remake has fifteen places in a cave. The sixteenth Zoombini is past the last of them.' : '') };
+  },
+
+  /* The Lion's Lair: the path, the symbols on the wall and the pegs. */
+  async CAVES(stage, P) {
+    const spots = new Map(), S = P.state;
+    P.stones.forEach((z, i) => { if (z) spots.set(z, stage.scene.lair[i]); });
+    const looks = await stage.script('hair');
+    let shown = 0;
+    for (const [row, trait, values] of [['HieroglyphRowTop', S.wallTraits[0], S.wallTop], ['HieroglyphRowBottom', S.wallTraits[1], S.wallBelow]]) {
+      const node = stage.find(row), v = await zbRemakeScript(stage.tree, node, '_spots');
+      stage.drop(node);
+      for (let i = 0; i < 5; i++) {
+        if (!trait || !values[i]) continue;
+        const spot = node.kids.find(k => k.comps.some(c => c.id === v._spots[i].m_PathID) || k.go === v._spots[i].m_PathID) || node.kids.find(k => k.name === 'spot_' + i);
+        const items = await stage.show(spot);
+        for (const it of items) Object.assign(it, stage.target(looks[trait][stage.back[trait][values[i] - 1]]));
+        shown += items.length;
+      }
+    }
+    // The gate's clip has a stretch for each peg that goes, and the last one is the chain.
+    const gate = stage.find('GateController'), labels = (await stage.labels(stage.items.find(it => it.go === gate.go).swf, 'ChainPegsGate')).labels;
+    if (S.gate === 'up' && S.pegs != null && S.allowed != null) {
+      stage.frame(gate, labels[`peg${Math.min(7, S.mistakes + 1)}`]);
+      const without = new Set();
+      for (let n = S.allowed + 1; n <= 7; n++) { without.add('peg_' + n); without.add('hole_' + n); }
+      for (const it of stage.items) if (it.go === gate.go) it.without = without;
+    } else if (S.gate === 'down') stage.frame(gate, (await stage.labels(stage.items.find(it => it.go === gate.go).swf, 'ChainPegsGate')).frames);
+    const unread = [...S.wallTop, ...S.wallBelow].filter(v => v == null).length;
+    return { spots, over: true, note: (spots.size ? 'Each Zoombini on the path is on the same stone as in the screenshot. ' : '')
+      + (shown ? `The symbols on the wall are as read.${unread ? ' Something covers part of the wall in the screenshot, and that part is bare here.' : ''}` : unread ? 'The symbols on the wall are unread.' : 'The wall has no symbols.')
+      + (S.gate === 'down' ? ' The gate is down.' : S.pegs == null ? '' : ` The gate has ${S.pegs === 1 ? 'one peg' : S.pegs + ' pegs'} left.`) };
+  },
+
+  /* Fleens! */
+  async FLEENS(stage, P) {
+    const spots = new Map(), prefab = await stage.prefab(stage.target((await stage.script('_fleensPrefab'))._fleensPrefab)), top = prefab.tops[0];
+    // The blur of a chase, which is over by the time a screenshot is read.
+    stage.drop(stage.find('ChaseBlurController'));
+    let part = 0, count = 0;
+    const draw = async (f, [x, y], faces) => {
+      const v = t => (f.traits[t] == null ? null : ZB_REMAKE_FLEEN[t][f.traits[t] - 1]);
+      const feet = v('feet') ?? 0, m = zbSceneMul([faces, 0, 0, 1, x, y], [top.m[0], 0, 0, top.m[3], 0, 0]);
+      const items = await zbRemakeTreeItems(prefab, top, { at: m, z: 0 });
+      count++;
+      if (ZB_TRAIT_KINDS.some(t => f.traits[t] == null)) part++;
+      for (const it of items) {
+        const s = /^fleens_feet_\d_(head|shadow|foot_front|foot_back|hair|eyes|nose_behind|nose)/.exec(it.symbol || '');
+        if (!s) continue;
+        const kind = s[1], trait = kind === 'nose_behind' ? 'nose' : kind;
+        if (/^foot/.test(kind) ? v('feet') == null : ZB_REMAKE_FLEEN[trait] && v(trait) == null) continue;
+        // A Fleen nearer the front is over the ones behind it.
+        stage.items.push({ ...it, foreign: true, label: '34front', frame: 0, z: y - it.order * 1e-3, order: 20,
+          symbol: `fleens_feet_${feet}_${kind}${ZB_REMAKE_FLEEN[trait] ? '_' + v(trait) : ''}` });
+      }
+    };
+    const branch = await stage.slots('FleenBranchGroup'), cliffs = [...await stage.slots('FleenPlatformGroup'), ...await stage.slots('FleenCliffGroup')];
+    for (let i = 0; i < P.hive.length; i++) if (P.hive[i]) await draw(P.hive[i], branch[i], -1);
+    const others = P.others.filter(Boolean), place = zbRemakeNearest(others.map(f => [f.x, -f.y]), cliffs);
+    for (let i = 0; i < others.length; i++) if (place[i] != null) await draw(others[i], cliffs[place[i]], -1);
+    const ground = await stage.slots('FleenChaseEndGroup'), tree = await stage.slots('ZMBChaseEndGroup');
+    const down = P.ground.filter(Boolean);
+    for (let i = 0; i < down.length; i++) if (ground[i]) await draw(down[i], ground[i], 1);
+    P.tree.filter(Boolean).forEach((z, i) => { if (tree[i]) spots.set(z, tree[i]); });
+    return { spots, note: `The ${count} Fleens are as read, ${down.length ? 'with the same ones under the tree. ' : ''}Each one on the cliffs is at the nearest place the remake has.`.replace('as read, Each', 'as read. Each')
+      + (part ? ` ${part === 1 ? 'One of them has' : part + ' of them have'} a part missing here, since it is unread.` : '')
+      + ' The remake’s blue nose is here for the gray one.' };
+  },
+
+  /* Captain Cajun's Ferryboat. The remake's raft at a level is the one
+     where each seat has the neighbors of a seat of the 1996 raft. */
+  async FERRY(stage, P) {
+    if (!P.seats || !P.level) return null;
+    const spots = new Map(), next = zbFerryNeighbors(P.seats, P.level), places = P.seats.map(s => [s.x, -s.y]);
+    let raft = null, seats = null, at = null;
+    for (let i = 0; i < 4 && !seats; i++) {
+      const markers = [], spotsNode = stage.find(`Level ${i}/Spots Level ${i}`);
+      for (const n of spotsNode.kids) {
+        const v = await zbRemakeScript(stage.tree, n, 'adjacentIndices');
+        if (v) markers[v.index] = { near: v.adjacentIndices, at: [n.m[4], n.m[5]] };
+      }
+      seats = zbRemakeSameGraph(next, markers.map(m => m.near), places, markers.map(m => m.at));
+      if (seats) { raft = i; at = markers.map(m => m.at); }
+    }
+    for (let i = 0; i < 4; i++) stage.drop(stage.find(`Seats/Level ${i}`));
+    await stage.show(stage.find(`Seats/Level ${raft ?? P.level - 1}`));
+    if (!seats) return { spots, note: 'Nobody is seated here. No raft of the remake has the same seats as this one.' };
+    P.seating.forEach((z, i) => { if (z) spots.set(z, at[seats[i]]); });
+    return { spots, note: `The remake’s raft at level ${raft + 1} has the same seats next to each other as this one.${spots.size ? ' Each Zoombini aboard is in the matching seat.' : ''}` };
+  },
+
+  /* Hotel Dimensia, from near and from far. In the remake a door's look is
+     one of three at random, and here it goes by the door's place. */
+  async HOTEL(stage, P) {
+    const S = P.state, near = S.view !== 'far', level = S.level || 1, spots = new Map(), narrow = level === 4;
+    const background = stage.asset(`hoteldimensia/${!near ? 'zmb_hoteldimensia_bg_intro' : narrow ? 'zmb_hoteldimensia_bg_hard' : level === 1 ? 'zmb_hoteldimensia_easy_bg_level1' : 'zmb_hoteldimensia_easy_bg_level2'}`, 1);
+    const picture = await stage.prefab(background);
+    await stage.put(picture, picture.tops[0]);
+    stage.drop(stage.find('Squirrel'));
+
+    const grid = stage.find(`PlacementGrid_${narrow ? 'Narrow' : 'Large'}Doors_${near ? 'Game' : 'Intro'}`);
+    const size = (await zbRemakeScript(stage.tree, grid, 'scaleFactor')).scaleFactor;
+    const door = await stage.prefab(stage.asset('hoteldimensia/' + (narrow ? 'doorsnarrow' : 'doorwide'), 1)), top = door.tops[0];
+    const boarded = new Set(S.boarded || []), rooms = new Map((P.rooms || []).map(r => [r.slot, r]));
+    const wide = narrow ? null : { looks: (await door.find('Bars')).kids, insides: door.find('Interior Backgrounds').kids };
+    const labels = narrow ? null : (await stage.labels(door.find('DoorAnimation').kids.length ? '' : 'swf/HotelDimensia/ZMB_HotelDimensia_Animation.swf', 'doorWide_mc')).labels;
+    const rows = level === 1 ? 1 : 5, stand = async (node, m, room) => {
+      const slots = (await zbRemakeSlots(door, node)).map(([x, y]) => { const w = zbSceneMul(m, [1, 0, 0, 1, x, y]); return [w[4], w[5], size]; });
+      [room.front, ...room.behind].filter(Boolean).forEach((z, i) => spots.set(z, slots[Math.min(i, slots.length - 1)]));
+    };
+    for (let row = 0; row < rows; row++) for (let trunk = 0; trunk < 5; trunk++) {
+      const m = zbRemakeAt(...stage.find(`Row${row}/Column${trunk}`, grid).m.slice(4), size), z = 50 + row;
+      // The remake's rows are from the lowest floor up, and the 1996 floors from the top down.
+      const floor = 4 - row;
+      const items = await zbRemakeTreeItems(door, top, { at: m, z });
+      const keep = new Set();
+      if (narrow) {
+        keep.add('doorsNarrow_frame');
+        for (let d = 0; d < 5; d++) {
+          const room = rooms.get(25 * trunk + 5 * floor + d), swing = items.find(it => it.name === 'DoorAnimation' + d);
+          keep.add(swing.name);
+          const at = (await stage.labels(swing.swf, swing.symbol)).labels;
+          Object.assign(swing, { label: null, frame: room ? at.door1_open_end : 1 });
+          if (!room) continue;
+          for (const it of items) if (new RegExp(`^doorsNarrow_interior${d + 1}$`).test(it.name)) keep.add(it.name);
+          await stand(door.find(`Hallway${d}/DestinationGroup`), m, room);
+        }
+      } else {
+        const slot = level === 1 ? 5 * trunk + 4 : 5 * trunk + floor, room = rooms.get(slot), look = slot * 7 % 3 + 1;
+        const swing = items.find(it => it.name === 'DoorAnimation');
+        keep.add(swing.name);
+        Object.assign(swing, { label: null, frame: room ? labels[`door${look}_open_end`] : labels[`door${look}_open`] });
+        if (room) { keep.add('doorsWide_interior' + look); await stand(door.find('DestinationGroup'), m, room); }
+        if (boarded.has(slot)) keep.add('doorsWide_bar' + look);
+      }
+      for (const it of items) if (keep.has(it.name)) stage.items.push({ ...it, foreign: true });
+    }
+
+    const clock = stage.find('Clock'), v = await zbRemakeScript(stage.tree, clock, 'gamePos'), days = (await stage.script('_dayLengthPerLevel'))._dayLengthPerLevel;
+    const left = S.chancesLeft ?? days[level - 1], face = stage.items.find(it => it.go === clock.go);
+    if (near) {
+      stage.drop(clock);
+      const items = await zbRemakeTreeItems(stage.tree, clock, { at: zbRemakeAt(v.gamePos.x, v.gamePos.y, v.gameScaleFactor), z: 40 });
+      stage.items.push(...items);
+    }
+    if (face) { const at = (await stage.labels(face.swf, 'clock_mc')).labels; stage.frame(clock, at[`time_${left}_end`] || at['time_' + left] || 1); }
+
+    const waiting = stage.band.filter(z => !spots.has(z)), stands = await stage.slots(near ? 'MainDestinationGroup' : 'IntroDestinationGroup');
+    waiting.forEach((z, i) => { if (stands[i]) spots.set(z, [...stands[i], near ? 1 : size]); });
+    const open = rooms.size, away = days[level - 1] - left;
+    return { spots, shade: near && away > 0 ? 0.4 * away / days[level - 1] : 0,
+      note: (near ? (open ? `The ${open === 1 ? 'room with Zoombinis in it is' : open + ' rooms with Zoombinis in them are'} as read.` : 'No Zoombini is in a room.') : 'This is the hotel from far off.')
+        + (boarded.size ? ` The ${boarded.size} boarded doors are as read.` : '')
+        + (near && S.chancesLeft != null ? ` The clock and the dusk are for ${left === 1 ? 'one chance' : left + ' chances'} left.` : '')
+        + ' The others wait below.' };
+  },
+
+  /* Pizza Pass: the machine's buttons, and the meals on the rocks and in the pit. */
+  async PIZZA(stage, P) {
+    if (!P.level) return null;
+    const canvas = stage.find('EntreeMachine/Canvas'), slots = zbPizzaSlots(P.level), pressed = new Set(P.machine.pressed);
+    const items = await zbRemakeTreeItems(stage.tree, canvas, { on: 'all' }), keep = new Set();
+    const take = n => keep.add(n.go), overlay = stage.find('ScreenNormal/Overlay');
+    take(stage.find('Canvas/ScreenNormal'));
+    ZB_REMAKE_TOPPINGS.forEach((t, i) => {
+      if (!slots.includes(i)) return;
+      const holder = stage.find(t.button + 'Holder');
+      take(stage.find('Background', holder));
+      take(stage.find('Background/Overlay', holder));
+      if (!pressed.has(i)) return;
+      take(stage.find('Background/Active', holder));
+      take(stage.find(t.shown, overlay));
+      take(stage.find(i < ZB_PIZZA_SUNDAE_FROM ? 'PizzaBase' : 'SundaeBase', overlay));
+    });
+    stage.items.push(...items.filter(it => keep.has(it.go)));
+
+    const trolls = ['Arno', 'Willa', 'Shyler'], here = ZB_PIZZA_LEVELS[P.level - 1].trolls;
+    trolls.forEach((name, i) => { if (i >= here) stage.drop(stage.find('Trolls/' + name)); });
+    const prefab = await stage.prefab(stage.target((await stage.script('entreeViewSwfPrefab')).entreeViewSwfPrefab)), top = prefab.tops[0];
+    const places = trolls.map(name => stage.find('IncompleteEntreeLocations/' + name)).concat(stage.find('RejectEntreeLocations')).map(n => n.kids.filter(k => /^Slot\d+$/.test(k.name)));
+    const used = [0, 0, 0, 0];
+    let unread = 0;
+    for (const meal of [...P.meals].sort((a, b) => (a.script || 0) - (b.script || 0))) {
+      const w = meal.where < 0 ? 3 : meal.where, slot = places[w][used[w]++];
+      if (!slot) continue;
+      if (meal.unread && meal.unread.length) unread++;
+      const has = new Set(meal.meal), sundae = meal.meal.some(i => i >= ZB_PIZZA_SUNDAE_FROM), pizza = !sundae || meal.meal.some(i => i < ZB_PIZZA_SUNDAE_FROM);
+      const without = new Set(ZB_REMAKE_TOPPINGS.filter((t, i) => !has.has(i)).map(t => t.part));
+      if (!sundae) without.add('icecream_base_mc');
+      if (!pizza) without.add('pizza_base_mc');
+      const drawn = await stage.put(prefab, top, { at: slot.m, z: slot.z + slot.m[5] * 1e-3 });
+      for (const it of drawn) if (it.kind === 'clip') Object.assign(it, { label: 'visible', frame: 0, without });
+    }
+    const n = P.meals.length, words = P.meals.some(m => m.meal.includes(0)) || slots.includes(0) ? ' The remake has no olives and no cherry. Here pineapple is for olives, and sprinkles are for the cherry.' : '';
+    return { spots: new Map(), note: `The buttons on the machine are as read.${n ? ` The ${n === 1 ? 'meal' : n + ' meals'} on the rocks and in the pit ${n === 1 ? 'is' : 'are'} as read.` : ''}`
+      + (P.meals.some(m => m.eaten) ? ' The meal a troll has eaten is on its rock here.' : '')
+      + (unread ? ` ${unread === 1 ? 'One meal has' : unread + ' meals have'} a topping missing here, since it is unread.` : '') + words };
+  },
+};
+
+/* The remake's toppings for the 1996 ones, by number: the machine's button,
+   the layer of the meal on its screen and the part of the meal's clip. */
+const ZB_REMAKE_TOPPINGS = [
+  { button: 'Pineapple', shown: 'Pineapple', part: 'pineapple_mc' }, { button: 'Peppers', shown: 'Peppers', part: 'peppers_mc' },
+  { button: 'Pepperoni', shown: 'Pepperoni', part: 'pepperoni_mc' }, { button: 'Mushroom', shown: 'Mushrooms', part: 'mushrooms_mc' },
+  { button: 'Cheese', shown: 'Cheese', part: 'cheese_mc' }, { button: 'Sprinkles', shown: 'Sprinkles', part: 'extras_mc' },
+  { button: 'Whip', shown: 'Whip', part: 'cream_mc' }, { button: 'Fudge', shown: 'Fudge', part: 'chocolate_mc' },
+];
+
+/* A pairing of two graphs' nodes under which the same nodes are neighbors,
+   or null. Each graph is a list of neighbor lists. Of several pairings it is
+   one with each node near its partner, from the nodes' places. */
+function zbRemakeSameGraph(a, b, placesA, placesB) {
+  if (a.length !== b.length) return null;
+  const unit = list => {
+    const xs = list.map(p => p[0]), ys = list.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 || 1, h = Math.max(...ys) - y0 || 1;
+    return list.map(p => [(p[0] - x0) / w, (p[1] - y0) / h]);
+  };
+  const pa = unit(placesA), pb = unit(placesB), out = a.map(() => -1), used = new Set(), sets = b.map(l => new Set(l));
+  const far = (i, j) => Math.hypot(pa[i][0] - pb[j][0], pa[i][1] - pb[j][1]);
+  const go = i => {
+    if (i === a.length) return true;
+    for (const j of b.map((_, k) => k).filter(k => !used.has(k) && b[k].length === a[i].length).sort((p, q) => far(i, p) - far(i, q))) {
+      if (out.some((o, k) => o >= 0 && a[i].includes(k) !== sets[j].has(o))) continue;
+      out[i] = j; used.add(j);
+      if (go(i + 1)) return true;
+      out[i] = -1; used.delete(j);
+    }
+    return false;
+  };
+  return go(0) ? out : null;
+}
+
+/* The scene of a puzzle laid out as read: { scene, note, spots, shade }, or
+   null where ZB_REMAKE_LAY has no function for it. */
+async function zbRemakeLay(place, scene, file, context, puzzle) {
+  const lay = ZB_REMAKE_LAY[place];
+  if (!lay) return null;
+  const stage = await new ZbRemakeStage(scene, file, context).open(), out = await lay(stage, puzzle);
+  return out && { ...out, scene: stage.done() };
+}
