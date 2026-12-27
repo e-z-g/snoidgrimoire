@@ -133,7 +133,7 @@ function shotShow() {
   const restored = s.restored ? ' Its colors were changed by a screen’s color profile. The picture below has the program’s colors.' : '';
   html += `<p>The screenshot is ${L.width} × ${L.height}${where}. ${size}${scale}${restored}`;
   if (!r.place) {
-    out.innerHTML = html + ' No picture of the game’s matches it. A readable screenshot is of a puzzle, a camp, Zoombini Isle, the map, or a passage between places.</p>';
+    out.innerHTML = html + ' It is unlike every picture in the game. A readable screenshot is of a puzzle, a camp, Zoombini Isle, the map, or a passage between places.</p>';
     return;
   }
   const place = ZB_SHOT_PLACE_BY_KEY.get(r.place);
@@ -266,7 +266,7 @@ function shotBridgeHtml(r) {
   const band = [...P.upper, ...P.lower, ...P.waiting, ...P.crossing].map(z => z.traits);
   const complete = band.every(t => ZB_TRAIT_KINDS.every(k => t[k] != null));
   const fitting = P.levels.filter(l => l.fitting.length);
-  if (!fitting.length) return html + '<p>No rule of any level puts the Zoombinis where they stand. Either the page misread a Zoombini or a sneeze is under way.</p>';
+  if (!fitting.length) return html + '<p>The Zoombinis’ places fit none of the rules at any level. Either the page misread a Zoombini or a sneeze is under way.</p>';
   for (const l of fitting) {
     const shown = l.fitting.slice(0, 12);
     const noneDealt = l.dealt && !l.dealt.length;
@@ -323,7 +323,7 @@ function shotTunnelsHtml(r) {
   const band = [...P.through.flat(), ...P.waiting].map(z => z.traits);
   const complete = band.every(t => ZB_TRAIT_KINDS.every(k => t[k] != null));
   const fitting = P.levels.filter(l => l.side.length && (l.level === 1 || l.upper.length));
-  if (!fitting.length) return html + '<p>No rules of any level put the Zoombinis in the caves where they stand. A Zoombini may be misread.</p>';
+  if (!fitting.length) return html + '<p>The Zoombinis’ places in the caves fit none of the rules at any level. A Zoombini may be misread.</p>';
   const list = (rules, name, matches) => {
     const shown = rules.slice(0, 8);
     let out = '<ul>';

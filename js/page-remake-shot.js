@@ -291,7 +291,7 @@ async function remakeShotShow() {
   let html = `<h2>${esc(L.name)}</h2><p>The screenshot is ${L.width} × ${L.height}${trimmed ? `, ${T.width} × ${T.height} without its plain bars` : ''}.`
     + ` The scene is <a href="#scenario/places/${b.n}">${esc(remakeSceneTitle(b.n))}</a> with a match of ${b.score.toFixed(2)}.${next && next.score != null ? ` The next best is ${esc(remakeSceneTitle(next.n))} at ${next.score.toFixed(2)}.` : ''}`
     + ` The screenshot shows ${Math.round(100 * Math.min(1, T.width * b.scale / (REMAKE_SHOT_SMALL * 16 / 9)))}% of the scene’s width.`
-    + ` ${r.zoombinis.length ? `The reading has ${plural(r.zoombinis.length, 'Zoombini')}.` : 'No Zoombinis are in the reading.'}`
+    + ` ${r.zoombinis.length ? `The reading has ${plural(r.zoombinis.length, 'Zoombini')}.` : 'The reading is without Zoombinis.'}`
     + ` <span class="note">${L.seconds.toFixed(1)} s</span></p>`;
   html += '<div class="wide" id="shotFrame"></div>';
   const word = (t, v) => (names[t] && names[t][v]) ? names[t][v].replace(/_/g, ' ') : `${t} ${v}`;

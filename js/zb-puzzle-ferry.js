@@ -65,8 +65,8 @@
    neighbor shares one of the four traits. The Mac build's INSTALLSEATSFORCURRENTLEVEL
    picks the raft by the same sum, and its FINDSEATADJACENCIES does the
    same sums on the same fields (and first works out half the width,
-   which it then overwrites with half the height). No draw of the random
-   numbers in ScummVM's or the program's setup changes the seats or the
+   which it then overwrites with half the height). The random numbers
+   in ScummVM's and the program's setup are not for the seats or the
    rule: they pick the captain's animations and sounds.
    utilities/puzzles/ferry.mjs compares the reading of the rafts and the
    rules with ScummVM's text and the raft's choice with ZOOMBINI.EXE.
@@ -659,7 +659,7 @@ ZB_PUZZLES.set('FERRY', {
         const inRow = [...places.keys()].filter(s => places[s].row === r).sort((a, b) => places[a].seat - places[b].seat);
         steps.push(`Row ${r}, from the left, has ${zbWordsOr(inRow.map(s => x.sg[s] < 0 ? 'an empty seat' : String(x.sg[s] + 1)), 'and')}.`);
       }
-      if (!x.links.length) steps.push('No two of them sit side by side, so the captain has nothing to check.');
+      if (!x.links.length) steps.push('They all sit apart. The captain has nothing to check.');
       else if (!x.singles.length) steps.push(`All ${x.links.length} pairs side by side share two or more traits.`);
       else {
         const said = x.singles.slice(0, 6).map(l => `${zbTraitWith(l.shared[0].kind, l.shared[0].value)} joins ${x.sg[l.a] + 1} and ${x.sg[l.b] + 1}`);
@@ -679,7 +679,7 @@ ZB_PUZZLES.set('FERRY', {
         'The rule is the same at every level. Every two Zoombinis seated side by side must share a trait. The seating order does not matter, and swapping two Zoombinis that look alike gives the same seating.',
         'The simplest seating has the fewest neighbors who share only one trait, then the fewest neighbors of any kind. A band small enough to sit with no two side by side needs no matching. On this raft, that is a band of up to ' + apart.most + '.',
         ways != null ? `There ${ways === 1 ? 'is 1 seating' : `are ${ways} seatings`} of ${most}, counting Zoombinis that look alike as one.` : 'There are too many seatings to count in the time allowed.',
-        ...(found.proven ? (most < n ? [`No seating fits more than ${most} of the ${n}, because the search ruled out every larger one.`] : [])
+        ...(found.proven ? (most < n ? [`At most ${most} of the ${n} fit in any seating. The search ruled out every larger one.`] : [])
           : [`The search stopped before finding a seating of more than ${most}. More may be possible.`]),
       ],
     };

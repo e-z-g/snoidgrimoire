@@ -282,7 +282,7 @@ function solveStage() {
     const node = SNODES[SNODES.length - 1];
     d = node.diagram; cap = node.move;
   }
-  $('sdiagram').innerHTML = d ? zbDiagramSvg(d, solveSprites(band)) : `<p class="note">${esc(SERROR || 'No diagram.')}</p>`;
+  $('sdiagram').innerHTML = d ? zbDiagramSvg(d, solveSprites(band)) : `<p class="note">${esc(SERROR || 'The diagram is missing.')}</p>`;
   $('scaption').textContent = cap;
 }
 
@@ -372,7 +372,7 @@ function solveHardSearch() {
     if (!p.done && !SHARD.stop) { show(p); return setTimeout(step, 0); }
     SHARD = null;
     if (!p.best) {
-      $('spanel').innerHTML = `<p class="bad">No deal was found${p.error ? ` (${esc(p.error)})` : ''}.</p>`;
+      $('spanel').innerHTML = `<p class="bad">The search for a deal failed${p.error ? ` (${esc(p.error)})` : ''}.</p>`;
       return;
     }
     v.seed = p.best.seed;

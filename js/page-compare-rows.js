@@ -39,8 +39,8 @@ function zbRowOfRemake(it) {
   const parts = (it.path || it.name || '').split('/').map(zbLetters);
   if (parts.some(w => /^(mapinterstitial|cutscenemaps|(map|wbu|ddf|mod|bbh)$)/.test(w))) return 'map';
   for (const p of ZB_PLACES) {
-    const n = zbSceneOfPlace(p.key), w = n == null ? zbLetters(p.name) : zbLetters(remakeSceneTitle(n));
-    if (parts.some(s => (it.path ? s.startsWith(w) : s.includes(w)))) return p.key;
+    const n = zbSceneOfPlace(p.key), names = [zbLetters(p.name), ...(n == null ? [] : [zbLetters(remakeSceneTitle(n))])];
+    if (parts.some(s => names.some(w => (it.path ? s.startsWith(w) : s.includes(w))))) return p.key;
   }
   return parts.includes('zoombinis') || parts.includes('zmb') ? 'snoids' : 'rest';
 }

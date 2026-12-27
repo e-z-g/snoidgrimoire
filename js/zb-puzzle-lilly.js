@@ -658,7 +658,7 @@ function zbLillyPlan(level, n, state, deadline, jitter = null) {
       done.push([a, b]);
     }
     if (done.length < way.wrong.length) {
-      /* No pad to put somewhere on its way: undo, and pass it over. */
+      /* Without a pad to put somewhere on its way, undo and pass it over. */
       for (const [a, b] of done.reverse()) zbLillySwap(pads, a, b);
       for (const x of way.path) held[f][x] = 0;
       failed.add(t.entrySlot);

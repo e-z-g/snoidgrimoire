@@ -59,5 +59,5 @@ for (const name of ['MIDIMAC', 'MIDIMPC']) {
   try { S.zbTuneFromMidi(bad, lib); } catch (e) { threw = /no MThd at the start/.test(e.message); }
   if (!threw) fail('a file without MThd at its start was made into a tune');
 }
-console.log(`${tunes} tunes made, ${notes} notes, nothing left out` + (lib ? `. Every part has one of the ${lib.ids.length} instruments. ${rendered} rendered, the same twice` : '. No reference/quicktime/QUICKTIM.EXE, so nothing rendered'));
+console.log(`${tunes} tunes made, ${notes} notes, nothing left out` + (lib ? `. Every part has one of the ${lib.ids.length} instruments. ${rendered} rendered, the same twice` : '. Nothing is rendered without reference/quicktime/QUICKTIM.EXE'));
 process.exit(fails ? 1 : 0);

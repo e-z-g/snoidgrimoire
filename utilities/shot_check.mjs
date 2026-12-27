@@ -405,7 +405,7 @@ function framedChecks() {
 const MATCH = new RegExp((process.argv.find(a => a.startsWith('--match=')) || '').slice(8));
 if (fs.existsSync(DIR) && !['--smoothed', '--taken', '--tumbling'].some(a => process.argv.includes(a))) framedChecks();
 if (['--smoothed', '--framed', '--tumbling'].some(a => process.argv.includes(a))) { /* one part of the check alone */ }
-else if (!fs.existsSync(DIR)) console.log(`No screenshots taken in the game, as ${DIR} is missing`);
+else if (!fs.existsSync(DIR)) console.log(`Screenshots taken in the game are skipped, as ${DIR} is missing`);
 else {
   for (const name of fs.readdirSync(DIR).filter(f => f.endsWith('.png') && MATCH.test(f))) {
     const expectedPath = path.join(DIR, name.replace(/\.png$/, '.json'));

@@ -30,8 +30,8 @@ let SOURCE = '';
    header that lets any page read it. The file names on that disc are lower case.
    That release has no tunes as MIDI. Its MUSIC has one recording, of Zoombini
    Isle's tune. So MIDIMPC comes from the 1996 Windows disc's item, whose copy
-   has the same bytes as the 1.1 disc's (compared on 4 November 2026). No item
-   serves MIDIMAC a file at a time. */
+   has the same bytes as the 1.1 disc's (compared on 4 November 2026). MIDIMAC
+   is not in any item as a file by itself. */
 const REMOTE = {
   label: "archive.org's copy of the 2001 release",
   item: 'https://archive.org/details/Zoombini_201806',

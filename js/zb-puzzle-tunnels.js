@@ -467,7 +467,7 @@ function zbTunnelsStrategy(level, band, opts = {}) {
     const left = weight(H), crossed = where.filter(t => t >= 0).length;
     if (!u || !c) {
       const lost = band.length - crossed;
-      return { move: !u ? `Every Zoombini’s tunnel is known now, and all ${crossed} are through.` : `No chances are left and the tunnels close, leaving ${lost} behind.`,
+      return { move: !u ? `Every Zoombini’s tunnel is known now, and all ${crossed} are through.` : `The chances are used up and the tunnels close, leaving ${lost} behind.`,
         zoombini: null, left, crossed, spent: C - c, where, outcomes: [],
         diagram: zbTunnelsDiagram(band, { level, where, chances: c, lost: !!lost, caption: !u ? `All ${crossed} through` : `${crossed} through, ${lost} left behind` }) };
     }
@@ -544,7 +544,7 @@ ZB_PUZZLES.set('TUNNELS', {
     if (level === 1) {
       const split = journey.bridgeSplit || 0;
       const { count, candidates } = zbTunnelsL1Candidates(band, split), found = candidates.length;
-      if (count == null) return { setup: ['No trait value splits this band, so the program would keep looking.'], answer: [], marks: band.map(() => null), state: { stuck: true } };
+      if (count == null) return { setup: ['This band cannot be split by any trait value. The program would keep looking.'], answer: [], marks: band.map(() => null), state: { stuck: true } };
       const rule = candidates[rnd.range(1, found) - 1];
       guards = [{ rule, traitMatchOnPrimarySide: rnd.bool() }];
       extra = { matchCount: count, candidates: found, bridgeSplit: split || null };
@@ -601,7 +601,7 @@ ZB_PUZZLES.set('TUNNELS', {
     } else {
       fields.push(...rule('b', g[1].rule, 'The upper and lower guardians’ rule'), takes('upper', 'The upper guardian lets through', g[1]));
     }
-    fields.push({ key: 'note', kind: 'note', note: `Any rule of this level’s form can be set${level > 1 ? ', as long as the two are different' : ''}${level === 4 ? ' and each uses two different traits' : ''}. The program itself only deals the rules that sort this band most evenly.${level > 1 ? ' No tunnel is closed at this level.' : ''}` });
+    fields.push({ key: 'note', kind: 'note', note: `Any rule of this level’s form can be set${level > 1 ? ', as long as the two are different' : ''}${level === 4 ? ' and each uses two different traits' : ''}. The program itself only deals the rules that sort this band most evenly.${level > 1 ? ' Every tunnel is open at this level.' : ''}` });
     return fields;
   },
   edit(level, band, state, values) {

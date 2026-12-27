@@ -765,7 +765,7 @@ ZB_PUZZLES.set('MAZE2', {
       { key: 'layout', label: 'Layout', kind: 'choice', value: state.mazeLayoutRegsId,
         options: layouts.map((id, k) => ({ value: id, label: `REGS ${id}${layouts.length > 1 ? `, the ${nth[k]}` : ', for a band under five'} (${zbMaze2Layout(arc, id).cells.filter(c => c.type === 2).length} feature arrows)` })) },
       ...arrows.map((c, k) => ({ key: `a${k + 1}`, label: `Arrow ${ZB_MAZE2_LETTERS[k]}, ${c.row + 1} across and ${c.col + 1} down, pointing ${ZB_MAZE2_WAYS[c.dir]}, shows`,
-        kind: 'choice', value: zbMaze2SlotOption(state.selectedPathSlots[k] || 0), options: [{ value: 'none', label: 'No feature' }, ...zbTraitOptions()] })),
+        kind: 'choice', value: zbMaze2SlotOption(state.selectedPathSlots[k] || 0), options: [{ value: 'none', label: 'None' }, ...zbTraitOptions()] })),
       { key: 'note', kind: 'note', note: 'The rest of each layout, including its launchers and colors, stays the same. In another layout, the features go to its arrows in order, and any extra arrows show none.' },
     ];
   },
@@ -988,7 +988,7 @@ function zbMaze2RunAlone(B, w, t, start) {
    again any way. An arrow might turn only if some bubble of the band can
    reach it (one that turns once passed) or reach a colored square of its
    color, so arrows no bubble can get at are held to the way they start,
-   and that is worked out again until it settles. No play does better,
+   and that is worked out again until it settles. Every play is as good or worse,
    whether bubbles float one at a time or together, since other bubbles
    only ever turn those arrows, knock a captive on or end in a collision. */
 function zbMaze2CanCross(B) {
@@ -1327,7 +1327,7 @@ function zbMaze2Solve(band, state, arc, opts = {}) {
       for (const mv of l.moved) s += `. Zoombini ${mv.t + 1}, ${mv.how === 'knocked' ? `knocked off the ${B.cells[mv.a].color} sticky square` : `freed from the ${B.cells[mv.a].color} sticky square by a colored square`}, ${zbMaze2FateWords(B, l.fate.get(mv.t))}`;
       return s + '.';
     });
-    if (!r.launches.length) steps.push(best.acc ? 'No launch.' : 'No order works. Every launcher sends every Zoombini into a whirlpool, around in an endless loop, or back, no matter what happened earlier.');
+    if (!r.launches.length) steps.push(best.acc ? 'Launches: 0.' : 'Every order fails. Every launcher sends every Zoombini into a whirlpool, around in an endless loop, or back, no matter what happened earlier.');
     solutions.push({
       title: `${crosses.length} of ${band.length} across in ${r.launches.length} launch${r.launches.length === 1 ? '' : 'es'}`
         + (solutions.length ? `, starting with ${r.launches[0].i + 1} from ${zbMaze2SeatWords(B, r.launches[0].seat)}` : ''),

@@ -27,7 +27,7 @@
    tools/mountain/mr_bitmap.py, which decodes all 845 picture files of
    the disc. doc/MOUNTAIN-RESCUE.md has the layouts and the places.
    =========================================================================
-   Bytes in, pictures out. No DOM, so it is usable in Node's checks too. */
+   Bytes in, pictures out. The DOM is not used, so it is usable in Node's checks too. */
 
 /* The places, in the order of the program's code, with their folders in
    Data/Bmp and the names that the user's guide gives them. */

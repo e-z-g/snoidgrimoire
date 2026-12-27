@@ -121,7 +121,7 @@ function zbShotFerry(frame, zoombinis) {
   const rows = Math.max(...places.map(p => p.row)), seat = k => `seat ${places[k].seat} of row ${places[k].row}`;
   const lines = [`The raft is FERRY SCRB ${script}, level ${level}’s raft, ${ZB_LEVELS[level - 1]}, with ${seats.length} seats in ${rows} rows.`
     + ' The page counts rows from the top of the picture and seats from the left.'];
-  lines.push(`${seated === 1 ? 'One Zoombini is' : `${seated || 'No'} Zoombinis are`} seated and ${dock.length === 1 ? 'one is' : `${dock.length || 'none'} are`} off the raft.`);
+  lines.push(`${seated === 1 ? 'One Zoombini is' : `${seated} Zoombinis are`} seated and ${dock.length === 1 ? 'one is' : `${dock.length || 'none'} are`} off the raft.`);
   for (const [a, b] of clashes) {
     lines.push(`The Zoombinis in ${seat(a)} and ${seat(b)} are next to each other and share no trait.`
       + ' The captain allows no such pair, so the page may have misread one of them.');
@@ -130,8 +130,8 @@ function zbShotFerry(frame, zoombinis) {
     const closed = open.filter(o => !o.fitting);
     if (!closed.length) lines.push('Every free seat has at least one Zoombini that could sit there now.');
     else {
-      lines.push(`No Zoombini off the raft shares a trait with every neighbor of ${zbWordsOr(closed.map(o => seat(o.seat)), 'or')},`
-        + ` so ${closed.length === 1 ? 'that seat stays' : 'those seats stay'} free until a neighbor moves.`);
+      lines.push(`At ${zbWordsOr(closed.map(o => seat(o.seat)), 'and')} every Zoombini off the raft would be next to one with none of its traits.`
+        + ` ${closed.length === 1 ? 'That seat stays' : 'Those seats stay'} free until a neighbor moves.`);
     }
   }
   const complete = band.length > 0 && band.length <= 20 && band.every(z => ZB_SHOT_TRAITS.every(k => z.traits[k] != null));

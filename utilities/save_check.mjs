@@ -102,7 +102,7 @@ eq(f.routes.flatMap(r => r.places.filter(p => p.raw).map(p => p.key)), ['BRIDGE'
 eq(f.routes.map(r => r.places.map(p => p.map)), [[1, 1, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], 'the map\'s colors');
 eq(f.routes.map(r => [r.level, r.crossed, r.perfectCount]), [[1, [], 0], [1, [], 0], [1, [], 0], [1, [], 0]], 'the routes');
 eq(f.pageLevelFlags.slice(0, 3), [0, 0, 0], 'the three reserved level bytes');
-// No band; all sixteen back on the isle; nothing at the camps or in town.
+// An empty band, with all sixteen back on the isle and nothing at the camps or in town.
 eq(f.band.length, 0, 'the band');
 eq(f.where.map(z => z.where), new Array(16).fill('PICKER'), 'where the Zoombinis are');
 eq([f.zmbStoredBC1Count, f.zmbStoredBC2Count, f.zmbStoredTownCount, f.population, f.rewards.length, f.townDevelopLevel], [0, 0, 0, 0, 0, 0], 'the camps and the town');

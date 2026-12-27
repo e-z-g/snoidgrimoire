@@ -180,7 +180,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   const firstSquares = S.ZB_MAZE2_SEATS.map((st, seat) => { const [r, c, d] = S.zbMaze2SeatStart(seat); return d === 0 ? [r, c - 1] : d === 1 ? [r + 1, c] : d === 2 ? [r, c + 1] : [r - 1, c]; });
   if (firstSquares.some((sq, seat) => !same(sq, S.ZB_MAZE2_SEATS[seat][2] === 0 ? [S.ZB_MAZE2_SEATS[seat][0], S.ZB_MAZE2_SEATS[seat][1] - 1] : S.ZB_MAZE2_SEATS[seat].slice(0, 2)))) fail('a launch\'s first square is not its start square in the program');
 
-  // No archive, a missing layout and a malformed one are each an Error.
+  // A missing archive, a missing layout and a malformed one are each an Error.
   const band0 = bands(1, 3, [16])[0].band;
   const throws = (arcIn, re, what) => {
     try { P.deal(1, band0, S.zbRandom(1), {}, arcIn); fail(`a deal with ${what} did not fail`); } catch (e) { if (!re.test(e.message)) fail(`a deal with ${what} failed with "${e.message}"`); }

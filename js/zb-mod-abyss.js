@@ -22,7 +22,7 @@
             arrows are added, at 1 across and 4 down pointing down, and at
             2 across and 1 down pointing right.
 
-   No piece of the shipped layouts is removed. A record is ten words: the
+   Every piece of the shipped layouts stays. A record is ten words: the
    type, the square's two places, the color group, the four ways it may
    point, the way it points, and whether it turns once passed (as in
    zbMaze2ParseLayout). Type 2 is a feature arrow and 3 a white arrow, and

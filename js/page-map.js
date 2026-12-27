@@ -66,7 +66,7 @@ function isJourneyHash() { return /^#(journey|place=)/.test(location.hash); }
    fetches it before reading it. */
 async function journeyLoad() {
   const entry = ARCHIVES.get('RODMAP') || ARCHIVES.get('MAP');
-  if (!entry) { JMAP_ERROR = 'No RODMAP or MAP archive is open.'; return false; }
+  if (!entry) { JMAP_ERROR = 'The RODMAP and MAP archives are not open.'; return false; }
   if (JMAP && JMAP_FROM === entry) return true;
   if (!entry.bytes && !entry.error) {
     $('jpanel').innerHTML = `<h2>The journey</h2><p class="note">Fetching the map from archive.org…</p>`;

@@ -470,7 +470,7 @@ function zbSlidesEntrance(f, baseCell) {
     }
     break;
   }
-  if (!f.data[first]) f.quirk = 'No two Zoombinis next to each other on the program’s sorted list share a trait, so no one is put on the first stone, and the stone is then set to the traits of a Zoombini that is not there. ScummVM and this page leave the stone empty';
+  if (!f.data[first]) f.quirk = 'On the program’s sorted list neighbors never share a trait. So no one is put on the first stone. The stone is then set to the traits of a Zoombini that is not there. ScummVM and this page leave the stone empty';
   let result = zbSlidesReach(f, first);
   if (result !== 0) {
     if (result !== -1) zbSlidesReach(f, result);
@@ -1416,9 +1416,9 @@ ZB_PUZZLES.set('SLIDES', {
       }
     } else {
       const plain = f.state.filter((st, c) => st === ZB_SLIDES_PATH && !(f.data[c] >= ZB_SLIDES_HAIR && f.data[c] <= ZB_SLIDES_HAIR + 3)).length;
-      if (plain) answer.push(marked.length ? 'Every other joining stone is plain and needs no trait.' : 'No joining stone shows a trait, so anyone may stand anywhere.');
+      if (plain) answer.push(marked.length ? 'Every other joining stone is plain and needs no trait.' : 'The joining stones are all without a trait. Anyone may stand anywhere.');
     }
-    if (!answer.length) answer.push('No joining stone shows a trait, so anyone may stand anywhere.');
+    if (!answer.length) answer.push('The joining stones are all without a trait. Anyone may stand anywhere.');
     if (f.quirk) answer.push(`Here the program goes wrong. ${f.quirk}.`);
     const where = new Map([...solution].map(([c, i]) => [i, c]));
     return {

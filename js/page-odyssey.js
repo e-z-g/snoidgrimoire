@@ -381,7 +381,7 @@ const ODYSSEY_SCENARIO_PANES = {
     const [xml, scripts] = await Promise.all([odysseyXml(), odysseyScripts()]);
     for (const p of IO_PLACES.filter(p => p.kind === 'puzzle')) {
       const x = xml.get(p.key);
-      view.insertAdjacentHTML('beforeend', `<h2 class="h"><a href="#scenario/places/${p.key}">${esc(p.name)}</a></h2>` + odysseyRulesHtml(p.key, scripts.get(p.key)) + '<h3>Help</h3>' + (x ? odysseyHelpHtml(x) : '<p class="note">No XML.</p>'));
+      view.insertAdjacentHTML('beforeend', `<h2 class="h"><a href="#scenario/places/${p.key}">${esc(p.name)}</a></h2>` + odysseyRulesHtml(p.key, scripts.get(p.key)) + '<h3>Help</h3>' + (x ? odysseyHelpHtml(x) : '<p class="note">The XML is missing.</p>'));
     }
   },
 };
@@ -455,7 +455,7 @@ async function odysseySnoids(view) {
       for (let i = 0; i < count; i++) { const d = ioPoseDraw(bundle.b, k, parts, aos, i, pmirror); if (d) frames.push(d); }
     }
     stage.innerHTML = '';
-    if (!frames.length) { stage.innerHTML = '<p class="note">No part draws.</p>'; return; }
+    if (!frames.length) { stage.innerHTML = '<p class="note">Every part is empty.</p>'; return; }
     /* Every step on one canvas, at its place in the game. */
     const x0 = Math.min(...frames.map(d => d.left)), y0 = Math.min(...frames.map(d => d.top));
     const w = Math.max(...frames.map(d => d.left + d.width)) - x0, h = Math.max(...frames.map(d => d.top + d.height)) - y0;

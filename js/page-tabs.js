@@ -323,7 +323,7 @@ function renderSearch(q) {
   $('side').innerHTML = '<h2>Search</h2>' + kinds.map(([k, n]) => `<div class="arc" data-kind="${k}"><span class="name">${n}</span><span class="place">${hits.filter(h => h.doc.kind === k).length || ''}</span></div>`).join('');
   const view = $('view');
   view.scrollTop = 0;
-  let html = `<h1>“${esc(q)}”</h1><p class="sub">${total ? plural(total, 'match', 'matches') + (total > hits.length ? ` (the first ${hits.length} shown)` : '') : 'No matches'}</p>` + unfetchedNote('Searched');
+  let html = `<h1>“${esc(q)}”</h1><p class="sub">${total ? plural(total, 'match', 'matches') + (total > hits.length ? ` (the first ${hits.length} shown)` : '') : 'Matches: 0'}</p>` + unfetchedNote('Searched');
   for (const [k, n] of kinds) {
     const list = hits.filter(h => h.doc.kind === k);
     if (!list.length) continue;

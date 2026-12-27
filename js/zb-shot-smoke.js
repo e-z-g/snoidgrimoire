@@ -263,7 +263,7 @@ function zbShotSmoke(frame, zoombinis) {
       }));
       const said = [...alike.values()].map(({ z, r, n }) => `${n === 1 ? code(z) : `the ${n === 2 ? 'two' : n} ${code(z)}s`} with the ${ZB_SMOKE_REFLECTIONS[r].name} reflection${!reflections[r] ? ', now in the mirror' : ''}`);
       lines.push(pairs.length ? `${pairs.length === 1 ? 'One pair matches' : `${pairs.length} pairs match`}, ${zbWordsOr(said, 'and')}.`
-        : 'No Zoombini read matches a reflection read.');
+        : 'Every Zoombini read is different from every reflection read.');
     }
   } else {
     filters = { home: homes, cart: cartSide, mirror: mirrorSide };
@@ -285,17 +285,17 @@ function zbShotSmoke(frame, zoombinis) {
       const name = i => (i < atHome ? `the ${ZB_SMOKE_FILTER_HOMES[homeAt[i]].name} filter`
         : i < atHome + cartSide.length ? `the cart side’s ${ZB_SHOT_SMOKE_NTH[i - atHome]} filter`
           : `the mirror side’s ${ZB_SHOT_SMOKE_NTH[i - atHome - cartSide.length]} filter`);
-      if (stepped) lines.push(`No placement works with every part read as a value the filter gives. With ${zbWordsOr(stepped.map(s => `${name(s.filter)} read as a step of the ${ZB_TRAIT_KINDS[s.trait]}`), 'and')}, ${placements.length === 1 ? 'one does' : `${placements.length} do`}.`);
+      if (stepped) lines.push(`Every placement fails with the parts read as values their filters give. With ${zbWordsOr(stepped.map(s => `${name(s.filter)} read as a step of the ${ZB_TRAIT_KINDS[s.trait]}`), 'and')}, ${placements.length === 1 ? 'one works' : `${placements.length} work`}.`);
       if (placements.length) {
         const p = placements[0], k = p.left.length + p.right.length;
         lines.push(`${placements.length === 1 ? 'One placement works' : `${placements.length} placements work`} for ${pairs.length === 2 ? 'both pairs' : 'the Zoombini and its reflection'}. The simplest uses ${k} filter${k === 1 ? '' : 's'}, ${p.left.length ? zbWordsOr(p.left.map(name), 'then') : 'none'} on the cart’s side and ${p.right.length ? zbWordsOr(p.right.map(name), 'then') : 'none'} on the mirror’s side.`);
       } else if (pairs.length === 1 && cart.length <= 1 && !waiting.length) {
         const [[z, r]] = pairs, apart = zbShotSmokeApart(fs, pairs);
         impossible = true;
-        lines.push('No placement of these filters works, so this Zoombini cannot cross.');
+        lines.push('Every placement of these filters fails. This Zoombini cannot cross.');
         for (const t of apart) lines.push(`The Zoombini has ${zbTraitWith(ZB_TRAIT_KINDS[t], z[t])} and the reflection has ${zbTraitWith(ZB_TRAIT_KINDS[t], r[t])}, and no filter here can make them the same.`);
         lines.push('This is a mistake in the 1996 program. A Zoombini that rides alone is sometimes dealt filters that cannot work, about one time in 40 at level 3 and one in 30 at level 4. It is turned away whatever the player does.');
-      } else lines.push('No placement of the filters read works, so a part was misread.');
+      } else lines.push('Every placement of the filters read fails. A part was misread.');
       /* the filters as placed */
       const left = cartSide.map((_, i) => fs[atHome + i]), right = mirrorSide.map((_, i) => fs[atHome + cartSide.length + i]).reverse();
       const alike = pairs.every(([a, b]) => zbSmokeSame(zbSmokeThrough(a, left), zbSmokeThrough(b, right)));

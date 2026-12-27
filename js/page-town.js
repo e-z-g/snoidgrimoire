@@ -17,9 +17,9 @@
    lowest painted row), or just before the wall when its foot is above the
    horizon. The depth moves no point off the line it had from the middle,
    so from there the picture is the game's, unchanged; an eye moved aside,
-   or a second eye, is what shows the depth. No record of where the
-   game's camera stood is in the game, so HORIZON, EYE and FAR are this file's
-   estimates.
+   or a second eye, is what shows the depth. The game is
+   without a record of where its camera stood, so HORIZON, EYE and FAR are
+   this file's estimates.
 
    Depth on a screen (TV.depth): none; Sway, the eye swinging SWAY meters
    either side every SWAY_S seconds, turning to hold still what is FOCUS

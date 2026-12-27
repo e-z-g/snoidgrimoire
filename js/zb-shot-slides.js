@@ -366,7 +366,7 @@ function zbShotSlides(frame, zoombinis) {
   const letters = cells.map((c, i) => zbShotSlidesLetter(c, kinds[i], on[i] >= 0));
   const rows = Array.from({ length: 13 }, (_, r) => letters.slice(9 * r, 9 * r + 9).reverse().join(''));
   const code = z => ZB_SHOT_TRAITS.map(k => z.traits[k] ?? '?').join('');
-  const lines = [], count = (k, one, many = one + 's') => `${k === 1 ? 'One' : k || 'No'} ${k === 1 ? one : many}`;
+  const lines = [], count = (k, one, many = one + 's') => `${k === 1 ? 'One' : k} ${k === 1 ? one : many}`;
   const stoneCells = kinds.map((k, i) => (k === 'stone' ? i : -1)).filter(i => i >= 0);
   const number = zbSlidesNumbers(stoneCells);
   const stones = stoneCells.slice().sort((a, b) => number.get(a) - number.get(b)).map(cell => ({ cell, zoombini: on[cell] >= 0 ? zoombinis[on[cell]] : null }));
@@ -377,7 +377,7 @@ function zbShotSlides(frame, zoombinis) {
   const level = f ? zbShotSlidesLevel(cells, f) : null;
   if (!stoneCells.length) {
     return { cells, kinds, level: null, stones, zoombinis: band, state: { cells: null },
-      lines: ['No stones to stand on are in view, so the field is unread.'], link: null };
+      lines: ['The stones to stand on are out of view. The field is unread.'], link: null };
   }
   const unread = letters.filter(l => l === '?').length;
   const risen = cells.filter(c => c.look && c.height).length;
@@ -399,7 +399,7 @@ function zbShotSlides(frame, zoombinis) {
   lines.push(`${count(standing.length, 'Zoombini stands', 'Zoombinis stand')} on the stones and ${waiting.length === 1 ? 'one waits' : `${waiting.length || 'none'} wait`}.`);
   const lit = standing.filter(s => cells[s.cell].look !== 'gray');
   if (standing.length) lines.push(lit.length === standing.length ? `Every stone with a Zoombini on it is lit.`
-    : `${lit.length ? `${lit.length === 1 ? 'Stone' : 'Stones'} ${zbWordsOr(lit.map(s => String(number.get(s.cell))), 'and')} ${lit.length === 1 ? 'is' : 'are'} lit, so ${lit.length === 1 ? 'its Zoombini goes' : 'their Zoombinis go'} on when the arrow is pressed.` : 'No stone is lit.'}`);
+    : `${lit.length ? `${lit.length === 1 ? 'Stone' : 'Stones'} ${zbWordsOr(lit.map(s => String(number.get(s.cell))), 'and')} ${lit.length === 1 ? 'is' : 'are'} lit, so ${lit.length === 1 ? 'its Zoombini goes' : 'their Zoombinis go'} on when the arrow is pressed.` : 'Every stone is unlit.'}`);
   let satisfied = null, solve = null;
   const complete = band.every(z => ZB_SHOT_TRAITS.every(k => z.traits[k] != null));
   if (f && complete) {

@@ -699,7 +699,7 @@ ZB_PUZZLES.set('PIZZA', {
       ? `${name} wants ${zbPizzaWords(wants[t])} and nothing else.`
       : `${name} wants a meal with no toppings at all.`);
     const nobody = buttons.filter(i => !s.generatedToppings.includes(i));
-    if (nobody.length) answer.push(`No troll wants ${zbWordsOr(nobody.map(i => ZB_PIZZA_TOPPINGS[i]))}.`);
+    if (nobody.length) answer.push(`Unwanted toppings: ${zbWordsOr(nobody.map(i => ZB_PIZZA_TOPPINGS[i]), 'and')}.`);
     return { setup, answer, marks: band.map(() => null), state: s };
   },
   form(level, band, state) {
@@ -740,7 +740,7 @@ ZB_PUZZLES.set('PIZZA', {
   solve(level, band, state) {
     const p = ZB_PIZZA_LEVELS[level - 1], wishes = zbPizzaWishes(level, state), n = band.length, all = band.map((_, i) => i);
     const steps = wishes.map((w, t) => `Zoombini 1 carries ${ZB_PIZZA_TROLLS[t]} ${zbPizzaMealWords(level, w)}, and ${ZB_PIZZA_TROLLS[t]} eats it.`);
-    steps.push(`No meal is wasted, so no one is lost and all ${n} cross once the ${p.trolls === 1 ? 'troll has' : 'trolls have'} eaten.`);
+    steps.push(`Every meal is eaten and no one is lost. All ${n} cross once the ${p.trolls === 1 ? 'troll has' : 'trolls have'} eaten.`);
     const know = wishes.map(w => { const k = new Array(8).fill('no'); w.forEach(s => { k[s] = 'yes'; }); return k; });
     return {
       most: n, exact: true, ways: 1,

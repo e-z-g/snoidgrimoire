@@ -342,7 +342,7 @@ function zbShotCaves(frame, zoombinis) {
         : level === 1 ? ' Level 1 shows all five, and each is hidden in turn for a moment at the puzzle’s start. The one hidden here is the value left over.'
           : level ? ` The other places are empty, as at level ${level}.` : ''));
     if (!wallRead) lines.push('Something covers part of the wall, so some places are unread.');
-    else if (!level) lines.push('No level shows these symbols, so the level is unknown.');
+    else if (!level) lines.push('These symbols are in none of the levels. The level is unknown.');
   }
   if (gateFalling) lines.push('The last peg has gone from the gate’s chain, and the gate is coming down.');
   else if (gateDown) {
@@ -361,7 +361,7 @@ function zbShotCaves(frame, zoombinis) {
     if (waiting.length) parts.push(`${count(waiting.length, 'Zoombini', 'Zoombinis')} ${gateDown ? (waiting.length === 1 ? 'is' : 'are') + ' left behind the gate' : (waiting.length === 1 ? 'waits' : 'wait') + ' on the ledge'}`);
     if (moving.length) parts.push(`${count(moving.length, 'Zoombini is', 'Zoombinis are')} in the player’s hand or on the way to a stone`);
     lines.push(cap(parts.length > 1 ? `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}` : parts[0]) + '.');
-  } else lines.push('No Zoombinis are in view.');
+  } else lines.push('Zoombinis in view: 0.');
   if (gateDown && band.length < 16) lines.push('The gate’s bars cover the Zoombinis behind it, and the page may have missed some of them.');
   if (open.length) lines.push(`${cap(open.length > 1 ? `stones ${zbWordsOr(open.map(String), 'and')} are` : `stone ${open[0]} is`)} open. A Zoombini put on a wrong stone falls through it and comes up at a stone of its group.`);
   else if (stonesUnread) lines.push('A stone is opening or closing.');
@@ -371,7 +371,7 @@ function zbShotCaves(frame, zoombinis) {
   if (orders) {
     const rule = orders.rule, n = band.length, traits = band.map(z => z.traits);
     const what = level >= 3 ? 'pairs of orders' : 'orders';
-    if (!orders.fitting) lines.push('No order the program deals fits the wall and the Zoombinis on the path. A Zoombini may be misread, or part of the band may be out of the screenshot.');
+    if (!orders.fitting) lines.push('The wall and the Zoombinis on the path fit none of the orders the program deals. A Zoombini may be misread, or part of the band may be out of the screenshot.');
     else {
       const total = orders.all.toLocaleString('en-US');
       lines.push((orders.fitting === orders.all ? `Nothing on the screen rules out any of the ${total} ${what} the program deals at level ${level}.`

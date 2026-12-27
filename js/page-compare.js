@@ -5,9 +5,9 @@
 
    A place of the 1996 game and a scene of the remake are the same where
    the scene's name, in letters only, is in the place's name
-   ("Ferryboat" in "Captain Cajun's Ferryboat"). Nothing else ties them,
-   so the isle, the map and the passages have no scene, and the remake's
-   menus, HUD and interstitials no place.
+   ("Ferryboat" in "Captain Cajun's Ferryboat"). Zoombini Isle alone is tied
+   by hand, to the scene Creator (ZB_SCENE_NAMES). The map and the passages
+   have no scene, and the remake's menus, HUD and interstitials no place.
 
    A trait value's two numbers are tied by name. The remake's names come
    from its sprites (remakeTraitNames), and seven of them are other words
@@ -59,10 +59,14 @@ function zbCompareCount(a, b) {
 /* ---- places and scenes ------------------------------------------------------ */
 
 const zbLetters = s => s.toLowerCase().replace(/[^a-z]/g, '');
+/* The isle's scene has another name. In it are the cave's door, the ladder and
+   the boat, and its band is at most the Zoombinis still on the isle
+   (doc/remake/stored-data.md). */
+const ZB_SCENE_NAMES = { PICKER: 'creator' };
 function zbSceneOfPlace(key) {
   const p = ZB_PLACE_BY_KEY.get(key);
   if (!p || !REMAKE_CATALOG) return null;
-  const name = zbLetters(p.name);
+  const name = ZB_SCENE_NAMES[key] || zbLetters(p.name);
   const n = REMAKE_CATALOG.scenes.findIndex(s => { const w = zbLetters(s.split('/').pop().replace(/\.unity$/, '')); return w.length > 4 && name.includes(w); });
   return n < 0 ? null : n;
 }

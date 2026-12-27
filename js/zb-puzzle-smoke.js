@@ -476,7 +476,7 @@ ZB_PUZZLES.set('SMOKE', {
       filters.map((f, i) => `The ${ZB_SMOKE_FILTER_HOMES[i].name} filter ${zbSmokeFilterWords(f)}.`).join(' '),
     ];
     const answer = found ? [`${pair ? 'Both match their reflections' : 'The first matches its reflection'} with ${placing(found)}.`]
-      : ['No placement of the filters makes it match, so it would be turned away.'];
+      : ['Every placement of the filters leaves the two different. The Zoombini would be turned away.'];
     const made = { left: [0, 1], right: [2, 3] };
     if (found && JSON.stringify(found) !== JSON.stringify(made)) answer.push(`The filters were made for ${placing(made)}.`);
     const marks = band.map(() => null);

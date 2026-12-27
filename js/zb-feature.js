@@ -1,7 +1,7 @@
 /* zb-feature.js -- a feature script (SCRB) drawn: which sheet its shapes
    are sprites of, and where each tick puts them.
    =========================================================================
-   Needs zb-script.js, zb-bitmap.js. No DOM.
+   Needs zb-script.js, zb-bitmap.js. The DOM is not used.
 
    A SCRB's records are a shape, x and y, a tick to a frame (zb-script.js).
    Nothing in the file is a link to the sheet that the shapes number: that

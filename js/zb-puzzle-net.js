@@ -477,7 +477,7 @@ function zbNetStrategy(level, band, opts = {}) {
           : `The player knows the program, which deals ${level === 4 ? 'any of six ways for the three choices and a rotation of 2 or 3, with ' : 'the first way (the program’s at the start of a session), with '}the squares in the columns’ order. That makes ${hypotheses} rules.`,
       'First, for each value from 0 to 3, fire a mudball with that value in every choice. It shows where each value goes, whatever the rule. Then, if more than one wall is still possible, fire one mudball of different values, which lands somewhere different on each. Then fire the mudball for each mark.',
       `That is at most five mudballs that may hit nothing, and the tank has ${zbNetShots(level, 0)} more than there are marks. So every mark is hit and all ${n} are guaranteed to cross.`,
-      ...(opts.state && opts.state.rule ? [] : ['No deal was given, so the marks here are dealt from seed 1.']),
+      ...(opts.state && opts.state.rule ? [] : ['The deal is unknown. The marks here are dealt from seed 1.']),
     ],
   };
 }

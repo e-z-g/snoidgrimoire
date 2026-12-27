@@ -148,7 +148,7 @@ function zbShotLilly(frame) {
     : 'The page read all 144 of the pond’s pads.');
   if (wand != null) lines.push(wand >= 6 ? 'The wand is used up.' : wand ? `The wand has worn down ${wand} of its 6 stages.` : 'The wand is whole.');
   const rowWords = rows => (rows.length === 1 ? `row ${rows[0] + 1}` : `rows ${zbWordsOr(rows.map(r => String(r + 1)), 'and')}`);
-  lines.push(`${toads.length === 1 ? 'One toad waits' : `${toads.length || 'No'} toads wait`} on the bank. The page counts rows from the top.`);
+  lines.push(`${toads.length === 1 ? 'One toad waits' : `${toads.length} toads wait`} on the bank. The page counts rows from the top.`);
   const marked = t => `${zbLillyWords(t.type, t.value)}${t.type === 3 ? ' mark' : t.type === 2 ? ' pad' : ''}`;
   // The rows a toad can cross from if every covered pad is of its tattoo.
   const hopeful = t => {
@@ -164,7 +164,7 @@ function zbShotLilly(frame) {
   if (swap) {
     const pad = ([r, k]) => `row ${r + 1}, column ${k + 1}`;
     lines.push(`One swap with the wand opens a way for ${swap.opened.length === 1 ? 'the toad' : `${swap.opened.length} toads, the ones`} with ${zbWordsOr(swap.opened.map(marked), 'and')}. Swap the pad at ${pad(swap.a)} with the one at ${pad(swap.b)}.`);
-  } else if (wand != null && wand < 6 && toads.some(t => !t.rows.length)) lines.push('No single swap with the wand opens a way for another toad.');
+  } else if (wand != null && wand < 6 && toads.some(t => !t.rows.length)) lines.push('A single swap with the wand cannot open a way for another toad.');
   lines.push('The Zoombinis at the pond are unread. They are small there, and their traits are of no use there.');
   const text = k => pond.pads[k].map(r => r.map(v => (v == null ? '-' : v)).join(''));
   return { pond, toads, wand, swap, zoombinis: [],

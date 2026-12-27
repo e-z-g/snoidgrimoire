@@ -146,7 +146,7 @@ ZB_PUZZLES.set('BRIDGE', {
   ],
   deal(level, band, rnd, journey = {}) {
     const { count, candidates } = zbBridgeCandidates(level, band), found = candidates.length;
-    if (count == null) return { setup: ['No rule at this level splits this band, so the program would keep looking.'], answer: [], marks: band.map(() => null), state: { stuck: true } };
+    if (count == null) return { setup: ['This band cannot be split by any rule at this level. The program would keep looking.'], answer: [], marks: band.map(() => null), state: { stuck: true } };
     const rule = candidates[rnd.range(1, found) - 1];
     delete journey.bridgeSplit;
     if (level === 1 && found === 1) journey.bridgeSplit = count;

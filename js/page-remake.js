@@ -396,7 +396,7 @@ async function remakeDrawScene(canvas, scene, H = 768, over = false) {
 
 /* ---- Scenario ---------------------------------------------------------------- */
 
-const REMAKE_NOT_OPEN = '<p class="note">No remake files are open. Drop the remake’s Zoombinis.app or its Android APKs on the page, or open them from the start page.</p>';
+const REMAKE_NOT_OPEN = '<p class="note">The remake is not open. Drop the remake’s Zoombinis.app or its Android APKs on the page, or open them from the start page.</p>';
 
 const REMAKE_SCENARIO_PANES = {
   async places(view, item) {

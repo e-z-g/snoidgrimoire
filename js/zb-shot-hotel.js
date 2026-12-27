@@ -506,7 +506,7 @@ function zbShotHotel(frame, read) {
     else if (level === 3) lines.push(`The trunks show five floors of rooms, and ${boarded.length === 1 ? 'one room is' : `${boarded.length} rooms are`} boarded up, so the level is 3. Counting trunks from the left and floors from the top, the boarded-up rooms are ${zbShotHotelWords(boarded.map(zbShotHotelBoardWords))}.`);
     else lines.push(level === 1 ? 'The trunks show one row of rooms, so the level is 1.' : 'The trunks show five doors on every floor, so the level is 4.');
     if (frame.frame) lines.push('The band is drawn small in this view, and a smoothed screenshot blurs it too much to read.');
-    else lines.push(`${band.length === 1 ? 'One Zoombini waits' : `${band.length || 'No'} Zoombinis wait`} in front of the hotel.`);
+    else lines.push(`${band.length === 1 ? 'One Zoombini waits' : `${band.length} Zoombinis wait`} in front of the hotel.`);
     return { zoombinis: band, level, state: { view: 'far', level, boarded, waiting: band.map(code) }, lines, link: null };
   }
 
@@ -592,7 +592,7 @@ function zbShotHotel(frame, read) {
   const inside = rooms.reduce((n, r) => n + (r.count || 0), 0), unreadRooms = rooms.filter(r => !r.front).length;
   const behind = rooms.reduce((n, r) => n + r.behind.length, 0), hidden = inside - rooms.filter(r => r.front).length - behind;
   const wait = `${waiting.length === 1 ? 'one waits' : `${waiting.length || 'none'} wait`} below`;
-  if (!rooms.length) lines.push(`No room is occupied. ${waiting.length === 1 ? 'One Zoombini waits' : `${waiting.length || 'No'} Zoombinis wait`} below.`);
+  if (!rooms.length) lines.push(`Every room is empty. ${waiting.length === 1 ? 'One Zoombini waits' : `${waiting.length} Zoombinis wait`} below.`);
   else if (level === 4) {
     lines.push(`${rooms.length === 1 ? 'One room is' : `${rooms.length} of the ${slots} rooms are`} occupied, and ${wait}.`);
     lines.push('At level 4 a second Zoombini in a room stands right behind the first, so a room does not show how many it has.');
@@ -615,7 +615,7 @@ function zbShotHotel(frame, read) {
   const goBy = f => (level === 1 ? `the rooms go by ${f.traits[0]}` : zbShotHotelWords(f.traits.map((k, j) => `the ${places[j]}s go by ${k}`)));
   const all = level === 1 ? 4 : level === 4 ? 24 : 12;
   if (rooms.some(r => r.front)) {
-    if (!fitting.length) lines.push('No choice of traits fits the Zoombinis read in the rooms, so one of them is misread or is still on its way in.');
+    if (!fitting.length) lines.push('The Zoombinis read in the rooms fit none of the choices of traits. One of them is misread or is still on its way in.');
     else if (fitting.length === 1) {
       const f = fitting[0], settled = [];
       f.values.forEach((at, j) => { for (const p of Object.keys(at).sort()) settled.push(`${level === 1 ? 'the room in trunk' : places[j]} ${p} is for Zoombinis with ${zbTraitWith(f.traits[j], at[p])}`); });

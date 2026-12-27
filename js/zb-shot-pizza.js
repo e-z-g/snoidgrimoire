@@ -280,13 +280,13 @@ function zbShotPizza(frame, zoombinis) {
     }
   }
   const pit = meals.filter(m => m.where < 0);
-  if (pit.length === 1) lines.push(`The pit has ${words(pit[0])}. No troll that was hungry then wants that meal or a meal with more on it.`);
+  if (pit.length === 1) lines.push(`The pit has ${words(pit[0])}. Every troll that was hungry then dislikes that meal and any with more on it.`);
   else if (pit.length) {
     pit.forEach((m, k) => lines.push(`The ${ordinal[k]} meal in the pit is ${words(m)}.`));
-    lines.push('No troll that was hungry then wants any of the pit’s meals or a meal with more on it.');
+    lines.push('Every troll that was hungry then dislikes the pit’s meals and any with more on them.');
   }
-  if (!meals.length) lines.push('No meal lies on a rock or in the pit, so every wish fits.');
-  else if (wishes && !wishes.count) lines.push('No wishes the program deals put those meals where they lie, so the page may have misread a meal.');
+  if (!meals.length) lines.push('The rocks and the pit are empty. Every wish fits.');
+  else if (wishes && !wishes.count) lines.push('The meals’ places fit none of the wishes the program deals. A meal may be misread.');
   else if (wishes) {
     lines.push(`${wishes.count === 1 ? 'One set of wishes fits' : `${wishes.count} sets of wishes fit`} the meals.`);
     wishes.trolls.forEach((w, t) => {

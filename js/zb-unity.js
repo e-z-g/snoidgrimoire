@@ -12,7 +12,7 @@
    id aligned to 4, start, size, type index), the script types, the
    external files, the reference types and a user string. Each object's
    bytes are at the data offset plus its start.
-   No type trees are in the remake's files, so an object is read by its
+   The remake's files are without type trees, so an object is read by its
    class's tree for Unity 6000.0.63, with a field aligned to 4 after it
    where the tree marks it. The fields after a MonoBehaviour's header need
    its script's layout, so only the header is read (its object, enabled,

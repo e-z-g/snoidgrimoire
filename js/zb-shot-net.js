@@ -279,7 +279,7 @@ function zbShotNet(frame, zoombinis) {
   };
 
   const lines = [];
-  const count = (n, one, many = `${one}s`) => `${n === 0 ? 'No' : n} ${n === 1 ? one : many}`;
+  const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
   lines.push(high ? 'The wall is NET tBMP 5001, 125 squares in 5 rows of 5 columns, each column 5 squares wide, as at levels 3 and 4.'
     : 'The wall is NET tBMP 5000, 25 sections in 5 rows of 5, as at levels 1 and 2.');
   const unreadDots = marks.filter(m => m.dots == null).length;
@@ -290,7 +290,7 @@ function zbShotNet(frame, zoombinis) {
     lines.push(`A mudball landed on ${count(shots.length, 'section', 'sections').toLowerCase()} (${shots.map(s => `${shotWords(s)} on ${cellWords(s.cell)}`).join(', ')}).`);
     const hidden = shots.filter(s => s.shape == null).length;
     if (hidden) lines.push(`The shape on ${hidden === 1 ? 'one mudball' : `${hidden} mudballs`} is hidden, so ${hidden === 1 ? 'it is' : 'they are'} not part of the rule.`);
-  } else lines.push('No mudball has landed on the wall.');
+  } else lines.push('The wall is still clean.');
   const ch = machine.chosen;
   if (ch[1] != null && ch[2] != null && (!high || ch[0] != null)) lines.push(`The machine is set to ${zbNetMudballWords([high ? ch[0] : null, ch[1], ch[2]])}.`);
   else lines.push('Some buttons chosen on the machine are unread.');
@@ -301,7 +301,7 @@ function zbShotNet(frame, zoombinis) {
   lines.push(`${count(over.length, 'Zoombini is', 'Zoombinis are')} over the wall, ${plank.length} on the plank by the launcher and ${waiting.length} waiting`
     + `${moving.length ? `, and ${moving.length} ${moving.length === 1 ? 'is' : 'are'} on the way` : ''}. Zoombinis that stand behind others, in the waiting group or over the wall, may be missing.`);
   if (!levels.length) {
-    lines.push('No rule the program deals sends these mudballs where they lie, so the page has misread one of them.');
+    lines.push('These mudballs’ places fit none of the rules the program deals. One of them is misread.');
   } else {
     const n = levels.reduce((t, level) => t + rules[level].reduce((u, e) => u + zbNetCount(e), 0), 0);
     lines.push(`The mudballs landed fit level ${zbWordsOr(levels.map(String), 'or')}, and ${n === 1 ? 'one rule fits' : `${n.toLocaleString('en-US')} rules fit`}.`);

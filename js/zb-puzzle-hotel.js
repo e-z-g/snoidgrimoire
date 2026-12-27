@@ -389,7 +389,7 @@ function zbHotelStrategy(level, band, opts = {}) {
     const key = H.map(h => h.id).join(',') + '|' + P.join() + '|' + c;
     if (memo.has(key)) return memo.get(key);
     let b = heuristicPlan(P, H, c);
-    /* No play does better than the worst hypothesis's best, known. */
+    /* Every play is at most as good as the worst hypothesis's best, known. */
     const ub = Math.min(...H.map(h => fit(h, P).count));
     if (b.v < ub) {
       /* The most promising first: at level 3 by the step-ahead judgment
@@ -493,7 +493,7 @@ ZB_PUZZLES.set('HOTEL', {
     let axes, tries = 0;
     do {
       axes = [rnd.range(0, 3), rnd.range(0, 3), rnd.range(0, 3)];
-      if (++tries > 10000) return { setup: ['No traits suit this band, so the program would keep trying.'], answer: [], marks: band.map(() => null), state: { stuck: true } };
+      if (++tries > 10000) return { setup: ['Every choice of traits fails for this band. The program would keep trying.'], answer: [], marks: band.map(() => null), state: { stuck: true } };
     } while (!zbHotelAxesSuit(level, axes, variants));
     const used = axes.slice(0, level === 1 ? 1 : level === 4 ? 3 : 2).map(a => ZB_HOTEL_AXES[a]);
     const chances = ZB_HOTEL_LAST_STEP - ZB_HOTEL_FIRST_STEP[level - 1];
@@ -622,7 +622,7 @@ ZB_PUZZLES.set('HOTEL', {
       for (const i of inside) { const key = pos[i].join(); if (!rooms.has(key)) rooms.set(key, []); rooms.get(key).push(i); }
       const steps = places.map((pl, j) => `${level === 1 ? 'Rooms' : pl[0].toUpperCase() + pl.slice(1) + 's'} ${level === 1 ? 'from the left' : order[j]} go by ${traits[j]}, in the order ${byPos(j, p.maps[j]).join(', ')}.`);
       steps.push('Rooms: ' + [...rooms.entries()].sort((a, b) => a[1][0] - b[1][0]).map(([key, who]) => `${zbPlacesWords(who)} in ${zbHotelRoomName(level, key.split(',').map(Number))}`).join('; ') + '.');
-      if (out.length) steps.push(`No room for ${zbPlacesWords(out)}, because under this arrangement ${out.length === 1 ? 'its room' : 'their rooms'} would be boarded up, and no arrangement does better.`);
+      if (out.length) steps.push(`There is no room for ${zbPlacesWords(out)}. Under this arrangement ${out.length === 1 ? 'its room' : 'their rooms'} would be boarded up. Every other arrangement is as bad or worse.`);
       steps.push('They can go in any order, and no one is turned away.');
       return {
         title: `${inside.length === n ? `All ${n}` : `${inside.length} of ${n}`} in rooms${k ? ', another arrangement' : ', the simplest arrangement'}`,
@@ -637,7 +637,7 @@ ZB_PUZZLES.set('HOTEL', {
         'Being in means having a room. A Zoombini without one does not go on.',
         'With the traits known, each Zoombini has the room that matches its values once an arrangement is chosen. An arrangement sets the value of each floor, trunk or door, and the first Zoombini into each one sets it. Each arrangement is one way, and the order of placing does not matter.',
         `The simplest arrangement puts the band’s values in the order of each trait (${zbWordsOr(traits.map(k => ZB_TRAIT_SHORT[k][0].toLowerCase() + ' first'), 'and')}) from the top floor and the leftmost trunk${level === 4 ? ' and door' : ''}. The others are ordered by how far their values are from that.`,
-        ...(level === 3 ? [most === n ? `Around the boards, ${ways} of the arrangements fit the whole band.` : `No arrangement fits the whole band around these boards. The most is ${most}, in ${ways} arrangement${ways === 1 ? '' : 's'}.`] : []),
+        ...(level === 3 ? [most === n ? `Around the boards, ${ways} of the arrangements fit the whole band.` : `The whole band cannot fit around these boards. The most is ${most}, in ${ways} arrangement${ways === 1 ? '' : 's'}.`] : []),
       ],
     };
   },

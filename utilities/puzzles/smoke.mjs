@@ -282,7 +282,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
     }
   }
   if (slow > 1500) fail(`a known answer took ${slow} ms`);
-  print(`workbench: ${trips} forms given back, ${edits} picks edited and still matched, ${solved} known answers held to the judge (${ways} placements counted again), slowest ${slow} ms. No strategy, nothing being hidden`);
+  print(`workbench: ${trips} forms given back, ${edits} picks edited and still matched, ${solved} known answers held to the judge (${ways} placements counted again), slowest ${slow} ms. Nothing is hidden, so a strategy is not needed`);
 
   print(`places as ScummVM's and in ZOOMBINI.EXE at 0x${(atCliff[0] || 0).toString(16)} and 0x${(atGrid[0] || 0).toString(16)}. Counts, ranges and rolls as ScummVM's; `
     + `${dealt} deals judged (at levels 1 and 2, ${chance} with a second Zoombini matching by chance. At 3 and 4 the made placement passes in ${madeWorks}, and fails by the program's slip in ${slipped} of a lone Zoombini, a shorter one found in ${shorter})`);

@@ -256,7 +256,7 @@ async function renderRemake() {
   if (pick) pick.addEventListener('change', async e => {
     const n = await remakeTake([...e.target.files]);
     e.target.value = '';
-    setStatus(n ? '' : 'No Unity files were in that folder.', !n);
+    setStatus(n ? '' : 'Unity files: 0', !n);
     renderRemake();
   });
 }
@@ -270,7 +270,7 @@ function remakeHomeHtml() {
     + '<p>Or read the remake from a web address of yours. Your browser saves the address. On your next visit the remake is read from it again.</p>'
     + `<div class="tools"><input id="remakeAddressData" type="url" placeholder="https://…/" autocomplete="off" spellcheck="false" value="${esc(REMAKE_ADDRESS || '')}">`
     + ' <button id="useRemakeAddressData">Read the remake from this address</button></div>';
-  if (!files.length) return html + '<p class="note">No remake files are open.</p>';
+  if (!files.length) return html + '<p class="note">The remake is not open.</p>';
   const byClass = new Map();
   for (const e of files) for (const o of e.sf.objects) byClass.set(o.classId, (byClass.get(o.classId) || 0) + 1);
   const unity = files[0].sf.unityVersion;
@@ -463,7 +463,7 @@ async function remakeOpen(files, stay = false, heads = null) {
   if (!n) {
     // What the browser gave, so that a picker's odd result can be seen.
     const got = files.slice(0, 4).map(f => `${f.name || '(no name)'} (${f.size.toLocaleString()} bytes${f.type ? ', ' + f.type : ''})`).join(', ');
-    setStatus(`No Unity files of the remake were among those. The browser gave ${plural(files.length, 'file')}${files.length ? ': ' + got + (files.length > 4 ? ', …' : '') : ''}.`, true);
+    setStatus(`Those are not the remake’s Unity files. The browser gave ${plural(files.length, 'file')}${files.length ? ': ' + got + (files.length > 4 ? ', …' : '') : ''}.`, true);
     return;
   }
   SOURCE = SOURCE || 'the 2015 remake';

@@ -246,7 +246,7 @@ const ZB_1996_LAY = {
     const percent = ZB_SHOT_HOTEL_SHADE[level - 1];
     stage.shade = pal => { for (let n = 0; n < away; n++) pal = pal.map((c, i) => (i >= 10 && i <= 245 ? c.map(v => Math.floor(v * percent / 100)) : c)); return pal; };
     return { spots, waiting: { at: ZB_SHOT_HOTEL_NEAR }, note: `The rooms open and the Zoombinis in them are as read, at level ${level}.`
-      + (left == null ? ' The chances left are unread, so the light here is the light at the start.' : ` ${left === 1 ? 'One chance is' : `${left || 'No'} chances are`} left, and the light goes by that.`) };
+      + (left == null ? ' The chances left are unread, so the light here is the light at the start.' : ` ${left === 1 ? 'One chance is' : `${left} chances are`} left, and the light goes by that.`) };
   },
 
   /* Mudball Wall: the dots, the mudballs that landed and the machine. */

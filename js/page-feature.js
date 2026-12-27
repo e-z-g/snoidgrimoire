@@ -24,7 +24,7 @@ function featureDrawn(arc, id, script) {
 
 function featurePlayer(entry, arc, id, script, box) {
   const d = featureDrawn(arc, id, script);
-  if (!d || !d.placed.box) { box.innerHTML = `<p class="note">${d ? 'Its shapes are empty sprites. Nothing is drawn.' : 'No tick has a shape.'}</p>`; return; }
+  if (!d || !d.placed.box) { box.innerHTML = `<p class="note">${d ? 'Its shapes are empty sprites. Nothing is drawn.' : 'Every tick is empty.'}</p>`; return; }
   const { placed, frames, regs, sheet } = d, b = placed.box;
   const room = roomPicture(arc, entry.name);
   const inRoom = room != null && b.x1 > 0 && b.y1 > 0 && b.x0 < 640 && b.y0 < 480;
@@ -34,7 +34,7 @@ function featurePlayer(entry, arc, id, script, box) {
   const x0 = onRoom ? Math.max(0, Math.min(b.x0 - pad, 640 - 1)) : b.x0, y0 = onRoom ? Math.max(0, Math.min(b.y0 - pad, 480 - 1)) : b.y0;
   const x1 = onRoom ? Math.min(640, Math.max(b.x1 + pad, 1)) : b.x1, y1 = onRoom ? Math.min(480, Math.max(b.y1 + pad, 1)) : b.y1;
   box.innerHTML = `<p class="note">Drawn with <a href="${link(entry.name, 'tBMP', sheet.id)}">tBMP ${sheet.id}</a>. It is the last sheet numbered at or below the script. That rule is based on the disc’s numbering. It is true of every feature script on the disc. It is not taken from the program’s code. `
-    + (regs ? `Each sprite’s registration point (<a href="${link(entry.name, 'REGS', regs.id)}">REGS ${regs.id}</a>) is placed at its record’s x and y.` : 'No registration points are in the sheet. So each sprite’s corner is placed at its record’s x and y.')
+    + (regs ? `Each sprite’s registration point (<a href="${link(entry.name, 'REGS', regs.id)}">REGS ${regs.id}</a>) is placed at its record’s x and y.` : 'The sheet is without registration points. So each sprite’s corner is placed at its record’s x and y.')
     + ` The drawing covers (${b.x0}, ${b.y0}) to (${b.x1}, ${b.y1})${inRoom ? '' : room != null ? ' (outside the room)' : ''}.</p>`
     + `<div class="tools"><button id="featPlay">Pause</button><button id="featStep">Step</button>`
     + `<input id="featAt" type="range" min="0" max="${placed.ticks.length - 1}" value="0">`

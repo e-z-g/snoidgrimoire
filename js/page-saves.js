@@ -47,7 +47,7 @@ function renderSaves() {
   let html = '<h1>Saves</h1><p class="sub">Saved games are the files ZOOM0000.TXT, ZOOM0001.TXT, and so on. They are in the game’s folder after installing. Their names are in ZOOMBINI.WHO in the same folder. The files are read here. Nothing leaves the page.</p>'
     + '<div class="tools"><label class="btn">Open…<input type="file" id="saveFiles" multiple hidden></label>'
     + (ROSTER ? ` <span class="note">roster: ${ROSTER.map(e => `${esc(e.name)} (${esc(e.file)})`).join(', ') || 'empty'}</span>` : '') + '</div>';
-  if (!SAVES.length) html += '<p class="note">No saved games are open.</p>';
+  if (!SAVES.length) html += '<p class="note">Saved games: 0</p>';
   const z = ARCHIVES.get('ZOOMBINI'), sprites = z && z.bytes;
   if (SAVES.length && !sprites && z && z.remote) html += '<p class="note">The Zoombinis’ pictures are in zoombini.mhk. <a data-sact="sprites">Fetch it</a> (24 MB). Until then they are listed by name.</p>';
   const zb = e => sprites ? solveZoombiniImg(e.traits) : '';

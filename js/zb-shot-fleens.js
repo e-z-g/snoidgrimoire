@@ -410,7 +410,7 @@ function zbShotFleens(frame, zoombinis) {
   const whole = t => ZB_SHOT_TRAITS.every(k => t[k] != null);
   const onBranches = [...hive, ...others].filter(Boolean), onGround = ground.filter(Boolean), inTree = tree.filter(Boolean);
   const fleens = onBranches.length + onGround.length, unsent = [...waiting, ...away];
-  const lines = [], count = (n, one, many) => (n === 1 ? `One ${one}` : `${n || 'No'} ${many}`);
+  const lines = [], count = (n, one, many) => (n === 1 ? `One ${one}` : `${n} ${many}`);
   const state = {
     level: null,
     hive: hive.map(f => (f ? zbShotFleensCode(f) : null)),
@@ -421,7 +421,7 @@ function zbShotFleens(frame, zoombinis) {
     lured: null, pairings: null, levels: null, beehive: null,
   };
   if (!fleens) {
-    lines.push(zoombinis.length ? 'No Fleen stands on a branch or under the tree. After the third beehive Fleen is lured off, the bees chase every Fleen away, and the Zoombinis may go on.'
+    lines.push(zoombinis.length ? 'The Fleens are gone from the branches and from under the tree. After the third beehive Fleen is lured off, the bees chase every Fleen away, and the Zoombinis may go on.'
       : 'There is no Fleen and no Zoombini in the reading.');
     if (inTree.length) lines.push(`${count(inTree.length, 'Zoombini is', 'Zoombinis are')} on the tree’s branch and ${waiting.length + away.length} ${waiting.length + away.length === 1 ? 'is' : 'are'} on the ground.`);
     lines.push('The screen does not show the level.');
@@ -459,7 +459,7 @@ function zbShotFleens(frame, zoombinis) {
     const unmoved = pairings.some(p => !p.slots[0]), mixed = pairings.some(p => p.slots[0]);
     state.levels = [...(unmoved ? [1, 2] : []), ...(mixed ? [3, 4] : [])];
     const basis = settled ? 'the Fleens on the branches being the Fleens of the Zoombinis not sent' : `the ${pairs.length === 1 ? 'pair' : `${pairs.length} pairs`} at the tree`;
-    if (!pairings.length) lines.push(`No pairing of traits and values fits ${basis}, so the page may have misread a part.`);
+    if (!pairings.length) lines.push(`Every pairing of traits and values conflicts with ${basis}. A part may be misread.`);
     else {
       lines.push(`The screen does not show the level. ${count(pairings.length, 'pairing', 'pairings')} of traits and values ${pairings.length === 1 ? 'fits' : 'fit'} ${basis}.`
         + (unmoved && mixed ? ' In some each trait stays the same trait, as levels 1 and 2 deal, and in some the traits are mixed, as levels 3 and 4 deal.'

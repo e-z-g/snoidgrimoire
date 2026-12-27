@@ -373,7 +373,7 @@ function renderResource(entry, arc, tag, id) {
   if (tag === 'NODE' || tag === 'PATH') showWalks(entry, arc, id, body);
   if (tag === 'REGS') showRegs(entry, arc, id, bytes, body);
   if (tag === 'SCRS' || tag === 'SCRB') showScript(entry, arc, tag, id, bytes, body);
-  else if (!['tBMP', '\0SND', 'tMID', 'SHPL', 'tPAL', 'STRL', 'CURS', 'NODE', 'PATH', 'REGS'].includes(tag)) body.innerHTML = '<p class="note">No reader for this type.</p>';
+  else if (!['tBMP', '\0SND', 'tMID', 'SHPL', 'tPAL', 'STRL', 'CURS', 'NODE', 'PATH', 'REGS'].includes(tag)) body.innerHTML = '<p class="note">This type is not read here.</p>';
   view.insertAdjacentHTML('beforeend', xrefHtml(entry, arc, tag, id));
 }
 

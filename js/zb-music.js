@@ -16,7 +16,7 @@
    one, and one with QuickTime 3 or later like this. Not compared with a
    recording of either.
 
-   No DOM here. LOAD ORDER: after mac-qtmusic.js and zb-mohawk.js. */
+   The DOM is not used here. LOAD ORDER: after mac-qtmusic.js and zb-mohawk.js. */
 
 /* QTMA's controller numbers, by name for midiToQtma. In grimoire
    they are in its page's script (page-export.js, QTC), which this site

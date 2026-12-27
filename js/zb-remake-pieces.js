@@ -256,7 +256,7 @@ const ZB_REMAKE_LAY = {
     }
     for (let i = 0; i < 4; i++) stage.drop(stage.find(`Seats/Level ${i}`));
     await stage.show(stage.find(`Seats/Level ${raft ?? P.level - 1}`));
-    if (!seats) return { spots, note: 'Nobody is seated here. No raft of the remake has the same seats as this one.' };
+    if (!seats) return { spots, note: 'Nobody is seated here. This raft’s seats are unlike those of every raft in the remake.' };
     P.seating.forEach((z, i) => { if (z) spots.set(z, at[seats[i]]); });
     return { spots, note: `The remake’s raft at level ${raft + 1} has the same seats next to each other as this one.${spots.size ? ' Each Zoombini aboard is in the matching seat.' : ''}` };
   },
@@ -321,7 +321,7 @@ const ZB_REMAKE_LAY = {
     waiting.forEach((z, i) => { if (stands[i]) spots.set(z, [...stands[i], near ? 1 : size]); });
     const open = rooms.size, away = days[level - 1] - left;
     return { spots, shade: near && away > 0 ? 0.4 * away / days[level - 1] : 0,
-      note: (near ? (open ? `The ${open === 1 ? 'room with Zoombinis in it is' : open + ' rooms with Zoombinis in them are'} as read.` : 'No Zoombini is in a room.') : 'This is the hotel from far off.')
+      note: (near ? (open ? `The ${open === 1 ? 'room with Zoombinis in it is' : open + ' rooms with Zoombinis in them are'} as read.` : 'The rooms are empty.') : 'This is the hotel from far off.')
         + (boarded.size ? ` The ${boarded.size} boarded doors are as read.` : '')
         + (near && S.chancesLeft != null ? ` The clock and the dusk are for ${left === 1 ? 'one chance' : left + ' chances'} left.` : '')
         + ' The others wait below.' };

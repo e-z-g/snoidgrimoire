@@ -241,7 +241,7 @@ function renderMods() {
     + `<button id="level4Apply"${MOD_EXE ? '' : ' disabled'}>Apply</button> <span id="level4Err" class="bad"></span></div>`
     + `<p class="note">${!MOD_EXE ? 'Choose ZOOMBINI.EXE for the patches. It is in the game’s folder after installing or on the CD.'
       : Object.values(l4).includes('other') ? 'The patches that are off need the 1996 US release’s ZOOMBINI.EXE, and this one differs where they go.'
-      : MOD_LEVEL4.size ? `Applied: ${[...MOD_LEVEL4].map(k => ZB_LEVEL4_NAMES[k]).join('; ')}.` : 'No patch is applied.'}</p>`;
+      : MOD_LEVEL4.size ? `Applied: ${[...MOD_LEVEL4].map(k => ZB_LEVEL4_NAMES[k]).join('; ')}.` : 'Applied: none.'}</p>`;
   const ps = MOD_EXE ? zbPracticeSeedState(MOD_EXE.bytes) : null, seedAsked = modsSeedOfHash();
   html += '<h2 class="h">Practice mode from a seed</h2>'
     + '<p>In practice mode each band and each puzzle are dealt from the clock. With this patch they are dealt from a seed each time the player closes the map. So a puzzle at VVH Max that was searched for practice mode’s band can be played in the game. The seed is on that puzzle’s page. The patch is a change to ZOOMBINI.EXE. It can be applied with the level 4 patches.</p>'

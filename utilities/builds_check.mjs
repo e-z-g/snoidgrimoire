@@ -248,7 +248,7 @@ else {
       console.log(`Both, levels marked ${JSON.stringify(st.levelMarks)} of ${levels} expected. Places and scenes marked ${JSON.stringify(st.placeMarks)}. Components ${JSON.stringify(st.side)}`);
       const rows = 4 * Object.keys(S.ZB_REMAKE_PUZZLES).length;
       if (!st.levelMarks || st.levelMarks.marks !== levels || st.levelMarks.levels < rows || st.levelMarks.sides < 2 * rows) fail(`Both: the levels are ${JSON.stringify(st.levelMarks)}, not ${rows} rows with both games and ${levels} marks`);
-      if (!st.placeMarks || st.placeMarks[0].join() !== 'Zoombini Isle' || !st.placeMarks[1].length) fail(`Both: the places marked are ${JSON.stringify(st.placeMarks)}`);
+      if (!st.placeMarks || st.placeMarks[0].length || st.placeMarks[1].includes('Creator') || !st.placeMarks[1].length) fail(`Both: the places marked are ${JSON.stringify(st.placeMarks)}`);
       if (!st.side || !st.side.some(t => /·/.test(t))) fail(`Both: no count in the side list is of both games (${JSON.stringify(st.side)})`);
     }
   }
