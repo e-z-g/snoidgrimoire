@@ -121,6 +121,37 @@ async function remakeFloorPieces(scene) {
   return (scene.floorPieces = { view, pics, cover });
 }
 
+/* A puzzle's pieces in a screenshot (js/zb-shot-remake-pieces.js), read
+   over a scene placed by `fit`. Returns { key, P, sight, back, fit }, `key`
+   the puzzle's 1996 archive, `P` its state and `back` the scene as read, at
+   the screenshot's size (zbRemakeShotBackdrop), or null where there is no
+   reader for the scene. */
+async function remakeShotPieces(n, scene, shot, fit) {
+  const place = zbPlaceOfScene(n), key = place && place.key;
+  if (!key || !ZB_REMAKE_READ[key]) return null;
+  const stage = await new ZbRemakeStage(scene, 'level' + n, await zbStageContext()).open();
+  const bare = await remakeRasterScene({ ...scene, items: stage.items }), { gain } = zbRemakeShotBackdrop(shot, bare, fit);
+  fit = zbRemakeShotMend(shot, bare, fit, gain);
+  const { view } = await remakeSceneSteps({ ...scene, items: [] }, 768, true);
+  const sight = new ZbRemakeSight(stage, { shot, fit, view, stepsOf: async items => (await remakeSceneSteps({ ...scene, items }, 768, true)).steps });
+  const P = await ZB_REMAKE_READ[key](sight);
+  // Everything again in its order, since a piece was drawn over the scene as it was read.
+  await sight.open();
+  return { key, P, sight, back: sight.back, fit };
+}
+
+/* The Zoombinis read, in the 1996 numbers, each put in its place in the
+   puzzle's state. */
+async function remakeShotSeat({ key, P, sight }, zoombinis) {
+  const { back } = sight.stage;
+  P.zoombinis = zoombinis.map(z => {
+    const world = sight.toWorld(z.x, z.y);
+    return { traits: Object.fromEntries(ZB_TRAIT_KINDS.map(t => [t, back[t].indexOf(z.traits[t]) + 1])), x: z.x, y: z.y, world, flip: z.flip };
+  });
+  await ZB_REMAKE_SEAT[key](sight, P, P.zoombinis);
+  return P;
+}
+
 async function remakeShotTake(file) {
   if (SHOT_BUSY) return;
   SHOT_BUSY = true;
@@ -158,6 +189,10 @@ async function remakeShotTake(file) {
       full = await remakeRasterScene({ ...scene, items: zbRemakeFloorItems(scene, floor) });
       back = zbRemakeShotBackdrop(shot, full, fit);
     };
+    note('Reading the puzzle…');
+    await new Promise(r => setTimeout(r, 30));
+    const pieces = await remakeShotPieces(best.n, scene, shot, fit);
+    if (pieces) ({ fit, back } = pieces);
     if (scene.floor) {
       note('Reading the floor…');
       await new Promise(r => setTimeout(r, 30));
@@ -169,8 +204,8 @@ async function remakeShotTake(file) {
     await new Promise(r => setTimeout(r, 30));
     const zoombinis = zbRemakeShotZoombinis(shot, back, parts, poses);
     if (floor) await readFloor({ placed: true, zoombinis: zbRemakeShotCovered(shot.width, shot.height, zoombinis, parts) });
-    const paths = floor && zbRemakeFloorPaths(floor, zoombinis);
-    REMAKE_SHOT_LAST = { name, width: img.width, height: img.height, read: { place, best, shot, back, zoombinis, floor, paths, parts, fit, sceneW: full.width, sceneH: full.height }, seconds: (performance.now() - t) / 1000 };
+    const paths = floor && zbRemakeFloorPaths(floor, zoombinis), puzzle = pieces && await remakeShotSeat(pieces, zoombinis);
+    REMAKE_SHOT_LAST = { name, width: img.width, height: img.height, read: { place, best, shot, back, zoombinis, puzzle, floor, paths, parts, fit, sceneW: full.width, sceneH: full.height }, seconds: (performance.now() - t) / 1000 };
   } catch (e) {
     REMAKE_SHOT_LAST = { name, error: e.message };
     console.error(e);

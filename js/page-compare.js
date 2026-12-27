@@ -210,6 +210,15 @@ async function zbTraitMap() {
   return map;
 }
 
+/* The context of a ZbRemakeStage (js/zb-remake-pieces.js) in this page. */
+async function zbStageContext(band = []) {
+  const map = await zbTraitMap(), back = {};
+  for (const t of ZB_TRAIT_KINDS) back[t] = map[t].map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  return { api: REMAKE_SCENE_API, layers: await remakeSortingLayers(), back, band,
+    asset: (p, classId) => { const at = remakeAtPath(p, classId); return at ? { file: at.entry.name, pathId: at.obj.pathId } : null; },
+    labels: async (swf, symbol) => { const s = await remakeSwf(swf), clip = s && s.byClass[symbol]; return { labels: (clip && clip.labels) || {}, frames: clip ? clip.frames.length : 1 }; } };
+}
+
 /* The box, around its origin, of a remake Zoombini's parts at a pose. */
 function zbRemakeZoombiniBox(parts, pose) {
   let top = Infinity, bottom = -Infinity;
@@ -225,16 +234,11 @@ async function zbShotIn2015(r) {
   await remakeCatalog();
   const n = zbSceneOfPlace(r.place);
   if (n == null) throw new Error(`the remake has no scene named as ${ZB_PLACE_BY_KEY.has(r.place) ? ZB_PLACE_BY_KEY.get(r.place).name : r.place} is`);
-  const map = await zbTraitMap(), back = {};
-  for (const t of ZB_TRAIT_KINDS) back[t] = map[t].map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   const c = document.createElement('canvas');
   const scene = await remakeScene('level' + n);
   // The puzzle's pieces as read, where the page can lay them out: the
   // scene to draw, the text above it and the places of the Zoombinis in the puzzle.
-  const P = r.puzzle, layers = await remakeSortingLayers();
-  const context = { api: REMAKE_SCENE_API, layers, back, band: r.zoombinis.filter(z => ZB_TRAIT_KINDS.every(t => z.traits[t] != null)),
-    asset: (p, classId) => { const at = remakeAtPath(p, classId); return at ? { file: at.entry.name, pathId: at.obj.pathId } : null; },
-    labels: async (swf, symbol) => { const s = await remakeSwf(swf), clip = s && s.byClass[symbol]; return { labels: (clip && clip.labels) || {}, frames: clip ? clip.frames.length : 1 }; } };
+  const P = r.puzzle, context = await zbStageContext(r.zoombinis.filter(z => ZB_TRAIT_KINDS.every(t => z.traits[t] != null))), { layers, back } = context;
   const laid = scene.pond && P && P.pond && P.state.pads !== null ? zbRemakePond(scene, P)
     : scene.floor && P && P.standing ? zbRemakeStones(scene, P)
       : P ? await zbRemakeLay(r.place, scene, 'level' + n, context, P) : null;

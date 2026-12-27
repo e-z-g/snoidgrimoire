@@ -127,6 +127,23 @@ function zbRemakeNearest(from, to) {
    nose is the remake's blue one. */
 const ZB_REMAKE_FLEEN = { hair: [1, 0, 3, 2, 4], eyes: [0, 1, 4, 3, 2], nose: [0, 4, 1, 2, 3], feet: [0, 1, 4, 3, 2] };
 
+/* A Fleen's items, standing at a point of the world. `v` is the remake's
+   value of each trait, or null for a part to leave out, and `faces` is 1 to
+   the right and -1 to the left. */
+async function zbRemakeFleen(prefab, v, x, y, faces) {
+  const top = prefab.tops[0], feet = v.feet ?? 0, items = [];
+  for (const it of await zbRemakeTreeItems(prefab, top, { at: zbSceneMul([faces, 0, 0, 1, x, y], [top.m[0], 0, 0, top.m[3], 0, 0]), z: 0 })) {
+    const s = /^fleens_feet_\d_(head|shadow|foot_front|foot_back|hair|eyes|nose_behind|nose)/.exec(it.symbol || '');
+    if (!s) continue;
+    const kind = s[1], trait = kind === 'nose_behind' ? 'nose' : kind;
+    if (/^foot/.test(kind) ? v.feet == null : ZB_REMAKE_FLEEN[trait] && v[trait] == null) continue;
+    // A Fleen nearer the front is over the ones behind it.
+    items.push({ ...it, foreign: true, label: '34front', frame: 0, z: y - it.order * 1e-3, order: 20,
+      symbol: `fleens_feet_${feet}_${kind}${ZB_REMAKE_FLEEN[trait] ? '_' + v[trait] : ''}` });
+  }
+  return items;
+}
+
 const ZB_REMAKE_LAY = {
   /* Allergic Cliffs. The bridges' clips are one long run, with a stretch
      for each peg that goes. */
@@ -172,7 +189,8 @@ const ZB_REMAKE_LAY = {
     let shown = 0;
     for (const [row, trait, values] of [['HieroglyphRowTop', S.wallTraits[0], S.wallTop], ['HieroglyphRowBottom', S.wallTraits[1], S.wallBelow]]) {
       const node = stage.find(row), v = await zbRemakeScript(stage.tree, node, '_spots');
-      stage.drop(node);
+      // The cover over the row's sockets is under the same node, and it stays.
+      for (const k of node.kids) if (/^spot_\d$/.test(k.name)) stage.drop(k);
       for (let i = 0; i < 5; i++) {
         if (!trait || !values[i]) continue;
         // The 1996 wall starts at the ledge, and the remake's _spots at the far end of the path (AssignPossibleSpotsToZoombinis).
@@ -198,25 +216,15 @@ const ZB_REMAKE_LAY = {
 
   /* Fleens! */
   async FLEENS(stage, P) {
-    const spots = new Map(), prefab = await stage.prefab(stage.target((await stage.script('_fleensPrefab'))._fleensPrefab)), top = prefab.tops[0];
+    const spots = new Map(), prefab = await stage.prefab(stage.target((await stage.script('_fleensPrefab'))._fleensPrefab));
     // The blur of a chase, which is over by the time a screenshot is read.
     stage.drop(stage.find('ChaseBlurController'));
     let part = 0, count = 0;
     const draw = async (f, [x, y], faces) => {
       const v = t => (f.traits[t] == null ? null : ZB_REMAKE_FLEEN[t][f.traits[t] - 1]);
-      const feet = v('feet') ?? 0, m = zbSceneMul([faces, 0, 0, 1, x, y], [top.m[0], 0, 0, top.m[3], 0, 0]);
-      const items = await zbRemakeTreeItems(prefab, top, { at: m, z: 0 });
       count++;
       if (ZB_TRAIT_KINDS.some(t => f.traits[t] == null)) part++;
-      for (const it of items) {
-        const s = /^fleens_feet_\d_(head|shadow|foot_front|foot_back|hair|eyes|nose_behind|nose)/.exec(it.symbol || '');
-        if (!s) continue;
-        const kind = s[1], trait = kind === 'nose_behind' ? 'nose' : kind;
-        if (/^foot/.test(kind) ? v('feet') == null : ZB_REMAKE_FLEEN[trait] && v(trait) == null) continue;
-        // A Fleen nearer the front is over the ones behind it.
-        stage.items.push({ ...it, foreign: true, label: '34front', frame: 0, z: y - it.order * 1e-3, order: 20,
-          symbol: `fleens_feet_${feet}_${kind}${ZB_REMAKE_FLEEN[trait] ? '_' + v(trait) : ''}` });
-      }
+      stage.items.push(...await zbRemakeFleen(prefab, { hair: v('hair'), eyes: v('eyes'), nose: v('nose'), feet: v('feet') }, x, y, faces));
     };
     const branch = await stage.slots('FleenBranchGroup'), cliffs = [...await stage.slots('FleenPlatformGroup'), ...await stage.slots('FleenCliffGroup')];
     for (let i = 0; i < P.hive.length; i++) if (P.hive[i]) await draw(P.hive[i], branch[i], -1);
