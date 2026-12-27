@@ -18,9 +18,9 @@
    reading lists it, and where the place has no such table, at its share
    of the frame. In one drawn in the remake, the band stands on the scene's
    arrival slots, or at its share of the frame where the scene has none.
-   Three puzzles are drawn as read. They are the pads and toads
-   (zbRemakePond), Stone Rise's stones (zbRemakeStones) and the
-   Zoombinis on the Lion's Lair's path (zbRemakeLair).
+   All twelve puzzles are drawn as read. The pads and toads are in
+   zbRemakePond, Stone Rise's stones in zbRemakeStones and the other ten
+   in ZB_REMAKE_LAY.
 
    The page's script: DOM here. LOAD ORDER: after page-tabs.js,
    page-shot.js, page-remake.js and page-remake-shot.js. */

@@ -2459,8 +2459,9 @@ function zbShotTunnels(frame, zoombinis) {
    (`kind`, `value`, `slot`) and `fit`, the share of the drawing that
    counts for it; `slots` the feature arrows' slots in order and `shapes`
    each group's first shape, as a deal has them; `turned` the arrows that
-   point another way than the layout starts them. `layout` is null when no
-   layout scores above 0. */
+   point another way than the layout starts them; `seats` the layout's
+   launcher seats. `square`, [row, column], is on each Zoombini over the
+   grid. `layout` is null when no layout scores above 0. */
 function zbShotMaze2(frame, zoombinis) {
   const arc = frame.arc, W = ZB_SHOT_W, H = ZB_SHOT_H, abs = Math.abs;
   const smooth = !!frame.frame, blur = smooth ? frame.shot.blur : 0, tolerance = smooth ? frame.tolerance : 12;
@@ -2560,7 +2561,15 @@ function zbShotMaze2(frame, zoombinis) {
   if (!read || read.score <= 0) return { layout: null, zoombinis };
   const id = read.layout, small = id === ZB_MAZE2_SMALL_LAYOUT;
   const level = small ? 4 : [1, 2, 3, 4].find(l => id >= ZB_MAZE2_FIRST_LAYOUT[l] && id <= ZB_MAZE2_FIRST_LAYOUT[l] + (l === 4 ? 2 : 1));
-  return { ...read, level, variant: small ? 0 : id - ZB_MAZE2_FIRST_LAYOUT[level],
+  // The square a Zoombini floats over. In its bubble it is drawn 6 right of the square's place and 38 above.
+  for (const z of zoombinis) {
+    let near = 22;
+    for (let k = 0; k < 169; k++) {
+      const far = Math.hypot(at[2 * k] + 6 - z.x, at[2 * k + 1] - 38 - z.y);
+      if (at[2 * k] && far < near) { near = far; z.square = [Math.floor(k / 13), k % 13]; }
+    }
+  }
+  return { ...read, level, variant: small ? 0 : id - ZB_MAZE2_FIRST_LAYOUT[level], seats: zbMaze2Layouts(arc)[id].seats,
     slots: read.cells.filter(c => c.type === 2).map(c => c.slot),
     turned: read.cells.filter(c => c.type >= 2 && c.type <= 4 && c.dir !== c.start), zoombinis };
 }

@@ -32,6 +32,7 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import { spawnSync } from 'node:child_process';
 import { ROOT, site } from './load.mjs';
+import { checkLayouts } from './remake_lay.mjs';
 import { serve, loadPage, pageErrors } from './browser.mjs';
 import { rangeServer as rangeServerOf } from './range_server.mjs';
 const rangeServer = (...a) => rangeServerOf(S, ...a);
@@ -358,8 +359,6 @@ for (let i = 0; i < sceneList.length; i++) {
     const stones = scene.lair, far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), ledge = scene.arrival[4];
     if (stones.length !== 16 || stones.slice(1).some((p, k) => far(p, stones[k]) > 200)) fail(`level${i}: the lair's path is not sixteen stones in a row`);
     if (far(stones[0], ledge) > far(stones[15], ledge)) fail(`level${i}: the lair's first stone is not the one at the ledge`);
-    const z = { traits: {} }, laid = S.zbRemakeLair(scene, { stones: stones.map((p, k) => (k === 6 ? z : null)) });
-    if (laid.spots.size !== 1 || laid.spots.get(z) !== stones[6] || laid.scene.items.some(it => it.name === 'Highlight')) fail(`level${i}: a Zoombini on the seventh stone is not drawn there`);
   }
   // The toads' pond: 144 pads, and a sprite or a part by name for each thing in a 1996 reading (zbRemakePond).
   if (scene.pond) {
@@ -390,6 +389,9 @@ for (let i = 0; i < sceneList.length; i++) {
 if (ponds !== 1) fail(`${ponds} scenes with a pond`);
 if (floors !== 1) fail(`${floors} scenes with Stone Rise's floor`);
 if (lairs !== 1) fail(`${lairs} scenes with the lair's stones`);
+// The other ten puzzles laid out from readings made up in remake_lay.mjs.
+const laidOut = await checkLayouts(S, { sceneList, sceneApi, sortingLayers, atPath, swfAt, readAt, targetOf }, fail);
+console.log(`${laidOut.count} readings of ${laidOut.places} puzzles laid out in their scenes`);
 const towns = ['north', 'east', 'south', 'west'].map(d => atPath(`zoombiniville/zoombiniville_${d}_bg`, 1));
 const townItems = [];
 for (const t of towns) townItems.push(t ? (await S.zbRemakeScene(t.file, sceneApi, sortingLayers, t.pathId)).items.length : 0);

@@ -62,6 +62,13 @@ class ZbRemakeStage {
     this.items.push(...items);
     return items;
   }
+  /* Draw a node's sprite though its renderer is off or empty in the file.
+     `sprite` and `at` are for one of a prefab's nodes. */
+  async picture(node, { tree = this.tree, sprite = null, at = node.m, z = node.z } = {}) {
+    const r = await this.api.read(tree.file, node.comps.find(c => c.classId === 212).id);
+    this.items.push({ kind: 'sprite', ...(sprite || this.target(r.m_Sprite)), matrix: at, color: r.m_Color, flipX: !!r.m_FlipX, flipY: !!r.m_FlipY,
+      layer: tree.rank.get(r.m_SortingLayerID >>> 0) ?? 0, order: r.m_SortingOrder, go: node.go, name: node.name, z, foreign: tree !== this.tree });
+  }
   /* The tree of a prefab, from a script's field or a path in Resources. */
   prefab(at) {
     this.prefabs ||= new Map();
@@ -87,7 +94,8 @@ class ZbRemakeStage {
 
 const zbRemakeAt = (x, y, s = 1, sx = s) => [sx, 0, 0, s, x, y];
 
-/* Pairs of the nearest from two lists of points, each scaled to its box.
+/* Two lists of points paired, each scaled to its box, with the squares of
+   the distances as small together as moves and swaps make them.
    Returns the index in `to` for each of `from`, and null past the end. */
 function zbRemakeNearest(from, to) {
   const unit = list => {
@@ -98,6 +106,20 @@ function zbRemakeNearest(from, to) {
   a.forEach((p, i) => b.forEach((q, j) => pairs.push([Math.hypot(p[0] - q[0], p[1] - q[1]), i, j])));
   const used = new Set();
   for (const [, i, j] of pairs.sort((p, q) => p[0] - q[0])) if (out[i] == null && !used.has(j)) { out[i] = j; used.add(j); }
+  const cost = (i, j) => (j == null ? 0 : (a[i][0] - b[j][0]) ** 2 + (a[i][1] - b[j][1]) ** 2);
+  for (let better = true; better;) {
+    better = false;
+    for (let i = 0; i < a.length; i++) {
+      if (out[i] == null) continue;
+      for (let j = 0; j < b.length; j++) {
+        const k = out.indexOf(j), old = out[i];
+        if (j === old || cost(i, j) + (k < 0 ? 0 : cost(k, old)) >= cost(i, old) + (k < 0 ? 0 : cost(k, j)) - 1e-9) continue;
+        out[i] = j;
+        if (k >= 0) out[k] = old;
+        better = true;
+      }
+    }
+  }
   return out;
 }
 
@@ -153,7 +175,8 @@ const ZB_REMAKE_LAY = {
       stage.drop(node);
       for (let i = 0; i < 5; i++) {
         if (!trait || !values[i]) continue;
-        const spot = node.kids.find(k => k.comps.some(c => c.id === v._spots[i].m_PathID) || k.go === v._spots[i].m_PathID) || node.kids.find(k => k.name === 'spot_' + i);
+        // The 1996 wall starts at the ledge, and the remake's _spots at the far end of the path (AssignPossibleSpotsToZoombinis).
+        const spot = node.kids.find(k => k.comps.some(c => c.id === v._spots[4 - i].m_PathID));
         const items = await stage.show(spot);
         for (const it of items) Object.assign(it, stage.target(looks[trait][stage.back[trait][values[i] - 1]]));
         shown += items.length;
@@ -337,7 +360,198 @@ const ZB_REMAKE_LAY = {
       + (P.meals.some(m => m.eaten) ? ' The meal a troll has eaten is on its rock here.' : '')
       + (unread ? ` ${unread === 1 ? 'One meal has' : unread + ' meals have'} a topping missing here, since it is unread.` : '') + words };
   },
+
+  /* Mudball Wall: the dots, the mudballs that have landed and the machine.
+     The wall has five squares by five at levels 1 and 2 and five by
+     twenty-five at levels 3 and 4, in both games and in the same order. */
+  async NET(stage, P) {
+    const high = P.levels.some(l => l > 2), tree = stage.tree, wall = await stage.script('_small1'), balls = await stage.script('_noneSquare'), spots = new Map();
+    const color = c => ZB_REMAKE_MUD.colors[c], shape = s => ZB_REMAKE_MUD.shapes[s], upper = s => s[0].toUpperCase() + s.slice(1), cells = [];
+    for (const row of stage.find(high ? 'Canvas/Small' : 'Canvas/Large').kids) for (const column of row.kids) cells.push(...column.kids);
+    for (const m of P.marks) {
+      const n = cells[m.cell];
+      if (m.dots) stage.items.push({ ...await zbRemakeImage(stage.api, stage.target(wall[`_${high ? 'small' : 'large'}${m.dots}`]), n.m, n.rect, n.canvas, null), go: n.go, name: n.name, z: n.z });
+    }
+    const prefab = await stage.prefab(stage.target(balls._mudballPrefab));
+    for (const s of P.shots) {
+      const { m } = cells[s.cell], fill = s.inner == null ? 'none' : color(s.inner);
+      for (const [part, field] of [['Base', `_${color(s.color)}Splat${high ? 'Small' : 'Large'}`], ['Shape', `_${fill}${upper(shape(s.shape))}`]]) {
+        await stage.picture(prefab.find(part), { tree: prefab, sprite: stage.target(balls[field]), at: zbRemakeAt(m[4], m[5]), z: m[5] * 1e-3 });
+      }
+    }
+    // Levels 1 and 2 have the plain wall and a cover over the third row of buttons.
+    if (!high) {
+      stage.drop(stage.find('HardWall'));
+      await stage.picture(stage.find('MachineCoverUp'));
+    }
+    const [inner, chosenShape, chosenColor] = P.machine.chosen;
+    for (const [group, value, name] of [['ColorGroup', chosenColor, color], ['ShapeGroup', chosenShape, shape], ...(high ? [['ShapeColorGroup', inner, color]] : [])]) {
+      for (const button of stage.find('Canvas/Machine/' + group).kids) {
+        const pressed = value != null && button.name === upper(name(value));
+        stage.items.push(...await zbRemakeTreeItems(tree, stage.find(pressed ? 'DisabledButtonImage' : 'ButtonImage', button)));
+      }
+    }
+    await stage.show(stage.find('Canvas/Machine/ArrowButton'));
+    if (P.machine.tank != null) stage.frame(stage.find('Crystal'), P.machine.tank + 1);
+    const ball = stage.find('MudBallClipController');
+    if (P.machine.loaded == null) stage.drop(ball);
+    else {
+      stage.frame(stage.find('Base', ball), 'formed_ball');
+      stage.frame(stage.find('Paint', ball), color(P.machine.loaded) + '_paint_end');
+      stage.frame(stage.find('Shape', ball), chosenShape == null ? 'none_none' : `${shape(chosenShape)}_${high && inner != null ? color(inner) : 'none'}`);
+    }
+    zbRemakeStand(spots, P.over, ZB_SHOT_NET.over, await stage.slots('WallZoombiniSlots'));
+    zbRemakeStand(spots, P.waiting, ZB_WAITING.NET.at, await stage.slots('EntryZoombiniSlots'));
+    const planks = (await stage.slots('CatapultGroup')).sort((a, b) => b[0] - a[0]);
+    P.plank.forEach((z, i) => { if (planks[i]) spots.set(z, planks[i]); });
+    const purple = [...P.shots.flatMap(s => [s.color, s.inner]), inner, chosenColor, P.machine.loaded].includes(4);
+    return { spots, note: `The ${P.marks.length ? 'dots, the ' : ''}mudballs on the wall and the buttons pressed are as read.` + (purple ? ' The remake’s pink is here for purple.' : '') };
+  },
+
+  /* Mirror Machine. A shard, the remake's reflection or filter, is flat on
+     the wall and turned beside the platform. */
+  async SMOKE(stage, P) {
+    const spots = new Map(), level = P.level || P.levels[0], type = level < 3 ? 'TypeA' : 'TypeB', node = stage.find(`${type}/Level${level - 1}`);
+    const prefabs = await stage.script('_smallShardPrefab');
+    const small = await stage.prefab(stage.target(prefabs._smallShardPrefab)), large = await stage.prefab(stage.target(prefabs._largeShardPrefab));
+    await stage.show(node);
+    /* The parts of a figure as read: which of its nodes to draw, and their sprites. */
+    const figureOf = async (tree, figure, traits) => {
+      const v = await zbRemakeScript(tree, figure, '_hairSprites'), lists = [v._hairSprites, v._eyeSprites, v._noseSprites, v._feetSprites], looks = new Map();
+      for (const k of figure.kids) {
+        const i = ZB_TRAIT_KINDS.indexOf(k.name.toLowerCase());
+        if (i < 0 ? traits.every(Boolean) : traits[i]) looks.set(k, i < 0 ? {} : tree.api.target(tree.file, lists[i][stage.back[ZB_TRAIT_KINDS[i]][traits[i] - 1]]));
+      }
+      return looks;
+    };
+    /* A shard with the parts read, at a point or, without one, where it is
+       in the scene. */
+    const shard = async (tree, top, traits, turned, at) => {
+      const side = tree.find(turned ? 'Skewed' : 'Flat', top), figure = tree.find('ZMBFlat', side);
+      const looks = traits ? await figureOf(tree, figure, traits) : new Map(), on = new Set([tree.find('FrontFace', side), tree.find('BackFace', side), figure, ...looks.keys()]);
+      const inside = zbSceneMul(zbSceneInverse(top.m), side.m), byGo = new Map([...looks].map(([k, look]) => [k.go, look])), parts = new Set(figure.kids.map(k => k.go));
+      for (const it of await zbRemakeTreeItems(tree, side, { on, at: at ? zbSceneMul(zbRemakeAt(...at), inside) : side.m })) {
+        if (!parts.has(it.go) || byGo.has(it.go)) stage.items.push({ ...it, ...byGo.get(it.go), foreign: true });
+      }
+    };
+    const fixed = async (path, traits) => {
+      const n = stage.find(path, node);
+      stage.drop(n);
+      await shard(stage.tree, n, traits, true, null);
+    };
+    const traits = q => (q ? q.traits : null), F = P.filters;
+    await fixed(level < 3 ? 'SmallShard' : 'LeftReflectionShard', traits(P.image));
+    const wall = await stage.slots(type + '/DestinationGroups/ShardLayoutGroup'), home = level < 3 ? ZB_SMOKE_REFLECTIONS : ZB_SMOKE_FILTER_HOMES;
+    const places = zbRemakeNearest(home.map(p => [p.x, -p.y]), wall), hung = level < 3 ? P.reflections.map(traits) : F.home, size = level < 3 ? small : large;
+    for (let i = 0; i < hung.length; i++) if (hung[i]) await shard(size, size.tops[0], hung[i], false, wall[places[i]]);
+    if (level < 3) {
+      if (P.mirror) await shard(small, small.tops[0], traits(P.mirror), true, stage.find('ShardDropTarget', node).m.slice(4));
+      for (const [side, list] of level === 2 ? [['Left', F.cart], ['Right', F.mirror]] : []) {
+        const names = [0, 1].map(i => side + i).sort((a, b) => stage.find(a, node).m[4] - stage.find(b, node).m[4]);
+        for (let i = 0; i < 2; i++) await fixed(names[i], traits(list[i]));
+      }
+    } else {
+      await fixed(level === 3 ? 'RightReflectionShard' : 'RightReflectionShard0', traits(P.mirror));
+      if (level === 4) await fixed('RightReflectionShard4', traits(P.second));
+      for (const [side, list] of [['Left', F.cart], ['Right', F.mirror]]) {
+        if (!list.length) continue;
+        const targets = stage.find(`${side}DropTargets/${list.length} Drop`, node).kids.map(n => [n.m[4], n.m[5]]).sort((a, b) => a[0] - b[0]);
+        for (let i = 0; i < list.length; i++) await shard(large, large.tops[0], list[i].traits, true, targets[i]);
+      }
+    }
+    // The crystal in the middle, with the two looks it compares.
+    for (const [name, look] of [['ZMBLeft', P.center[0]], ['ZMBRight', P.center[1]]]) {
+      if (!look) continue;
+      const n = stage.find('BigGemAnimation/' + name), looks = new Map([...await figureOf(stage.tree, n, look.traits)].map(([k, v]) => [k.go, v]));
+      for (const it of await stage.show(n)) Object.assign(it, looks.get(it.go));
+    }
+    // The first cart is at the platform and the second behind it, at two stops of the carts' clip.
+    const carts = stage.find('CartGenerator').kids, first = stage.find('TypeA/Level0/DropTargets/LeftDropTargets/1 Drop/ZoombiniDropTarget').m, count = Math.max(1, P.cart.length);
+    carts.forEach((n, i) => (i < count && i < 2 ? stage.frame(n, i ? 'position1' : 'position2') : stage.drop(n)));
+    P.cart.slice(0, 2).forEach((z, i) => spots.set(z, [first[4] - 135 * i, first[5] + 22]));
+    if (level < 3) zbRemakeStand(spots, P.waiting, ZB_WAITING.SMOKE.at, await stage.slots('TypeA/DestinationGroups/ZMBIntroGroup'));
+    return { spots, note: (level < 3 ? `The reflections on the wall${level === 2 ? ' and the filters' : ''} are as read.` : 'The filters and the reflections are as read.')
+      + (P.level ? '' : ' The screenshot fits levels 3 and 4, and this is level 3.') };
+  },
+
+  /* Bubblewonder Abyss. Both games' grids are thirteen squares by thirteen,
+     and each square read is at the same row and column here. */
+  async MAZE2(stage, P) {
+    if (!P.layout) return null;
+    const S = { ...await stage.script('_bubblePrefab'), ...await stage.script('_upRed') }, grid = stage.find('Grid'), spots = new Map(), square = ([row, col]) => stage.find(`Row${col + 1}/Node${row + 1}`, grid);
+    stage.frame(grid, 'power_up_end');
+    // The remake has red, purple, yellow and green. Any other color becomes one of those that no other group has.
+    const have = ['red', 'purple', 'yellow', 'green'], used = [...new Set(P.cells.map(c => c.color).filter(c => c && c !== 'white'))];
+    const hue = new Map(used.filter(c => have.includes(c)).map(c => [c, c])), changed = used.filter(c => !have.includes(c));
+    for (const c of changed) hue.set(c, have.find(h => ![...hue.values()].includes(h)) || 'purple');
+    const upper = s => s[0].toUpperCase() + s.slice(1), midground = stage.layers.findIndex(l => l.name === 'Midground');
+    const clips = (items, label) => { for (const it of items) if (it.kind === 'clip') Object.assign(it, { label, frame: 0 }); };
+    // `after` is how many frames past the label. The sparkles are faint at first.
+    const piece = async (field, m, z, label, after = 0) => {
+      const tree = await stage.prefab(stage.target(S[field])), top = tree.tops[0], items = await stage.put(tree, top, { at: zbSceneMul(m, top.m), z });
+      clips(items, label);
+      if (after) for (const it of items) Object.assign(it, { label: null, frame: (await stage.labels(it.swf, it.symbol)).labels[label] + after });
+    };
+    for (const c of P.cells) {
+      const { m, go, name } = square([c.row, c.col]), z = m[5] * 1e-3, at = zbRemakeAt(m[4], m[5]), color = hue.get(c.color) || 'yellow';
+      if (c.type === 1) await piece('_vortexPrefab', at, z, 'idle');
+      else if (c.type === 5) await piece('_stasisPrefab', at, z, color + '_idle', 40);
+      else if (c.type === 6) await piece('_switchPrefab', at, z, color + '_neutral');
+      else if (c.type >= 2 && c.type <= 4) {
+        // An arrow with a feature is a quarter larger (BubblewonderAbyssTileDirectional.AddZoombiniFilter).
+        const sprite = (pptr, order) => stage.items.push({ kind: 'sprite', foreign: true, ...stage.target(pptr), matrix: zbRemakeAt(m[4], m[5], c.type === 2 ? 1.25 : 1), color: null, flipX: false, flipY: false, go, name, layer: midground, order, z });
+        ZB_MAZE2_WAYS.forEach((way, d) => { if (c.ways[d] || d === c.dir) sprite(S[`_${way}${d !== c.dir ? 'Inactive' : c.color === 'white' ? '' : upper(color)}`], 0); });
+        if (c.type === 2 && c.kind) sprite(S['_zoombini' + upper(c.kind)][stage.back[c.kind][c.value - 1]], 1);
+      }
+    }
+    // The buttons of the launchers in use.
+    for (const s of P.seats || []) {
+      const [row, col, dir] = ZB_MAZE2_SEATS[s], { m } = square([row, col]), way = dir === 0 ? 'Up' : 'Right';
+      const tree = await stage.prefab(stage.target(S['_platformButtonPrefab' + way])), top = tree.tops[0], button = tree.find('Button', top);
+      clips(await stage.put(tree, button, { at: zbSceneMul(zbRemakeAt(m[4] + top.m[4], m[5] + top.m[5]), zbSceneMul(zbSceneInverse(top.m), button.m)), z: m[5] * 1e-3 }), 'idle_' + way.toLowerCase());
+    }
+    // A Zoombini on the grid is over a square, in a bubble. The others stand on the ledge at their corner.
+    const ledges = { UpperLeft: [], Exit: [], Entry: [], BottomRight: [] };
+    let afloat = 0;
+    for (const z of stage.band) {
+      if (z.square) {
+        const { m } = square(z.square);
+        spots.set(z, [m[4], m[5]]);
+        // The clip's bubble is 180 by 208 with its middle 122 right of the clip's place and 125 below.
+        await piece('_bubblePrefab', zbRemakeAt(m[4] - 122, m[5] + 125 + 45), 0, 'idle');
+        afloat++;
+      } else ledges[z.y < 240 ? (z.x < 320 ? 'UpperLeft' : 'Exit') : z.x < 420 ? 'Entry' : 'BottomRight'].push(z);
+    }
+    zbRemakeStand(spots, ledges.Entry, ZB_WAITING.MAZE2.at, await stage.slots('EntryZoombiniSlots'));
+    for (const k of ['UpperLeft', 'Exit', 'BottomRight']) {
+      const slots = await stage.slots(k + 'ZoombiniSlots');
+      ledges[k].forEach((z, i) => { if (slots[i]) spots.set(z, slots[i]); });
+    }
+    return { spots, note: 'Each arrow, whirlpool and colored square is where it is in the screenshot and points the same way.'
+      + (changed.length ? ` The remake has no ${changed.join(' or ')}. Here ${changed.map(c => `${hue.get(c)} is for ${c}`).join(' and ')}.` : '')
+      + (afloat ? ` ${afloat === 1 ? 'The Zoombini over the grid is' : `The ${afloat} Zoombinis over the grid are`} at the same square as in the screenshot.` : '') };
+  },
 };
+
+/* The remake's names for the mudballs' colors and shapes, by their 1996
+   numbers (ZB_NET_COLORS, ZB_NET_SHAPES). */
+const ZB_REMAKE_MUD = { colors: ['yellow', 'blue', 'green', 'red', 'pink'], shapes: ['square', 'triangle', 'star', 'circle', 'diamond'] };
+
+/* Zoombinis that stand at places of the 1996 game put at the remake's
+   slots. `table` is the 1996 places as x, y, x, y, .... Each place is paired
+   with the nearest slot once both sets fill the same box, and a Zoombini is
+   at the slot of the place where it stands. */
+function zbRemakeStand(spots, zoombinis, table, slots) {
+  const places = [];
+  for (let i = 0; i < table.length; i += 2) places.push([table[i], -table[i + 1]]);
+  const to = zbRemakeNearest(places, slots), free = new Set(to.filter(i => i != null));
+  for (const z of zoombinis) {
+    const order = places.map((p, i) => [Math.hypot(p[0] - z.x, p[1] + z.y), to[i]]).filter(q => free.has(q[1])).sort((a, b) => a[0] - b[0]);
+    if (!order.length) return;
+    free.delete(order[0][1]);
+    spots.set(z, slots[order[0][1]]);
+  }
+}
 
 /* The remake's toppings for the 1996 ones, by number: the machine's button,
    the layer of the meal on its screen and the part of the meal's clip. */

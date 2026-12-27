@@ -172,27 +172,6 @@ async function zbSceneLair(gos, comps, transformOf, get, local, worldOf) {
   return null;
 }
 
-/* The remake's Lion's Lair with the Zoombinis on the stones as in a 1996
-   screenshot (zbShotCaves's result): { scene, note, spots }, `spots` a Map
-   from each of them to its place in the world. The path is sixteen stones
-   from the ledge in both games. The lights over the stones (Highlight) are
-   left out, since the remake lights them only as a Zoombini is carried. */
-function zbRemakeLair(scene, puzzle) {
-  const spots = new Map();
-  puzzle.stones.forEach((z, i) => { if (z) spots.set(z, scene.lair[i]); });
-  return { scene: { ...scene, items: scene.items.filter(it => it.name !== 'Highlight') }, spots,
-    note: `${spots.size ? 'Each Zoombini on the path is on the same stone as in the screenshot. ' : ''}The symbols on the wall and the pegs are not drawn as read.` };
-}
-
-/* The remake's ferry for a 1996 band: { scene, note, spots }. The remake has
-   one raft a level and the 1996 game twenty in all, so no seat of a 1996
-   raft has its match there. `spots` is empty. The lights over the seats
-   (Highlight) are left out, as at the Lion's Lair. */
-function zbRemakeDock(scene) {
-  return { scene: { ...scene, items: scene.items.filter(it => it.name !== 'Highlight') }, spots: new Map(),
-    note: 'Nobody is seated here. The two games have different rafts.' };
-}
-
 /* The pads of Titanic Tattooed Toads. In the scene file every pad is a
    placeholder (a one-notch pad with an aqua cross), and its look in play
    comes from the game's code as a level starts (ToadsTileGridView's
