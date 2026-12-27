@@ -20,7 +20,8 @@
    arrival slots, or at its share of the frame where the scene has none.
    All twelve puzzles are drawn as read. The pads and toads are in
    zbRemakePond, Stone Rise's stones in zbRemakeStones and the other ten
-   in ZB_REMAKE_LAY.
+   in ZB_REMAKE_LAY. The other way, all twelve are drawn from a screenshot
+   of the remake by zb1996Scene (js/zb-shot-1996-pieces.js).
 
    The page's script: DOM here. LOAD ORDER: after page-tabs.js,
    page-shot.js, page-remake.js and page-remake-shot.js. */
@@ -312,6 +313,14 @@ async function zbShotIn1996(r) {
   for (const e of [home, z]) if (!e.bytes) await ensureBytes(e);
   const map = await zbTraitMap();
   const arc = openedArchive(home), zarc = openedArchive(z);
+  // A puzzle read is drawn whole (js/zb-shot-1996-pieces.js), at Stone Rise from the floor.
+  const seen = r.puzzle ? r.puzzle.zoombinis : r.zoombinis.map(q => ({ traits: Object.fromEntries(ZB_TRAIT_KINDS.map(t => [t, map[t][q.traits[t]] + 1])) }));
+  const drawn = zb1996Scene(arc, zarc, place.key, r.floor ? zbRemakeStonesRead(r.floor, seen) : r.puzzle, seen);
+  if (drawn) {
+    const colors = paletteFor(home, arc, drawn.picture).pal;
+    return { canvas: indexedCanvas({ width: ZB_SHOT_W, height: ZB_SHOT_H, pixels: drawn.pixels }, drawn.shade ? drawn.shade(colors) : colors, false),
+      title: place.name, link: `#scenario/places/${place.key}`, note: drawn.note + (drawn.left ? ` The drawing leaves out ${plural(drawn.left, 'Zoombini')} because every waiting spot is taken.` : '') };
+  }
   const pic = zbPlacePicture(arc, place.key, 1), pal = paletteFor(home, arc, pic.palette).pal;
   const c = document.createElement('canvas');
   c.width = ZB_SHOT_W; c.height = ZB_SHOT_H;

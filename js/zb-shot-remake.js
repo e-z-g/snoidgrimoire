@@ -407,20 +407,28 @@ function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
     z.gain = 4 * (score(null, B, base) - cur) / ((B.x1 - B.x0) * (B.y1 - B.y0));
     return z;
   };
-  const model = new Float32Array(bg), out = [], tried = new Set();
+  const model = new Float32Array(bg), out = [], tried = [];
   const share = opts.share || 0.18, least = opts.least || 8;
-  for (const f of [1, 0.8, 0.64]) for (let loop = 0; loop < 40; loop++) {
-    const mask = new Uint8Array(W * H);
-    for (let i = 0; i < W * H; i++)
-      mask[i] = skinM[i] && Math.abs(px[4 * i] - model[3 * i]) + Math.abs(px[4 * i + 1] - model[3 * i + 1]) + Math.abs(px[4 * i + 2] - model[3 * i + 2]) >= 40 ? 1 : 0;
-    const h = detect(K0 * f, mask, share).find(c => !tried.has(c.X + ',' + c.Y));
-    if (!h) break;
-    tried.add(h.X + ',' + h.Y);
-    if (out.some(z => Math.hypot(z.x - h.X, z.y - h.Y) < 25 * z.k)) continue;
-    const z = fit(h.X, h.Y, model, null, Math.round(K0 * f * 50) / 50);
-    if (z.gain < least) continue;
-    draw(model, z, all);
-    out.push(z);
+  // The places are found again after each Zoombini read. One close to a
+  // Zoombini read, or to a place where a fit explained too little, is passed over.
+  for (const f of [1, 0.8, 0.64]) {
+    let places = null;
+    for (let loop = 0; loop < 40; loop++) {
+      if (!places) {
+        const mask = new Uint8Array(W * H);
+        for (let i = 0; i < W * H; i++)
+          mask[i] = skinM[i] && Math.abs(px[4 * i] - model[3 * i]) + Math.abs(px[4 * i + 1] - model[3 * i + 1]) + Math.abs(px[4 * i + 2] - model[3 * i + 2]) >= 40 ? 1 : 0;
+        places = detect(K0 * f, mask, share);
+      }
+      const h = places.find(c => !out.some(z => Math.hypot(z.x - c.X, z.y - c.Y) < 25 * z.k) && !tried.some(q => q.f === f && Math.hypot(q.X - c.X, q.Y - c.Y) < 12 * K0 * f));
+      if (!h) break;
+      tried.push({ X: h.X, Y: h.Y, f });
+      const z = fit(h.X, h.Y, model, null, Math.round(K0 * f * 50) / 50);
+      if (z.gain < least) continue;
+      draw(model, z, all);
+      out.push(z);
+      places = null;
+    }
   }
   for (let pass = 0; pass < 2; pass++) {
     out.sort((a, b) => a.y - b.y);

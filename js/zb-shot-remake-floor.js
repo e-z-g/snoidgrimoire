@@ -269,6 +269,32 @@ function zbRemakeStones(scene, puzzle) {
       + (cells.some(c => c.height) ? ' In the screenshot some stones have risen. They are flat here.' : '') };
 }
 
+/* The other way: a floor read in the remake (zbRemakeFloorRead) as the 1996
+   field for zb1996Scene, { cells, kinds, standing, past }, `standing` with
+   the Zoombinis of `zoombinis` at their stones (zbRemakeFloorPaths). `past`
+   is how many stones of a path have no cell. Where a path reaches the tenth
+   stone of a row, every path is one stone to the left, if none is lost. */
+function zbRemakeStonesRead(read, zoombinis) {
+  const used = read.tiles.filter(r => r.look !== 'plain'), cols = used.map(r => r.col);
+  const shift = cols.includes(9) && !cols.includes(0) ? 1 : 0, cellOf = new Map(), standing = [];
+  const cells = Array.from({ length: 13 * 9 }, () => ({ look: 'none', outline: null, icon: null, arcs: [null, null, null], height: 0 })), kinds = cells.map(() => 'none');
+  for (const r of used) {
+    const col = r.col - shift, i = 9 * r.row + 8 - col;
+    if (col < 0 || col > 8 || r.row > 12) continue;
+    cellOf.set(r.tile, i);
+    const lit = r.look === 'lit' || r.look === 'solid' || (r.look === 'symbol' && r.lit);
+    cells[i] = { look: lit ? 'red' : 'gray', outline: !lit && r.look !== 'symbol', icon: r.look === 'symbol' ? ZB_FLOOR_SYMBOLS.indexOf(r.symbol) : -1, arcs: [false, false, false], height: 0 };
+    kinds[i] = r.look === 'symbol' ? 'join' : r.look === 'solid' ? 'base' : 'stone';
+    if (r.zoombini != null) standing.push({ cell: i, zoombini: zoombinis[r.zoombini] });
+  }
+  for (const r of read.tiles) for (const e of ZB_FLOOR_EDGES) {
+    const a = cellOf.get(r.tile), b = r.edges[e] ? cellOf.get(r.tile.near[e]) : null;
+    if (a == null || b == null) continue;
+    for (let k = 0; k < 3; k++) for (const [from, to] of [[a, b], [b, a]]) if (zbShotSlidesNeighbor(from, k) === to) cells[from].arcs[k] = true;
+  }
+  return { cells, kinds, standing, past: used.length - cellOf.size };
+}
+
 /* What is in front of the stones, as { z, item }: the items after the first
    stone that are no part of one. A cliff's edge between two rows is in front
    of the stones farther than its z, and an item of a later layer or order is

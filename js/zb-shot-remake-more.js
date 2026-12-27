@@ -378,7 +378,10 @@ Object.assign(ZB_REMAKE_SEAT, {
   async SMOKE({ stage }, P, zoombinis) {
     const { m } = stage.find('TypeA/Level0/DropTargets/LeftDropTargets/1 Drop/ZoombiniDropTarget'), seats = zbRemakeSeated(zoombinis, [0, 1].map(i => [m[4] - 135 * i, m[5] + 22]), 70);
     P.cart = seats.filter(Boolean);
-    P.waiting = zoombinis.filter(z => !seats.includes(z));
+    // One over the platforms is the light of the beam on a reflection.
+    const beam = z => !seats.includes(z) && z.world[0] > m[4] + 100 && Math.abs(z.world[1] - m[5]) < 90;
+    P.zoombinis = zoombinis.filter(z => !beam(z));
+    P.waiting = P.zoombinis.filter(z => !seats.includes(z));
   },
   async MAZE2({ stage }, P, zoombinis) {
     const grid = stage.find('Grid'), squares = [];

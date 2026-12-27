@@ -167,7 +167,10 @@ async function remakeShotSeat({ key, P, sight }, zoombinis) {
     const world = sight.toWorld(z.x, z.y);
     return { traits: Object.fromEntries(ZB_TRAIT_KINDS.map(t => [t, back[t].indexOf(z.traits[t]) + 1])), x: z.x, y: z.y, world, flip: z.flip };
   });
-  await ZB_REMAKE_SEAT[key](sight, P, P.zoombinis);
+  const all = P.zoombinis;
+  await ZB_REMAKE_SEAT[key](sight, P, all);
+  // What a puzzle finds to be no Zoombini is out of the reading too.
+  if (P.zoombinis.length < all.length) zoombinis.splice(0, all.length, ...zoombinis.filter((z, i) => P.zoombinis.includes(all[i])));
   return P;
 }
 
