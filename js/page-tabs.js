@@ -38,7 +38,7 @@ function tabOfHash() {
    remake's files, whichever is open. With more than one open, the visitor picks in the bar
    (page-compare.js), and the browser stores the choice as
    snoidgrimoire-edition. */
-let ZB_EDITION_HELD = null;   // the game one column of Both draws (page-compare.js)
+let ZB_EDITION_HELD = null;   // the game whose side of a row in Both is being drawn (page-compare-rows.js)
 function zbEditionsOpen() {
   const open = [];
   if (ARCHIVES.size) open.push('1996');
@@ -91,13 +91,21 @@ function renderTab(t) {
       : mountain ? (t.tab === 'scenario' ? MOUNTAIN_SCENARIO_PANES : MOUNTAIN_GALLERIES)
       : odyssey ? (t.tab === 'scenario' ? ODYSSEY_SCENARIO_PANES : ODYSSEY_GALLERIES)
       : (t.tab === 'scenario' ? SCENARIO_PANES : ZB_GALLERIES);
-    // With Both on, every pane but the screenshot's shows the 1996 game and the remake each in a column.
+    // With Both on, every pane but the screenshot's is in rows, the 1996 game beside the remake (page-compare-rows.js).
     const shown = zbCompareOn() && !mountain && !odyssey && t.sub !== 'screenshot' ? zbCompareTab(view, t) : panes[t.sub](view, t.item);
+    // A pane of Both is drawn in steps, and the pictures are sorted from the sheets by its end.
+    const from = location.hash;
+    if (shown && shown.then) shown.then(() => { if (location.hash === from) renderTabSide(t); }, () => {});
     if (shown && shown.catch) shown.catch(e => { view.insertAdjacentHTML('beforeend', `<p class="bad">This could not be shown (${esc(e.message)}).</p>`); console.error(e); });
   } catch (e) {
     view.innerHTML += `<p class="bad">This could not be shown (${esc(e.message)}).</p>`;
     console.error(e);
   }
+  renderTabSide(t);
+}
+/* The side list of a Scenario or Components pane. */
+function renderTabSide(t) {
+  const e = zbEdition(), remake = e === '2015', mountain = e === '2001', odyssey = e === '2002', T = tabsNow()[t.tab];
   // The side after the pane, since drawing a gallery may have just sorted its pictures from its sheets.
   // With Both on, each figure is the two games' counts, marked where they differ.
   const both = zbCompareOn() && !mountain && !odyssey;
@@ -151,7 +159,7 @@ const SCENARIO_PANES = {
       + '<div class="wide"><table class="plain"><tr><th>place</th><th>what</th><th>route</th><th>archive</th><th></th></tr>';
     for (const p of ZB_PLACES) {
       const routes = zbPlaceRoutes(p.key).map(r => ZB_ROUTES[r.route].name);
-      html += `<tr><td><a href="#scenario/places/${p.key}">${esc(p.name)}</a>${zbComparePlaceMark(p.key)}</td><td class="note">${esc(p.kind)}</td><td class="note">${esc(zbWordsOr([...new Set(routes)], 'and'))}</td>`
+      html += `<tr><td><a href="#scenario/places/${p.key}">${esc(p.name)}</a></td><td class="note">${esc(p.kind)}</td><td class="note">${esc(zbWordsOr([...new Set(routes)], 'and'))}</td>`
         + `<td>${ARCHIVES.has(p.key) ? `<a href="#${p.key}">${p.key}</a>` : p.key}</td>`
         + `<td>${journeyAvailable() ? `<a href="#place=${p.key}">Map</a>` : ''}${ZB_PUZZLES.has(p.key) ? ` · <a href="#solve=${p.key}">Taken apart</a>` : ''}${p.key === 'TOWN' ? ' · <a href="#town">Full view</a>' : ''}</td></tr>`;
     }
@@ -164,7 +172,7 @@ const SCENARIO_PANES = {
       const place = ZB_PLACE_BY_KEY.get(key);
       html += `<details class="sec"><summary><b>${esc(place.name)}</b> <span class="note">${esc(key)}</span></summary>`
         + `<p>${esc(P.about)}</p>`
-        + P.levels.map((l, i) => `<p><b>Level ${i + 1}, ${esc(ZB_LEVELS[i])}.</b> ${esc(l.rule)} <span class="note">${esc(l.chances)}</span>${zbCompareLevelMark(key, i)}</p>`).join('')
+        + P.levels.map((l, i) => `<p><b>Level ${i + 1}, ${esc(ZB_LEVELS[i])}.</b> ${esc(l.rule)} <span class="note">${esc(l.chances)}</span></p>`).join('')
         + `<p class="note">${journeyAvailable() ? `<a href="#place=${key}">Map</a> · ` : ''}<a href="#solve=${key}">Taken apart</a> · <a href="#${key}">Archive</a></p></details>`;
     }
     view.innerHTML = html;

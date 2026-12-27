@@ -49,11 +49,11 @@ const r = await loadPage(srv.base + 'index.html?src=reference/disc/ZOOMBINI.ISO'
     await wait(evaluate, `/^#scenario\\/places\\/\\d+$/.test(location.hash) && !document.querySelector('#view p.reading')`, 300000);
     await step('2015-place', `document.querySelector('#view h1').textContent`);
     await evaluate(`document.querySelector('[data-compare]').click()`);
-    await wait(evaluate, `document.querySelectorAll('.compare > section').length === 2 && !document.querySelector('#view p.reading')`, 300000);
-    await step('both-place', `[...document.querySelectorAll('.compare > section')].map(s => s.querySelector('h1') ? s.querySelector('h1').textContent : s.textContent.slice(0, 80)).join(' | ')`);
+    await wait(evaluate, `document.querySelectorAll('.compare .pair canvas').length > 1 && !document.querySelector('#view p.reading')`, 300000);
+    await step('both-place', `[...document.querySelectorAll('.compare .pair h1, .compare .pair-title')].map(s => s.textContent).join(' | ')`);
     await evaluate(`location.hash = '#components/palettes'`);
-    await wait(evaluate, `document.querySelectorAll('.compare > section').length === 2`, 60000);
-    await step('both-palettes', `[...document.querySelectorAll('.compare > section')].map(s => s.textContent.slice(0, 80)).join(' | ')`);
+    await wait(evaluate, `!!document.querySelector('#view > p.note + div > h1')`, 60000);
+    await step('both-palettes', `document.querySelector('#view').textContent.slice(0, 160)`);
     await evaluate(`document.querySelector('[data-compare]').click()`);
     await evaluate(`document.querySelector('[data-edition="1996"]').click()`);
     await wait(evaluate, `!document.querySelector('.compare')`, 60000);

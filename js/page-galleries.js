@@ -121,30 +121,59 @@ function galleryVoice(id) {
   return `a Zoombini’s voice of kind ${kind} for ${ZB_TRAIT_SHORT.hair[hair - 1].toLowerCase()} hair and a ${ZB_TRAIT_SHORT.nose[nose - 1].toLowerCase()} nose`;
 }
 
+/* The pictures of some archives, as cards. */
+function galleryPictureCards(into, archives) {
+  const cards = [];
+  for (const { entry, arc } of archives) for (const { id } of arc.list('tBMP'))
+    if (!gallerySheet(entry.name, arc, id)) cards.push({ entry, arc, id, href: link(entry.name, 'tBMP', id), cap: `${entry.name} <b>${id}</b>` });
+  galleryCards(into, cards, (c, pic) => {
+    const f = decodeTbmp(c.arc.get('tBMP', c.id));
+    pic.appendChild(galleryThumb(f, paletteFor(c.entry, c.arc, c.id).pal, false));
+    pic.nextSibling.innerHTML += ` <span class="note">${f.width} × ${f.height}</span>`;
+  });
+}
+/* Their sprite sheets, each by its first sprite. */
+function gallerySheetCards(into, archives) {
+  const cards = [];
+  for (const { entry, arc } of archives) for (const { id } of arc.list('tBMP'))
+    if (gallerySheet(entry.name, arc, id)) cards.push({ entry, arc, id, href: link(entry.name, 'tBMP', id), cap: `${entry.name} <b>${id}</b>` });
+  galleryCards(into, cards, (c, pic) => {
+    const d = decodeBitmapResource(c.arc.get('tBMP', c.id));
+    const f = d.frames.find(x => x.width && x.height) || d.frames[0];
+    pic.appendChild(galleryThumb(f, paletteFor(c.entry, c.arc, c.id).pal, true));
+    pic.nextSibling.innerHTML += ` <span class="note">${plural(d.frames.length, 'sprite')}</span>`;
+  });
+}
+/* An archive's sounds as a table (only `ids` where given), and the listener for its play buttons. */
+function gallerySoundTable(entry, arc, ids = null) {
+  const cues = galleryCues(arc);
+  let html = '<table class="plain">';
+  for (const { id } of arc.list('\0SND')) {
+    if (ids && !ids.includes(id)) continue;
+    let secs = '';
+    try { const w = parseMohawkWave(arc.get('\0SND', id)); secs = (w.sampleCount / w.rate).toFixed(2) + ' s'; } catch (e) { secs = '?'; }
+    const by = cues.get(id) || [], voice = entry.name === 'ZOOMBINI' ? galleryVoice(id) : null;
+    html += `<tr><td><button class="play" data-arc="${entry.name}" data-id="${id}" title="Play">▶</button></td><td><a href="${link(entry.name, '\0SND', id)}">${id}</a></td><td class="num secs">${secs}</td>`
+      + `<td class="note">${voice ? esc(voice) : by.length ? 'cued by ' + by.slice(0, 4).map(c => `<a href="${link(entry.name, c.tag, c.id)}">${c.tag} ${c.id}</a>`).join(', ') + (by.length > 4 ? ` and ${by.length - 4} more` : '') : ''}</td></tr>`;
+  }
+  return html + '</table>';
+}
+function gallerySoundWire(into) {
+  into.addEventListener('click', e => {
+    const b = e.target.closest('button.play');
+    if (b) snoidPlaySound(b.dataset.arc, +b.dataset.id);
+  });
+}
+
 const ZB_GALLERIES = {
   pictures(view) {
     galleryHead(view, 'Pictures', 'Every picture that is not a sprite sheet. These include rooms, backgrounds, and the map.', 'Pictures');
-    const cards = [];
-    for (const { entry, arc } of openArchives()) for (const { id } of arc.list('tBMP'))
-      if (!gallerySheet(entry.name, arc, id)) cards.push({ entry, arc, id, href: link(entry.name, 'tBMP', id), cap: `${entry.name} <b>${id}</b>` });
-    galleryCards(view, cards, (c, pic) => {
-      const f = decodeTbmp(c.arc.get('tBMP', c.id));
-      pic.appendChild(galleryThumb(f, paletteFor(c.entry, c.arc, c.id).pal, false));
-      pic.nextSibling.innerHTML += ` <span class="note">${f.width} × ${f.height}</span>`;
-    });
+    galleryPictureCards(view, openArchives());
   },
 
   sheets(view) {
     galleryHead(view, 'Sprite sheets', 'Every sprite sheet. Each is shown by its first sprite. These include the snoids’ parts, the puzzles’ pieces, and the buttons.', 'Sheets');
-    const cards = [];
-    for (const { entry, arc } of openArchives()) for (const { id } of arc.list('tBMP'))
-      if (gallerySheet(entry.name, arc, id)) cards.push({ entry, arc, id, href: link(entry.name, 'tBMP', id), cap: `${entry.name} <b>${id}</b>` });
-    galleryCards(view, cards, (c, pic) => {
-      const d = decodeBitmapResource(c.arc.get('tBMP', c.id));
-      const f = d.frames.find(x => x.width && x.height) || d.frames[0];
-      pic.appendChild(galleryThumb(f, paletteFor(c.entry, c.arc, c.id).pal, true));
-      pic.nextSibling.innerHTML += ` <span class="note">${plural(d.frames.length, 'sprite')}</span>`;
-    });
+    gallerySheetCards(view, openArchives());
   },
 
   sounds(view) {
@@ -153,22 +182,10 @@ const ZB_GALLERIES = {
     for (const { entry, arc } of openArchives()) {
       const list = arc.list('\0SND');
       if (!list.length) continue;
-      const cues = galleryCues(arc);
-      html += `<details class="sec"><summary><b>${entry.name}</b> <span class="note">${esc(placeOf(entry.name))} · ${plural(list.length, 'sound')}</span></summary><table class="plain">`;
-      for (const { id } of list) {
-        let secs = '';
-        try { const w = parseMohawkWave(arc.get('\0SND', id)); secs = (w.sampleCount / w.rate).toFixed(2) + ' s'; } catch (e) { secs = '?'; }
-        const by = cues.get(id) || [], voice = entry.name === 'ZOOMBINI' ? galleryVoice(id) : null;
-        html += `<tr><td><button class="play" data-arc="${entry.name}" data-id="${id}" title="Play">▶</button></td><td><a href="${link(entry.name, '\0SND', id)}">${id}</a></td><td class="num">${secs}</td>`
-          + `<td class="note">${voice ? esc(voice) : by.length ? 'cued by ' + by.slice(0, 4).map(c => `<a href="${link(entry.name, c.tag, c.id)}">${c.tag} ${c.id}</a>`).join(', ') + (by.length > 4 ? ` and ${by.length - 4} more` : '') : ''}</td></tr>`;
-      }
-      html += '</table></details>';
+      html += `<details class="sec"><summary><b>${entry.name}</b> <span class="note">${esc(placeOf(entry.name))} · ${plural(list.length, 'sound')}</span></summary>${gallerySoundTable(entry, arc)}</details>`;
     }
     view.insertAdjacentHTML('beforeend', html);
-    view.addEventListener('click', e => {
-      const b = e.target.closest('button.play');
-      if (b) snoidPlaySound(b.dataset.arc, +b.dataset.id);
-    });
+    gallerySoundWire(view);
   },
 
   music(view) {

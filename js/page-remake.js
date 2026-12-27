@@ -407,7 +407,7 @@ const REMAKE_SCENARIO_PANES = {
     cat.scenes.forEach((p, i) => {
       const e = REMAKE_FILES.get('level' + i), open = e && e.sf;
       const monos = open ? e.sf.objects.filter(o => o.classId === 114).length : 0;
-      html += `<tr><td class="num">${i}</td><td>${open ? `<a href="#scenario/places/${i}">${esc(remakeSceneTitle(i))}</a>` : esc(remakeSceneTitle(i))}${zbCompareSceneMark(i)}</td><td>${open ? `<a href="${remakeLink(e.name)}">level${i}</a>` : `level${i} <span class="note">not open</span>`}</td><td class="num">${open ? e.sf.objects.length.toLocaleString() : ''}</td><td class="num">${open ? monos.toLocaleString() : ''}</td></tr>`;
+      html += `<tr><td class="num">${i}</td><td>${open ? `<a href="#scenario/places/${i}">${esc(remakeSceneTitle(i))}</a>` : esc(remakeSceneTitle(i))}</td><td>${open ? `<a href="${remakeLink(e.name)}">level${i}</a>` : `level${i} <span class="note">not open</span>`}</td><td class="num">${open ? e.sf.objects.length.toLocaleString() : ''}</td><td class="num">${open ? monos.toLocaleString() : ''}</td></tr>`;
     });
     view.innerHTML = html + '</table></div>';
   },
@@ -418,7 +418,7 @@ const REMAKE_SCENARIO_PANES = {
     for (const [key, P] of Object.entries(ZB_REMAKE_PUZZLES)) {
       const name = P.name.replace(/[^A-Za-z]/g, '').toLowerCase(), scene = scenes.findIndex(s => s.length > 4 && (name.includes(s) || s.includes(name.slice(0, 10))));
       html += `<details class="sec"><summary><b>${esc(P.name)}</b> <span class="note">${esc(key)}</span></summary>`
-        + P.levels.map((l, i) => `<p><b>Level ${i + 1}, ${esc(ZB_LEVELS[i])}.</b> ${l.map(esc).join(' ')} <span class="note">${esc(P.chances[i])}</span>${zbCompareLevelMark(key, i)}</p>`).join('')
+        + P.levels.map((l, i) => `<p><b>Level ${i + 1}, ${esc(ZB_LEVELS[i])}.</b> ${l.map(esc).join(' ')} <span class="note">${esc(P.chances[i])}</span></p>`).join('')
         + (P.differs && P.differs.length ? `<p><b>Against 1996.</b> ${P.differs.map(esc).join(' ')}</p>` : '')
         + (P.unread && P.unread.length ? `<p class="note">${P.unread.map(esc).join(' ')}</p>` : '')
         + `<p class="note">${scene >= 0 && REMAKE_FILES.has('level' + scene) ? `<a href="#scenario/places/${scene}">The scene</a> · ` : ''}<a href="#solve=${key}">The 1996 puzzle taken apart</a></p></details>`;
@@ -612,7 +612,7 @@ async function remakeNameTunes(view, list) {
   show();
   const head = document.createElement('p');
   head.className = 'note';
-  view.querySelector('details').before(head);
+  view.querySelector(':is(details,.pair)').before(head);
   const todo = list.filter(it => it.name && saved[it.name] === undefined);
   if (!todo.length) { head.textContent = 'Each tune has the name of the track it appears in. The tracks are from the soundtrack that comes with Steam’s copies.'; return; }
   const tracks = REMAKE_SOUNDTRACK.filter(f => /\.mp3$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
@@ -649,17 +649,33 @@ function remakeCards(d, items, draw) {
   });
 }
 
+function remakeTextureCards(d, items) {
+  remakeCards(d, items, async (c, pic, v) => {
+    pic.nextSibling.innerHTML += ` <span class="note">${v.m_Width} × ${v.m_Height}</span>`;
+    const canvas = await remakeTextureCanvas(c.entry, c.obj);
+    if (canvas) remakeThumb(pic, remakeCopy(canvas));
+    else pic.textContent = v.m_Width && v.m_Height ? 'not decoded' : 'no pixels';
+  });
+}
+function remakeAtlasCards(d, atlases) {
+  remakeCards(d, atlases.map(a => ({ ...a, name: a.path.split('/').pop() })), async (c, pic) => {
+    const canvas = await remakeTextureCanvas(c.entry, c.obj);
+    if (canvas) remakeThumb(pic, remakeCopy(canvas)); else pic.textContent = 'not decoded';
+  });
+}
+function remakeSpriteCards(d, items) {
+  remakeCards(d, items, async (c, pic) => {
+    const canvas = await remakeSpriteCanvas(c.entry, c.obj);
+    if (canvas) remakeThumb(pic, canvas); else pic.textContent = 'its texture is not open';
+  });
+}
+
 const REMAKE_GALLERIES = {
   async pictures(view) {
     await remakeCatalog();
     const list = remakeAll(28).filter(it => !isRemakeAtlas(it));
     remakeGalleryHead(view, 'Pictures', `${plural(list.length, 'texture')} in the remake’s files, grouped by their folder in Resources, or by the file they are in. The atlases of the uniSWF clips are under Sprite sheets.`);
-    remakeFolds(view, remakeGrouped(list), (d, items) => remakeCards(d, items, async (c, pic, v) => {
-      pic.nextSibling.innerHTML += ` <span class="note">${v.m_Width} × ${v.m_Height}</span>`;
-      const canvas = await remakeTextureCanvas(c.entry, c.obj);
-      if (canvas) remakeThumb(pic, remakeCopy(canvas));
-      else pic.textContent = v.m_Width && v.m_Height ? 'not decoded' : 'no pixels';
-    }));
+    remakeFolds(view, remakeGrouped(list), remakeTextureCards);
   },
 
   async sheets(view) {
@@ -672,18 +688,12 @@ const REMAKE_GALLERIES = {
       remakeFolds(view, groups, (d, [it], swfPath) => {
         const theirs = atlases.filter(a => a.path.startsWith(swfPath + '/'));
         d.insertAdjacentHTML('beforeend', `<p><a href="${remakeLink(it.entry.name, it.obj.pathId)}">${esc(swfPath.split('/').pop())}</a>, with ${plural(theirs.length, 'atlas', 'atlases')}.</p>`);
-        remakeCards(d, theirs.map(a => ({ ...a, name: a.path.split('/').pop() })), async (c, pic) => {
-          const canvas = await remakeTextureCanvas(c.entry, c.obj);
-          if (canvas) remakeThumb(pic, remakeCopy(canvas)); else pic.textContent = 'not decoded';
-        });
+        remakeAtlasCards(d, theirs);
       });
     }
     if (sprites.length) {
       view.insertAdjacentHTML('beforeend', '<h2 class="h">Sprites</h2>');
-      remakeFolds(view, remakeGrouped(sprites), (d, items) => remakeCards(d, items, async (c, pic) => {
-        const canvas = await remakeSpriteCanvas(c.entry, c.obj);
-        if (canvas) remakeThumb(pic, canvas); else pic.textContent = 'its texture is not open';
-      }));
+      remakeFolds(view, remakeGrouped(sprites), remakeSpriteCards);
     }
   },
 

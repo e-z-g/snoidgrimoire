@@ -34,27 +34,18 @@ function zbCompareOn() { return zbBothOpen() && localStorage.getItem(ZB_COMPARE_
 
 /* ---- marks in Both ---------------------------------------------------------- */
 
-/* A puzzle level's mark with Both on: the rule and the chances that
-   differ from the other game's, or are unsettled, by ZB_REMAKE_PUZZLES's
-   `same`. Empty with Both off, or where both are the same. */
+/* A puzzle level's mark in Both: the rule and the chances that differ
+   between the games, or are unsettled, by ZB_REMAKE_PUZZLES's `same`. Empty
+   where both are the same. */
 function zbCompareLevelMark(key, level) {
-  const P = zbCompareOn() && ZB_REMAKE_PUZZLES[key], s = P && P.same && P.same[level];
+  const P = ZB_REMAKE_PUZZLES[key], s = P && P.same && P.same[level];
   if (!s) return '';
   const words = [];
   for (const [v, what] of [[s[0], 'rule'], [s[1], 'chances']]) {
-    if (v === false) words.push(`The ${what} differ${what === 'rule' ? 's' : ''} in the other game.`);
-    else if (v === null) words.push(`Whether the ${what} ${what === 'rule' ? 'is' : 'are'} the same in the other game is unsettled.`);
+    if (v === false) words.push(`The ${what} differ${what === 'rule' ? 's' : ''}.`);
+    else if (v === null) words.push(`Whether the ${what} ${what === 'rule' ? 'is' : 'are'} the same is unsettled.`);
   }
   return words.length ? ` <span class="differs-mark">${words.join(' ')}</span>` : '';
-}
-
-/* The mark with Both on for a place with no scene of its name in the
-   remake, and for a scene with no place of its name in the 1996 game. */
-function zbComparePlaceMark(key) {
-  return zbCompareOn() && zbSceneOfPlace(key) == null ? ' <span class="differs-mark">No scene in the remake</span>' : '';
-}
-function zbCompareSceneMark(n) {
-  return zbCompareOn() && !zbPlaceOfScene(n) ? ' <span class="differs-mark">No place in the 1996 game</span>' : '';
 }
 
 /* The side list's figure with Both on: each game's count, with a mark
@@ -158,41 +149,6 @@ function zbEditionWire(nav) {
   });
   const c = nav.querySelector('[data-compare]');
   if (c) c.addEventListener('click', e => { e.preventDefault(); zbCompareToggle(); });
-}
-
-/* ---- side by side ----------------------------------------------------------- */
-
-/* Both games' panes for one Scenario or Components address, in two
-   columns, stacked on a phone. A pane one game lacks is a note. */
-async function zbCompareTab(view, t) {
-  await remakeCatalog();
-  view.innerHTML = '<div class="compare"><section></section><section></section></div>';
-  const cols = view.querySelectorAll('.compare > section');
-  const from = zbEdition();
-  ['1996', '2015'].forEach((e, i) => {
-    const col = cols[i], T = (e === '2015' ? ZB_REMAKE_TABS : ZB_TABS)[t.tab];
-    const label = `<p class="edition-head">${e === '1996' ? 'The 1996 game' : 'The 2015 remake'}</p>`;
-    const sub = T.subs.find(s => s[0] === t.sub);
-    if (!sub) { col.innerHTML = label + `<p class="note">The ${e === '1996' ? '1996 game' : 'remake'} has no ${esc(ZB_TABS[t.tab].subs.concat(ZB_REMAKE_TABS[t.tab].subs).find(s => s[0] === t.sub)[1])}.</p>`; return; }
-    let item = t.item;
-    if (item != null && e !== from) {
-      item = e === '2015' ? zbSceneOfPlace(item) : (zbPlaceOfScene(+item) || {}).key;
-      if (item == null) { col.innerHTML = label + `<p class="note">There is no ${e === '1996' ? 'place in the 1996 game' : 'scene in the remake'} named as this one is.</p>`; return; }
-      item = String(item);
-    }
-    const body = document.createElement('div');
-    col.innerHTML = label;
-    col.appendChild(body);
-    ZB_EDITION_HELD = e;
-    try {
-      const panes = e === '2015' ? (t.tab === 'scenario' ? REMAKE_SCENARIO_PANES : REMAKE_GALLERIES) : (t.tab === 'scenario' ? SCENARIO_PANES : ZB_GALLERIES);
-      const shown = panes[t.sub](body, item);
-      if (shown && shown.catch) shown.catch(err => { body.insertAdjacentHTML('beforeend', `<p class="bad">This could not be shown (${esc(err.message)}).</p>`); console.error(err); });
-    } catch (err) {
-      body.insertAdjacentHTML('beforeend', `<p class="bad">This could not be shown (${esc(err.message)}).</p>`);
-      console.error(err);
-    } finally { ZB_EDITION_HELD = null; }
-  });
 }
 
 /* ---- a screenshot in the other game ------------------------------------------ */

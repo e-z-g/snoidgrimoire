@@ -17,7 +17,7 @@ function roomPage(view, key) {
   if (!entry) { view.innerHTML = html + `<p class="warn">${key}.MHK is not open.</p>`; return; }
   if (!entry.bytes) {
     view.innerHTML = html + `<p class="note">${FETCHING.has(key) ? 'Fetching it from archive.org…' : `${key.toLowerCase()}.mhk has not been fetched from archive.org. <a id="roomFetch">Fetch it</a>.`}</p>`;
-    const again = () => { if (location.hash === `#scenario/places/${key}`) route(); };
+    const from = location.hash, again = () => { if (location.hash === from) route(); };
     if ($('roomFetch')) $('roomFetch').addEventListener('click', () => { ensureBytes(entry).then(again); again(); });
     return;
   }

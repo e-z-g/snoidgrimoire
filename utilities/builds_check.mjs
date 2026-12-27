@@ -214,20 +214,20 @@ else {
       }
       state.read = read;
       if (disc) {
-        // Both: a mark at each level whose rule or chances are not the same in the other game, in each column.
+        // Both: a row for each level, with one mark where the rule or the chances are not the same in the other game.
         await p.evaluate(`localStorage.setItem('snoidgrimoire-compare', '1')`);
         const pane = async (hash, expr) => {
           await p.evaluate(`location.hash = ${JSON.stringify(hash)}`);
           const t4 = Date.now();
           while (Date.now() - t4 < 60000) {
-            const v = await p.evaluate(`(() => { const s = document.querySelectorAll('.compare > section'); return s.length === 2 && s[0].querySelector('h1') && s[1].querySelector('h1') ? (${expr}) : null; })()`);
+            const v = await p.evaluate(`(() => { const c = document.querySelector('.compare'); return c && c.querySelector('h1') ? (${expr}) : null; })()`);
             if (v) return v;
             await new Promise(res => setTimeout(res, 300));
           }
           return null;
         };
-        state.levelMarks = await pane('#scenario/puzzles', `[...s].map(c => c.querySelectorAll('.differs-mark').length)`);
-        state.placeMarks = await pane('#scenario/places', `[...s].map(c => [...c.querySelectorAll('.differs-mark')].map(m => m.closest('td').textContent))`);
+        state.levelMarks = await pane('#scenario/puzzles', `(() => { const folds = [...c.querySelectorAll('details[data-puzzle]')]; if (folds.length < ZB_PUZZLES.size) return null; for (const d of folds) d.open = true; if (folds.some(d => d.children.length < 2)) return null; return { puzzles: folds.length, levels: [...c.querySelectorAll('.pair-title')].length, sides: [...c.querySelectorAll('.pair-title + .pair > section')].filter(s => s.textContent.length > 20).length, marks: c.querySelectorAll('.pair-title .differs-mark').length }; })()`);
+        state.placeMarks = await pane('#scenario/places', `(() => { const rows = [...c.querySelectorAll('.pair:not(.heads)')]; return rows.length < ZB_PLACES.length + 1 ? null : [1, 0].map(k => rows.filter(r => r.children[k].querySelector('.differs-mark')).map(r => r.children[1 - k].querySelector('a').textContent)); })()`);
         state.side = await pane('#components/sounds', `[...document.querySelectorAll('#side .arc')].map(a => a.textContent)`);
       }
       return { state };
@@ -246,8 +246,9 @@ else {
     if (disc) {
       const levels = Object.values(S.ZB_REMAKE_PUZZLES).reduce((n, P) => n + P.same.filter(([a, b]) => a !== true || b !== true).length, 0);
       console.log(`Both, levels marked ${JSON.stringify(st.levelMarks)} of ${levels} expected. Places and scenes marked ${JSON.stringify(st.placeMarks)}. Components ${JSON.stringify(st.side)}`);
-      if (!st.levelMarks || st.levelMarks[0] !== levels || st.levelMarks[1] !== levels) fail(`Both: the levels marked are ${JSON.stringify(st.levelMarks)}, not ${levels} in each game`);
-      if (!st.placeMarks || !st.placeMarks[0].some(t => /Zoombini Isle/.test(t)) || !st.placeMarks[1].length) fail(`Both: the places marked are ${JSON.stringify(st.placeMarks)}`);
+      const rows = 4 * Object.keys(S.ZB_REMAKE_PUZZLES).length;
+      if (!st.levelMarks || st.levelMarks.marks !== levels || st.levelMarks.levels < rows || st.levelMarks.sides < 2 * rows) fail(`Both: the levels are ${JSON.stringify(st.levelMarks)}, not ${rows} rows with both games and ${levels} marks`);
+      if (!st.placeMarks || st.placeMarks[0].join() !== 'Zoombini Isle' || !st.placeMarks[1].length) fail(`Both: the places marked are ${JSON.stringify(st.placeMarks)}`);
       if (!st.side || !st.side.some(t => /·/.test(t))) fail(`Both: no count in the side list is of both games (${JSON.stringify(st.side)})`);
     }
   }

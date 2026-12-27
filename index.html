@@ -165,10 +165,36 @@ audio { width: min(420px, 100%); }
 #views a.on { background: var(--raise); color: var(--text); }
 #views .editions { display: flex; gap: 2px; margin-left: 6px; padding-left: 6px; border-left: 1px solid var(--line); }
 #views .editions a { cursor: pointer; }
-.compare { display: flex; gap: 16px; align-items: flex-start; }
-.compare > section { flex: 1 1 0; min-width: 0; }
-.compare .edition-head { font-weight: bold; color: var(--dim); margin: 0 0 4px; }
-@media (max-width: 800px) { .compare { flex-direction: column; } }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; }
+.compare > .pair, .compare details > .pair { padding: 6px 0; border-top: 1px solid var(--line); }
+.compare .heads { position: sticky; top: -16px; z-index: 3; border: 0; border-bottom: 1px solid var(--line); background: var(--bg); font-weight: bold; color: var(--dim); }
+.compare > .heads + .pair { border-top: 0; }
+.pair > section { min-width: 0; overflow-wrap: anywhere; }
+.pair > section > :first-child { margin-top: 0; }
+.pair > section > p { margin: 4px 0; }
+.pair-title { font-weight: bold; margin: 12px 0 4px; }
+.pair-title + .pair { border-top: 0 !important; padding-top: 0; }
+.compare summary > .pair { padding: 0 0 2px 14px; }
+.compare .pair .cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 176px), 1fr)); }
+.compare .pair .ids { padding-left: 0; }
+.compare .pair canvas { max-width: 100%; height: auto; }
+.compare .pair .card .pic canvas { height: revert-layer; }
+.snoid-beside { margin: 0 0 10px; }
+.compare td.secs { white-space: nowrap; }
+.compare .pair figure { margin: 0 0 12px; }
+.compare .untitled h1, .compare .untitled h2 { display: none; }
+@media (max-width: 760px) {
+  .pair { column-gap: 12px; }
+  .compare .heads { top: -12px; }
+  /* a table's row is as wide as its side, and its cells go on to a second line */
+  .compare .pair table.plain, .compare .pair table.plain tbody { display: block; }
+  .compare .pair table.plain tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding: 3px 0; }
+  .compare .pair table.plain td, .compare .pair table.plain th { padding: 0; min-width: 0; }
+  .compare .pair table.plain td:empty { display: none; }
+}
+.compare .strings p b, .compare .strings p i { font: inherit; }
+.compare .strings p b { font-weight: bold; color: inherit; margin: 0; }
+.compare .strings p i { font-style: italic; }
 
 /* ---- the map ---- */
 #journey { flex: 1; display: flex; min-height: 0; }
@@ -576,5 +602,6 @@ ol.sols li p { margin: 3px 0; color: var(--text); font-size: 13px; }
 <script src="js/page-shot.js"></script>
 <script src="js/page-remake-shot.js"></script>
 <script src="js/page-compare.js"></script>
+<script src="js/page-compare-rows.js"></script>
 </body>
 </html>
