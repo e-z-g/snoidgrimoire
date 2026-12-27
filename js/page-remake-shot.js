@@ -54,6 +54,22 @@ function remakeShotPixels(c) {
   return { rgba: c.getContext('2d').getImageData(0, 0, c.width, c.height).data, width: c.width, height: c.height };
 }
 
+/* Hotel Dimensia's four backgrounds. They are prefabs, put in by its code. */
+const REMAKE_HOTEL_LOOKS = [
+  { near: false, narrow: false, level: null, prefab: 'zmb_hoteldimensia_bg_intro' }, { near: true, narrow: false, level: 1, prefab: 'zmb_hoteldimensia_easy_bg_level1' },
+  { near: true, narrow: false, level: 2, prefab: 'zmb_hoteldimensia_easy_bg_level2' }, { near: true, narrow: true, level: 4, prefab: 'zmb_hoteldimensia_bg_hard' },
+];
+
+/* A scene for the reader: with one of REMAKE_HOTEL_LOOKS where `look` is its
+   number, and otherwise as in the file. */
+async function remakeShotScene(n, look) {
+  const scene = await remakeScene('level' + n);
+  if (look == null) return scene;
+  const hotel = REMAKE_HOTEL_LOOKS[look], context = await zbStageContext(), at = context.asset('hoteldimensia/' + hotel.prefab, 1);
+  const tree = await zbRemakeTree(at.file, context.api, context.layers, at.pathId), items = await zbRemakeTreeItems(tree, tree.tops[0]);
+  return { ...scene, hotel, items: zbRemakeSorted([...items.map(it => ({ ...it, foreign: true })), ...scene.items]) };
+}
+
 /* Every scene drawn REMAKE_SHOT_SMALL high, those that draw anything. */
 async function remakeShotScenes(note) {
   if (REMAKE_SHOT_SCENES) return REMAKE_SHOT_SCENES;
@@ -63,6 +79,9 @@ async function remakeShotScenes(note) {
     const entry = REMAKE_FILES.get('level' + n);
     if (!entry || !entry.sf) continue;
     note(`Drawing scene ${n + 1} of ${cat.scenes.length} to compare…`);
+    const hotel = (zbPlaceOfScene(n) || {}).key === 'HOTEL';
+    if (hotel) for (const look of REMAKE_HOTEL_LOOKS.keys()) out.push({ n, look, img: await remakeRasterScene(await remakeShotScene(n, look), REMAKE_SHOT_SMALL) });
+    if (hotel) continue;
     let img;
     try { img = await remakeRasterScene(await remakeScene(entry.name), REMAKE_SHOT_SMALL); } catch (e) { console.error(e); continue; }
     // A scene that draws nothing at its opening (a menu, a loader) is left out.
@@ -172,7 +191,7 @@ async function remakeShotTake(file) {
     const place = zbRemakeShotPlace(img.rgba, img.width, img.height, scenes);
     const best = place.ranked[0];
     // The scene again at its full height, for the Zoombinis.
-    const scene = await remakeScene('level' + best.n);
+    const scene = await remakeShotScene(best.n, best.look);
     // Stone Rise starts with every stone bare, not with the file's placeholders.
     let full = await remakeRasterScene(scene.floor ? { ...scene, items: zbRemakeFloorItems(scene, { tiles: [] }) } : scene);
     const { img: shot, f: shrunk } = zbRemakeShotSmaller({ rgba: place.trim.rgba, width: place.trim.width, height: place.trim.height });

@@ -83,9 +83,10 @@ function zbRemakeShotSlide(shotImg, sceneSmall, spans, step = 1, bounds = null) 
 }
 
 /* The scene a screenshot shows. `rgba`, `width` and `height` are the
-   screenshot; `scenes` an array of { n, img } with img a scene's drawing
-   ({ rgba, width, height }). Returns the scenes ranked, each
-   { n, score, x0, y0, scale } mapping a screenshot pixel to the scene's,
+   screenshot; `scenes` an array of { n, look, img } with img a scene's drawing
+   ({ rgba, width, height }) and `look` which of its backgrounds is on, where
+   it has more than one. Returns the scenes ranked, each
+   { n, look, score, x0, y0, scale } mapping a screenshot pixel to the scene's,
    with `trim` the bars cut off. */
 function zbRemakeShotPlace(rgba, width, height, scenes, opts = {}) {
   const trim = zbShotTrim(rgba, width, height, 0.4);
@@ -94,10 +95,10 @@ function zbRemakeShotPlace(rgba, width, height, scenes, opts = {}) {
   const spans = [];
   for (let s = 1; s >= 0.4; s -= 0.04) spans.push(+s.toFixed(3));
   const ranked = [];
-  for (const { n, img } of scenes) {
+  for (const { n, look, img } of scenes) {
     const small = zbRemakeShotShrink(img, 0, 0, img.width, img.height, coarseW, Math.round(coarseW * img.height / img.width));
     const fit = zbRemakeShotSlide(shotImg, small, spans);
-    if (fit) ranked.push({ n, img, coarse: fit });
+    if (fit) ranked.push({ n, look, img, coarse: fit });
   }
   ranked.sort((a, b) => b.coarse.score - a.coarse.score);
   const out = [];
@@ -109,9 +110,9 @@ function zbRemakeShotPlace(rgba, width, height, scenes, opts = {}) {
     const cx = r.coarse.dx * k, cy = r.coarse.dy * k;
     const fit = zbRemakeShotSlide(shotImg, big, near, 1, { x0: Math.floor(cx - 2 * k), x1: Math.ceil(cx + 2 * k), y0: Math.floor(cy - 2 * k), y1: Math.ceil(cy + 2 * k) }) || r.coarse;
     const unit = img.width / big.w;
-    out.push({ n: r.n, score: fit.score, coarse: r.coarse.score, x0: fit.dx * unit, y0: fit.dy * unit, scale: fit.w * unit / shotImg.width });
+    out.push({ n: r.n, look: r.look, score: fit.score, coarse: r.coarse.score, x0: fit.dx * unit, y0: fit.dy * unit, scale: fit.w * unit / shotImg.width });
   }
-  for (const r of ranked.slice(out.length)) out.push({ n: r.n, score: null, coarse: r.coarse.score });
+  for (const r of ranked.slice(out.length)) out.push({ n: r.n, look: r.look, score: null, coarse: r.coarse.score });
   out.sort((a, b) => (b.score ?? -2) - (a.score ?? -2));
   return { trim, ranked: out };
 }

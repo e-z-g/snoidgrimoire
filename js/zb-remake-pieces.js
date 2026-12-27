@@ -342,9 +342,12 @@ const ZB_REMAKE_LAY = {
       if (!pressed.has(i)) return;
       take(stage.find('Background/Active', holder));
       take(stage.find(t.shown, overlay));
-      take(stage.find(i < ZB_PIZZA_SUNDAE_FROM ? 'PizzaBase' : 'SundaeBase', overlay));
     });
-    stage.items.push(...items.filter(it => keep.has(it.go)));
+    // From level 2 the screen and every meal have a pizza and an ice cream, even one with no topping.
+    const both = P.level > 1;
+    take(stage.find('PizzaBase', overlay));
+    if (both) take(stage.find('SundaeBase', overlay));
+    stage.items.push(...zbRemakeButtonsMoved(stage, items.filter(it => keep.has(it.go)), slots));
 
     const trolls = ['Arno', 'Willa', 'Shyler'], here = ZB_PIZZA_LEVELS[P.level - 1].trolls;
     trolls.forEach((name, i) => { if (i >= here) stage.drop(stage.find('Trolls/' + name)); });
@@ -356,11 +359,11 @@ const ZB_REMAKE_LAY = {
       const w = meal.where < 0 ? 3 : meal.where, slot = places[w][used[w]++];
       if (!slot) continue;
       if (meal.unread && meal.unread.length) unread++;
-      const has = new Set(meal.meal), sundae = meal.meal.some(i => i >= ZB_PIZZA_SUNDAE_FROM), pizza = !sundae || meal.meal.some(i => i < ZB_PIZZA_SUNDAE_FROM);
+      const has = new Set(meal.meal);
       const without = new Set(ZB_REMAKE_TOPPINGS.filter((t, i) => !has.has(i)).map(t => t.part));
-      if (!sundae) without.add('icecream_base_mc');
-      if (!pizza) without.add('pizza_base_mc');
-      const drawn = await stage.put(prefab, top, { at: slot.m, z: slot.z + slot.m[5] * 1e-3 });
+      if (!both) without.add('icecream_base_mc');
+      // The slot gives the meal's place. Its size is another one.
+      const drawn = await stage.put(prefab, top, { at: zbRemakeAt(slot.m[4], slot.m[5]), z: slot.z + slot.m[5] * 1e-3 });
       for (const it of drawn) if (it.kind === 'clip') Object.assign(it, { label: 'visible', frame: 0, without });
     }
     const n = P.meals.length, words = P.meals.some(m => m.meal.includes(0)) || slots.includes(0) ? ' The remake has no olives and no cherry. Here pineapple is for olives, and sprinkles are for the cherry.' : '';
@@ -378,7 +381,7 @@ const ZB_REMAKE_LAY = {
     for (const row of stage.find(high ? 'Canvas/Small' : 'Canvas/Large').kids) for (const column of row.kids) cells.push(...column.kids);
     for (const m of P.marks) {
       const n = cells[m.cell];
-      if (m.dots) stage.items.push({ ...await zbRemakeImage(stage.api, stage.target(wall[`_${high ? 'small' : 'large'}${m.dots}`]), n.m, n.rect, n.canvas, null), go: n.go, name: n.name, z: n.z });
+      if (m.dots) stage.items.push({ ...await zbRemakeImage(stage.api, stage.target(wall[`_${high ? 'small' : 'large'}${m.dots}`]), n.m, n.rect, n.canvas, null, true), go: n.go, name: n.name, z: n.z });
     }
     const prefab = await stage.prefab(stage.target(balls._mudballPrefab));
     for (const s of P.shots) {
@@ -569,6 +572,18 @@ const ZB_REMAKE_TOPPINGS = [
   { button: 'Cheese', shown: 'Cheese', part: 'cheese_mc' }, { button: 'Sprinkles', shown: 'Sprinkles', part: 'extras_mc' },
   { button: 'Whip', shown: 'Whip', part: 'cream_mc' }, { button: 'Fudge', shown: 'Fudge', part: 'chocolate_mc' },
 ];
+
+/* The items of Pizza Pass's machine with its buttons where they are in play.
+   Each of the two columns of buttons is centered on its panel, and with
+   fewer buttons than in the file it is lower by half of each one missing. */
+function zbRemakeButtonsMoved(stage, items, slots) {
+  const by = new Map();
+  for (const list of [[0, 1, 2, 3, 4], [6, 5, 7]]) {
+    const holders = list.map(i => stage.find(ZB_REMAKE_TOPPINGS[i].button + 'Holder')), down = (holders[0].m[5] - holders[1].m[5]) / 2 * list.filter(i => !slots.includes(i)).length;
+    for (const h of holders) (function walk(n) { by.set(n.go, down); n.kids.forEach(walk); })(h);
+  }
+  return items.map(it => (by.get(it.go) ? { ...it, matrix: zbSceneMul([1, 0, 0, 1, 0, -by.get(it.go)], it.matrix) } : it));
+}
 
 /* A pairing of two graphs' nodes under which the same nodes are neighbors,
    or null. Each graph is a list of neighbor lists. Of several pairings it is

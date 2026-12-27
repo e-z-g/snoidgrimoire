@@ -344,7 +344,7 @@ async function remakeSceneSteps(scene, H, pixels) {
       let m = it.matrix;
       if (it.flipX) m = zbSceneMul(m, [-1, 0, 0, 1, 0, 0]);
       if (it.flipY) m = zbSceneMul(m, [1, 0, 0, -1, 0, 0]);
-      steps.push([{ canvas: parts.canvas, img: parts.img, src: { x: q.src[0], y: q.src[1], w: q.src[2], h: q.src[3] }, alpha: it.color ? it.color.a : 1, blend: 0,
+      steps.push([{ canvas: parts.canvas, img: parts.img, src: { x: q.src[0], y: q.src[1], w: q.src[2], h: q.src[3] }, alpha: it.color ? it.color.a : 1, dim: it.dim, blend: 0,
         matrix: zbSceneMul(m, [(x1 - x0) / q.src[2], 0, 0, -(y1 - y0) / q.src[3], x0, y1]) }]);
     } else {
       const swf = await remakeSwf(it.swf);

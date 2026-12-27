@@ -42,8 +42,10 @@ class ZbRemakeSight {
      A look is { items, ... }, its items drawn over the scene as it is so
      far. Returns [{ look, off, steps }], off the mean difference at the
      pixels where the looks are unlike, with `seen` how many of those there
-     are and `lead` how much further the second is than the first. */
-  async choose(looks, { least = 8 } = {}) {
+     are and `lead` how much further the second is than the first. With
+     `flat`, a number of pixels, the middle difference that far around a
+     pixel is taken off first, so smooth light over the piece is left out. */
+  async choose(looks, { least = 8, flat = 0 } = {}) {
     const { width: W, height: H } = this.shot, all = [];
     let x0 = W, y0 = H, x1 = 0, y1 = 0;
     for (const look of looks) {
@@ -66,7 +68,9 @@ class ZbRemakeSight {
     const drawn = all.map(steps => { const p = zbRasterNew(w, h); p.acc.set(under.acc); zbRasterSteps(p, steps, shift); return p.acc; });
     const px = this.shot.rgba, [[ra, rb], [ga, gb], [ba, bb]] = this.gain, first = drawn[0], cap = this.cap;
     let seen = 0;
-    for (let i = 0; i < w * h; i++) {
+    if (flat) {
+      seen = this.flatly(drawn, out, { x0, y0, w, h, least, flat });
+    } else for (let i = 0; i < w * h; i++) {
       const o = 4 * i, at = (y0 + ((i / w) | 0)) * W + x0 + i % w;
       if (this.hidden && this.hidden[at]) continue;
       let unlike = 0;
@@ -85,6 +89,34 @@ class ZbRemakeSight {
     for (const q of out) q.off /= seen || 1;
     out.sort((a, b) => a.off - b.off);
     return Object.assign(out, { seen, lead: out.length > 1 ? out[1].off - out[0].off : 0 });
+  }
+
+  /* The sums of `choose` with `flat`. */
+  flatly(drawn, out, { x0, y0, w, h, least, flat }) {
+    const px = this.shot.rgba, W = this.shot.width, on = new Uint8Array(w * h), first = drawn[0];
+    let seen = 0;
+    for (let i = 0; i < w * h; i++) {
+      if (this.hidden && this.hidden[(y0 + ((i / w) | 0)) * W + x0 + i % w]) continue;
+      for (let k = 1; k < drawn.length && !on[i]; k++) if (Math.abs(drawn[k][4 * i] - first[4 * i]) + Math.abs(drawn[k][4 * i + 1] - first[4 * i + 1]) + Math.abs(drawn[k][4 * i + 2] - first[4 * i + 2]) > least) on[i] = 1;
+      seen += on[i];
+    }
+    const sum = new Float64Array((w + 1) * (h + 1)), e = new Float32Array(w * h);
+    for (let k = 0; k < drawn.length; k++) for (let c = 0; c < 3; c++) {
+      const [a, b] = this.gain[c], d = drawn[k];
+      for (let y = 0; y < h; y++) for (let x = 0, row = 0; x < w; x++) {
+        const i = y * w + x;
+        row += e[i] = a * d[4 * i + c] + b - px[4 * ((y0 + y) * W + x0 + x) + c];
+        sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1] + row;
+      }
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (!on[i]) continue;
+        const xa = Math.max(0, x - flat), xb = Math.min(w, x + flat + 1), ya = Math.max(0, y - flat), yb = Math.min(h, y + flat + 1);
+        const mid = (sum[yb * (w + 1) + xb] - sum[ya * (w + 1) + xb] - sum[yb * (w + 1) + xa] + sum[ya * (w + 1) + xa]) / ((xb - xa) * (yb - ya)), v = Math.abs(e[i] - mid);
+        out[k].off += v < this.cap / 3 ? v : this.cap / 3;
+      }
+    }
+    return seen;
   }
 
   /* Put a look into the scene. */

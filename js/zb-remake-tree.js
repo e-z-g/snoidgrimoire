@@ -146,8 +146,10 @@ async function zbRemakeTreeItems(tree, node, { on = null, at = null, z = null } 
 }
 
 /* A sprite stretched over a rectangle of a Canvas, as an item. */
-async function zbRemakeImage(api, sprite, m, rect, canvas, color) {
+async function zbRemakeImage(api, sprite, m, rect, canvas, color, native = false) {
   const s = await api.read(sprite.file, sprite.pathId), ppu = s.m_PixelsToUnits, w = s.m_Rect.width / ppu, h = s.m_Rect.height / ppu;
+  // With `native` the picture is at its sprite's size, around the middle of the rectangle.
+  if (native) rect = { x: rect.x + (rect.w - s.m_Rect.width) / 2, y: rect.y + (rect.h - s.m_Rect.height) / 2, w: s.m_Rect.width, h: s.m_Rect.height };
   return { kind: 'sprite', ...sprite, color: color || null, flipX: false, flipY: false, ui: true, layer: canvas.layer, order: canvas.order,
     matrix: zbSceneMul(m, [rect.w / w, 0, 0, rect.h / h, rect.x + rect.w * s.m_Pivot.x, rect.y + rect.h * s.m_Pivot.y]) };
 }

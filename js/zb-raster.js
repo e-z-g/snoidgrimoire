@@ -110,7 +110,7 @@ function zbRasterStep(pic, s, M) {
   const tx0 = Math.max(0, Math.floor(s.src.x / scale)), ty0 = Math.max(0, Math.floor(s.src.y / scale));
   const tx1 = Math.min(TW - 1, Math.max(tx0, Math.ceil((s.src.x + sw) / scale) - 1));
   const ty1 = Math.min(TH - 1, Math.max(ty0, Math.ceil((s.src.y + sh) / scale) - 1));
-  const alpha = s.alpha, add = s.blend === 1;
+  const alpha = s.alpha, add = s.blend === 1, dim = s.dim ?? 1;
   const t = [0, 0, 0, 0];
   const texel = (x, y, w) => {
     const o = 4 * (y * TW + x);
@@ -140,6 +140,7 @@ function zbRasterStep(pic, s, M) {
       t[0] = t[1] = t[2] = t[3] = 0;
       texel(xa, ya, (1 - fx) * (1 - fy)); texel(xb, ya, fx * (1 - fy));
       texel(xa, yb, (1 - fx) * fy); texel(xb, yb, fx * fy);
+      if (dim !== 1) { t[0] *= dim; t[1] *= dim; t[2] *= dim; }
       const k = alpha * cover, sa = t[3] * k;
       if (sa <= 0) continue;
       const o = 4 * (py * W + px);
