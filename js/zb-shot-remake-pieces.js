@@ -114,6 +114,20 @@ const ZB_REMAKE_READ = {
   },
 };
 
+/* The places in the Stone Cold Caves, [{ cave, slot, at }], `at` in the world. */
+async function zbRemakeCavePlaces(stage) {
+  const places = [];
+  for (const [cave, name] of ['UpperLeft', 'UpperRight', 'LowerLeft', 'LowerRight'].entries()) (await stage.slots(name + 'CaveSlots')).forEach((at, slot) => places.push({ cave, slot, at }));
+  return places;
+}
+
+/* The places in the screenshot for zbRemakeShotZoombinis's `stands`, or null.
+   They are for the Stone Cold Caves, where each Zoombini is half behind the
+   next. */
+async function zbRemakeShotStands({ key, sight }) {
+  return key === 'TUNNELS' ? (await zbRemakeCavePlaces(sight.stage)).map(p => sight.toShot(...p.at)) : null;
+}
+
 /* Each Zoombini put in its place in the state. A Zoombini's `world` is its
    place in the remake's world. */
 const ZB_REMAKE_SEAT = {
@@ -126,9 +140,7 @@ const ZB_REMAKE_SEAT = {
     P.crossing = zoombinis.filter(z => !seats.includes(z));
   },
   async TUNNELS({ stage }, P, zoombinis) {
-    const places = [];
-    for (const [cave, name] of ['UpperLeft', 'UpperRight', 'LowerLeft', 'LowerRight'].entries()) (await stage.slots(name + 'CaveSlots')).forEach((at, slot) => places.push({ cave, slot, at }));
-    const seats = zbRemakeSeated(zoombinis, places.map(p => p.at), 90);
+    const places = await zbRemakeCavePlaces(stage), seats = zbRemakeSeated(zoombinis, places.map(p => p.at), 90);
     seats.forEach((z, i) => { if (z) { z.where = { cave: places[i].cave, slot: places[i].slot }; P.through[places[i].cave].push(z); } });
     P.waiting = zoombinis.filter(z => !seats.includes(z));
   },

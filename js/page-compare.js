@@ -303,6 +303,10 @@ function zbRemakeDrawZoombini(g, parts, pose, t, x, y, k, flip) {
   g.setTransform(1, 0, 0, 1, 0, 0);
 }
 
+/* In a screenshot under about 0.7 of the scene's size the pieces are a few
+   pixels across. Some of them are misread. */
+const ZB_SMALL_SHOT = 1.4;
+
 /* A remake reading drawn in the 1996 place's picture. */
 async function zbShotIn1996(r) {
   await remakeCatalog();
@@ -319,7 +323,7 @@ async function zbShotIn1996(r) {
   if (drawn) {
     const colors = paletteFor(home, arc, drawn.picture).pal;
     return { canvas: indexedCanvas({ width: ZB_SHOT_W, height: ZB_SHOT_H, pixels: drawn.pixels }, drawn.shade ? drawn.shade(colors) : colors, false),
-      title: place.name, link: `#scenario/places/${place.key}`, note: drawn.note + (drawn.left ? ` The drawing leaves out ${plural(drawn.left, 'Zoombini')} because every waiting spot is taken.` : '') };
+      title: place.name, link: `#scenario/places/${place.key}`, note: drawn.note + (r.fit.scale > ZB_SMALL_SHOT ? ' The screenshot is small. Some pieces can be wrong or missing.' : '') + (drawn.left ? ` The drawing leaves out ${plural(drawn.left, 'Zoombini')} because every waiting spot is taken.` : '') };
   }
   const pic = zbPlacePicture(arc, place.key, 1), pal = paletteFor(home, arc, pic.palette).pal;
   const c = document.createElement('canvas');

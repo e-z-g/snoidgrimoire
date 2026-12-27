@@ -201,7 +201,12 @@ function zbRemakeShotSkin(part) {
    crowd of three at the Allergic Cliffs (20 December 2026), the one at the
    back read at 0.30 of the clips where the band is at 0.46, with the wrong
    hair and feet, and that put the one in front of it on the wrong side.
-   With `opts.hold` false that step is left out. Returns [{ x, y, k, flip,
+   With `opts.hold` false that step is left out. `opts.stands` is a list of
+   places, in screenshot pixels, where the Zoombinis stand close behind one
+   another, as in the Stone Cold Caves, from the back to the front. A
+   Zoombini is tried at each before the search, the one that explains most
+   first, and the hair of two neighbors is tried together. `opts.trace` is a
+   function given a line of text for each place tried. Returns [{ x, y, k, flip,
    pose, traits: { hair, eyes, nose, feet }, margins, gain }], x and y the
    origin in the screenshot, k the size against
    the clips' pixels, a margin how far the next value of a trait fit worse,
@@ -294,10 +299,19 @@ function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
     }
   };
   const all = { x0: 0, y0: 0, x1: W, y1: H };
+  // From the back to the front. Among opts.stands a later place is in front of
+  // an earlier one in its row, whatever their heights.
+  const standOf = z => { let near = 30 * z.k, at = -1; (opts.stands || []).forEach(([X, Y], i) => { const d = Math.hypot(z.x - X, z.y - Y); if (d < near) { near = d; at = i; } }); return at; };
+  const depth = (a, b) => {
+    const k = a.k || b.k || K0, i = standOf({ k, ...a }), j = standOf({ k, ...b });
+    return i >= 0 && j >= 0 && Math.abs(a.y - b.y) < 20 * k ? i - j : a.y - b.y;
+  };
+  let over = []; // the Zoombinis in front of the one being fitted, at a place in opts.stands
   const score = (z, B, base) => {
     const bw = B.x1 - B.x0, bh = B.y1 - B.y0, c = new Float32Array(bw * bh * 3);
     for (let y = 0; y < bh; y++) c.set(base.subarray(3 * ((y + B.y0) * W + B.x0), 3 * ((y + B.y0) * W + B.x1)), 3 * y * bw);
     if (z) draw(c, z, B);
+    for (const q of over) draw(c, q, B);
     let s = 0;
     for (let y = 0; y < bh; y += 2) for (let x = (y >> 1) & 1; x < bw; x += 2) {
       const i = 4 * ((y + B.y0) * W + x + B.x0), j = 3 * (y * bw + x);
@@ -333,8 +347,9 @@ function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
     const z = z0 ? { ...z0, traits: { ...z0.traits } } : { x: X, y: Y, k: k0, flip: false, pose: poses[0], traits: { feet: 0, eyes: 0, nose: 0, hair: 0 } };
     const resized = hold && z0 && hold !== z0.k;
     if (hold) z.k = hold;
+    // A cap or a ponytail goes up to 170 above the place, past the usual box.
     const K = z.k;
-    const B = { x0: Math.max(0, Math.round(z.x - 70 * K)), y0: Math.max(0, Math.round(z.y - 120 * K)), x1: Math.min(W, Math.round(z.x + 70 * K)), y1: Math.min(H, Math.round(z.y + 60 * K)) };
+    const B = { x0: Math.max(0, Math.round(z.x - 70 * K)), y0: Math.max(0, Math.round(z.y - (z.stands ? 175 : 120) * K)), x1: Math.min(W, Math.round(z.x + 70 * K)), y1: Math.min(H, Math.round(z.y + 60 * K)) };
     const sc = () => score(z, B, base);
     let cur = sc();
     const margins = {};
@@ -374,7 +389,7 @@ function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
     if (joint) {
       const headOf = () => sized(`${z.pose}/zmb_feet_${z.traits.feet}_head`, z.k, z.flip), h0 = headOf(), x0 = z.x, y0 = z.y;
       let best = null;
-      if (h0) for (const pose of poses) for (let feet = 0; feet < 5; feet++) {
+      if (h0) for (const pose of z.stands ? poses.slice(0, 3) : poses) for (let feet = 0; feet < 5; feet++) {
         z.traits.feet = feet; z.pose = pose;
         const h = headOf();
         if (!h) continue;
@@ -391,7 +406,8 @@ function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
     for (let round = 0; round < 4; round++) {
       tryAll('flip', [false, true]);
       if (!hold) tryAll('k', [z.k, Math.round(z.k * 0.92 * 50) / 50, Math.round(z.k * 1.08 * 50) / 50]);
-      if (round > 0) tryAll('pose', poses, [-8, -4, 0, 4, 8].map(d => Math.round(d * z.k)));
+      // One at a place in opts.stands is at rest, so only the first poses, which are standing ones, are for it.
+      if (round > 0) tryAll('pose', z.stands ? poses.slice(0, 3) : poses, [-8, -4, 0, 4, 8].map(d => Math.round(d * z.k)));
       for (const t of ['feet', 'hair', 'eyes', 'nose']) {
         const res = tryAll(t, [0, 1, 2, 3, 4], t === 'feet' ? [-16, -12, -8, -4, 0, 4, 8, 12, 16, 24].map(d => Math.round(d * z.k)) : [0]);
         margins[t] = Math.round(res[1][0] - res[0][0]);
@@ -430,12 +446,78 @@ function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
       places = null;
     }
   }
+  // The share of a Zoombini that shows, and the middle error of what shows with it and without it.
+  const shows = (z, base) => {
+    const B = { x0: Math.max(0, Math.round(z.x - 70 * z.k)), y0: Math.max(0, Math.round(z.y - 175 * z.k)), x1: Math.min(W, Math.round(z.x + 70 * z.k)), y1: Math.min(H, Math.round(z.y + 60 * z.k)) }, bw = B.x1 - B.x0;
+    const none = new Float32Array(bw * (B.y1 - B.y0) * 3).fill(-1000), own = none.slice(), front = none.slice(), err = [[], []];
+    draw(own, z, B);
+    for (const q of over) draw(front, q, B);
+    let drawn = 0;
+    for (let i = 0; i < own.length; i += 3) {
+      if (own[i] < -50) continue;
+      drawn++;
+      if (front[i] !== -1000) continue;
+      const x = B.x0 + (i / 3) % bw, y = B.y0 + Math.floor(i / 3 / bw), o = y * W + x, off = c => Math.abs(px[4 * o] - c(0)) + Math.abs(px[4 * o + 1] - c(1)) + Math.abs(px[4 * o + 2] - c(2));
+      err[0].push(off(k => own[i + k])); err[1].push(off(k => base[3 * o + k]));
+    }
+    const middle = l => l.sort((a, b) => a - b)[l.length >> 1];
+    return { share: err[0].length / Math.max(1, drawn), with: middle(err[0]), without: middle(err[1]) };
+  };
+  // Zoombinis at known places, which the search over skin leaves out where
+  // each is half behind the next, as in the Stone Cold Caves. The place that
+  // explains the most is read first, and the rest again with it drawn.
+  const inFront = z => out.filter(q => depth(q, z) > 0), behind = z => { const base = new Float32Array(bg); for (const q of [...out].sort(depth)) if (depth(q, z) <= 0) draw(base, q, all); return base; };
+  if (opts.stands && out.length) {
+    const ks = out.map(z => z.k).sort((a, b) => a - b), k = ks[ks.length >> 1];
+    for (let more = true; more;) {
+      more = false;
+      let best = null;
+      for (const [X, Y] of opts.stands) {
+        if (out.some(q => Math.hypot(q.x - X, q.y - Y) < 14 * k)) continue;
+        const at = { x: X, y: Y }, base = behind(at);
+        over = inFront(at);
+        const z = fit(X, Y, base, { x: Math.round(X), y: Math.round(Y), k, stands: true, flip: false, pose: poses[0], traits: { feet: 0, eyes: 0, nose: 0, hair: 0 } }, null, k), s = shows(z, base);
+        if (opts.trace) opts.trace(JSON.stringify({ X: Math.round(X), Y: Math.round(Y), x: z.x, y: z.y, k, gain: +z.gain.toFixed(1), ...s, traits: z.traits, flip: z.flip, pose: z.pose }));
+        over = [];
+        if (z.gain < least / 2 || s.share < 0.15 || s.without < 60 || s.with > 0.55 * s.without || out.some(q => Math.hypot(q.x - z.x, q.y - z.y) < 14 * k)) continue;
+        if (!best || z.gain > best.gain) best = z;
+      }
+      if (best) { out.push(best); more = true; }
+    }
+  }
+  // One found at a place in opts.stands is fitted again with those in front of it drawn too.
+  const after = i => (out[i].stands ? out.slice(i + 1) : []);
+  // The hair of two neighbors there, tried together. The hair of one is on
+  // the head of the next, so the wrong one can have it.
+  const pairs = () => {
+    for (let j = 1; j < out.length; j++) {
+      for (let i = 0; i < j; i++) {
+        const a = out[i], b = out[j], k = a.k;
+        if (!(a.stands || b.stands) || Math.hypot(a.x - b.x, a.y - b.y) > 110 * k) continue;
+        const B = { x0: Math.max(0, Math.round(Math.min(a.x, b.x) - 70 * k)), y0: Math.max(0, Math.round(Math.min(a.y, b.y) - 175 * k)), x1: Math.min(W, Math.round(Math.max(a.x, b.x) + 70 * k)), y1: Math.min(H, Math.round(Math.max(a.y, b.y) + 60 * k)) };
+        const base = new Float32Array(bg);
+        let best = null;
+        for (let u = 0; u < 5; u++) {
+          for (let v = 0; v < 5; v++) {
+            over = out.map((q, n) => (n === i ? { ...a, traits: { ...a.traits, hair: u } } : n === j ? { ...b, traits: { ...b.traits, hair: v } } : q));
+            const s = score(null, B, base);
+            if (!best || s < best.s) best = { u, v, s };
+          }
+        }
+        over = [];
+        a.traits.hair = best.u; b.traits.hair = best.v;
+      }
+    }
+  };
   for (let pass = 0; pass < 2; pass++) {
-    out.sort((a, b) => a.y - b.y);
+    out.sort(depth);
+    pairs();
     for (let i = 0; i < out.length; i++) {
       const base = new Float32Array(bg);
       for (let j = 0; j < i; j++) draw(base, out[j], all);
+      over = after(i);
       out[i] = fit(out[i].x, out[i].y, base, out[i]);
+      over = [];
     }
   }
   if (opts.hold !== false) {
@@ -446,11 +528,13 @@ function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
     if (2 * out.filter(z => !off(z)).length > out.length && out.some(off)) {
       for (const z of out) if (off(z)) z.held = true;
       for (let pass = 0; pass < 2; pass++) {
-        out.sort((a, b) => a.y - b.y);
+        out.sort(depth);
         for (let i = 0; i < out.length; i++) {
           const base = new Float32Array(bg);
           for (let j = 0; j < i; j++) draw(base, out[j], all);
+          over = after(i);
           out[i] = fit(out[i].x, out[i].y, base, out[i], null, out[i].held ? hk : null);
+          over = [];
         }
       }
       out.splice(0, out.length, ...out.filter(z => z.gain >= least));
@@ -460,11 +544,13 @@ function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
   // over a propeller, so a Zoombini read at the wrong height can have a spring
   // in place of its propeller. The new reading stays only where it explains a
   // tenth more.
-  out.sort((a, b) => a.y - b.y);
+  out.sort(depth);
   for (let i = 0; i < out.length; i++) {
     const base = new Float32Array(bg);
     for (let j = 0; j < i; j++) draw(base, out[j], all);
+    over = after(i);
     const z = fit(out[i].x, out[i].y, base, out[i], null, out[i].held ? out[i].k : null, true);
+    over = [];
     if (z && z.gain > 1.1 * out[i].gain) out[i] = z;
   }
   // Two fits that drifted onto one Zoombini: the one that explains more stays.
@@ -474,7 +560,7 @@ function zbRemakeShotZoombinis(shot, back, parts, poses, opts = {}) {
   const kept = [];
   for (const z of [...out].filter(z => z.k <= 1.3 * middle).sort((a, b) => b.gain - a.gain))
     if (!kept.some(q => Math.hypot(q.x - z.x, q.y - z.y) < 20 * Math.min(q.k, z.k))) kept.push(z);
-  return kept.sort((a, b) => a.y - b.y || a.x - b.x);
+  return kept.sort((a, b) => depth(a, b) || a.x - b.x);
 }
 
 /* The pixels of a screenshot, W x H, on a Zoombini as read or its shadow,
@@ -493,6 +579,29 @@ function zbRemakeShotCovered(W, H, zoombinis, parts) {
     for (let b = Math.max(0, y - 2); b <= Math.min(H - 1, y + 2); b++) out.fill(1, b * W + Math.max(0, x - 2), b * W + Math.min(W, x + 3));
   }
   return out;
+}
+
+/* A screenshot at the scene's proportions. A picture from the web may be
+   stretched, and then no one scale puts the scene behind it. Where the scene
+   fits badly (over 25), it is compared again with the screenshot's height
+   made up to a fifth more or less, and the nearest is kept where it is a
+   tenth nearer. Returns { shot, fit, tall }, `tall` the change of the height. */
+function zbRemakeShotUnstretch(shot, full, fit) {
+  const { gain } = zbRemakeShotBackdrop(shot, full, fit), first = zbRemakeShotMend(shot, full, fit, gain);
+  let best = { shot, fit, tall: 1, off: first.off };
+  if (first.off <= 25) return best;
+  const at = tall => {
+    const h = Math.round(shot.height * tall), small = zbRemakeShotShrink(shot, 0, 0, shot.width, shot.height, shot.width, h), rgba = new Uint8ClampedArray(shot.width * h * 4);
+    for (let i = 0; i < shot.width * h; i++) { for (let c = 0; c < 3; c++) rgba[4 * i + c] = small.ch[c][i]; rgba[4 * i + 3] = 255; }
+    const img = { rgba, width: shot.width, height: h }, f = { ...first, y0: first.y0 + (shot.height - h) * first.scale / 2 };
+    const m = zbRemakeShotMend(img, full, f, gain);
+    return { shot: img, fit: { x0: m.x0, y0: m.y0, scale: m.scale }, tall, off: m.off };
+  };
+  for (const step of [0.04, 0.02, 0.01]) {
+    const from = best.tall, span = step === 0.04 ? 5 : 1;
+    for (let k = -span; k <= span; k++) if (k) { const q = at(from + k * step); if (q.off < best.off) best = q; }
+  }
+  return best.off < 0.9 * first.off ? best : { shot, fit, tall: 1, off: first.off };
 }
 
 /* A screenshot over `most` pixels wide shrunk to that width by averaging,

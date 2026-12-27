@@ -197,9 +197,10 @@ async function remakeShotTake(file) {
     const scene = await remakeShotScene(best.n, best.look);
     // Stone Rise starts with every stone bare, not with the file's placeholders.
     let full = await remakeRasterScene(scene.floor ? { ...scene, items: zbRemakeFloorItems(scene, { tiles: [] }) } : scene);
-    const { img: shot, f: shrunk } = zbRemakeShotSmaller({ rgba: place.trim.rgba, width: place.trim.width, height: place.trim.height });
+    const { img: given, f: shrunk } = zbRemakeShotSmaller({ rgba: place.trim.rgba, width: place.trim.width, height: place.trim.height });
     const f = full.height / REMAKE_SHOT_SMALL;
-    let fit = { x0: best.x0 * f, y0: best.y0 * f, scale: best.scale * f * shrunk };
+    const straight = zbRemakeShotUnstretch(given, full, { x0: best.x0 * f, y0: best.y0 * f, scale: best.scale * f * shrunk }), { shot } = straight;
+    let { fit } = straight;
     let back = zbRemakeShotBackdrop(shot, full, fit), floor = null;
     // Stone Rise's floor is read before the Zoombinis, since they stand on it.
     // That is twice, since the capture's colors are fitted on the floor as
@@ -224,7 +225,7 @@ async function remakeShotTake(file) {
     note('Reading the Zoombinis…');
     const { parts, poses } = await remakeShotParts();
     await new Promise(r => setTimeout(r, 30));
-    const zoombinis = zbRemakeShotZoombinis(shot, back, parts, poses);
+    const zoombinis = zbRemakeShotZoombinis(shot, back, parts, poses, { stands: pieces && await zbRemakeShotStands(pieces) });
     if (floor) await readFloor({ placed: true, zoombinis: zbRemakeShotCovered(shot.width, shot.height, zoombinis, parts) });
     const paths = floor && zbRemakeFloorPaths(floor, zoombinis), puzzle = pieces && await remakeShotSeat(pieces, zoombinis);
     REMAKE_SHOT_LAST = { name, width: img.width, height: img.height, read: { place, best, shot, back, zoombinis, puzzle, floor, paths, parts, fit, sceneW: full.width, sceneH: full.height }, seconds: (performance.now() - t) / 1000 };
