@@ -187,9 +187,9 @@ const ZB_COMPARE_ROWS = {
       zbPair(into, el => {
         el.innerHTML = `<p><a href="#scenario/places/${p.key}" data-edition-link="1996">${esc(p.name)}</a><br><span class="note">${esc(p.kind[0].toUpperCase() + p.kind.slice(1))} on ${esc(zbWordsOr(routes, 'and'))}. ${ARCHIVES.has(p.key) ? `<a href="#${p.key}">${p.key}</a>` : p.key}`
           + `${journeyAvailable() ? ` · <a href="#place=${p.key}">Map</a>` : ''}${ZB_PUZZLES.has(p.key) ? ` · <a href="#solve=${p.key}">Taken apart</a>` : ''}${p.key === 'TOWN' ? ' · <a href="#town">Full view</a>' : ''}</span></p>`;
-      }, n == null ? '<span class="differs-mark">No scene in the remake</span>' : scene(n));
+      }, n == null ? '<span class="differs-mark">Only in the 1996 game</span>' : scene(n));
     }
-    REMAKE_CATALOG.scenes.forEach((s, n) => { if (!zbPlaceOfScene(n)) zbPair(into, '<span class="differs-mark">No place in the 1996 game</span>', scene(n)); });
+    REMAKE_CATALOG.scenes.forEach((s, n) => { if (!zbPlaceOfScene(n)) zbPair(into, '<span class="differs-mark">Only in the remake</span>', scene(n)); });
   },
 
   puzzles(into) {
@@ -198,7 +198,7 @@ const ZB_COMPARE_ROWS = {
     for (const [key, P] of ZB_PUZZLES) {
       const R = ZB_REMAKE_PUZZLES[key], n = zbSceneOfPlace(key);
       const unlike = R && R.same ? [0, 1, 2, 3].filter(i => R.same[i][0] === false || R.same[i][1] === false).map(i => String(i + 1)) : [];
-      const d = zbFold(into, esc(ZB_PLACE_BY_KEY.get(key).name), [key, R ? (unlike.length === 4 ? 'Every level differs' : unlike.length ? `Level ${zbWordsOr(unlike, 'and')} differ${unlike.length > 1 ? '' : 's'}` : 'No level differs') : ''], box => {
+      const d = zbFold(into, esc(ZB_PLACE_BY_KEY.get(key).name), [key, R ? (unlike.length === 4 ? 'Every level differs' : unlike.length ? `Level ${zbWordsOr(unlike, 'and')} differ${unlike.length > 1 ? '' : 's'}` : 'Every level is the same') : ''], box => {
         const links = `<p class="note">${journeyAvailable() ? `<a href="#place=${key}">Map</a> · ` : ''}<a href="#solve=${key}">Taken apart</a> · <a href="#${key}">Archive</a></p>`;
         zbPair(box, el => { el.innerHTML = `<p>${esc(P.about)}</p>${links}`; }, R ? el => {
           el.innerHTML = (R.differs && R.differs.length ? `<p>${R.differs.map(esc).join(' ')}</p>` : '') + (n != null ? `<p class="note"><a href="#scenario/places/${n}" data-edition-link="2015">The scene</a></p>` : '');
@@ -357,7 +357,7 @@ async function zbSnoidBeside(a, b) {
    the picture, the sounds, the other pictures and the help. */
 async function zbComparePlace(into, item) {
   const key = zbEdition() === '2015' ? (zbPlaceOfScene(+item) || {}).key : item, n = zbEdition() === '2015' ? +item : zbSceneOfPlace(item);
-  const head = zbPair(into, key ? el => roomPage(el, key) : 'No such place in the 1996 game', n != null ? el => remakePlacePage(el, n) : 'No scene in the remake');
+  const head = zbPair(into, key ? el => roomPage(el, key) : 'Only in the remake', n != null ? el => remakePlacePage(el, n) : 'Only in the 1996 game');
   const left = zbPaneParts(head.a);
   for (const n of left.slice(1).flatMap(p => p.nodes)) n.remove();
   for (const h of head.a.querySelectorAll('h2')) h.remove();
