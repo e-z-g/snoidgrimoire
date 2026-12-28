@@ -159,17 +159,17 @@ const WAITING_IN_SCUMMVM = {
   SLIDES: ['puzzle_slides.h', 'kSnoidPositions'], FLEENS: ['puzzle_fleens.h', 'kPackSnoidPositions'],
   HOTEL: ['puzzle_hotel.h', 'kIntroSnoidPositions'], NET: ['puzzle_net.h', 'kSnoidPositions'],
   CAVES: ['puzzle_caves.h', 'kWaitingSnoidPositions'], SMOKE: ['puzzle_smoke.h', 'kSnoidPositions'],
-  MAZE2: ['puzzle_maze.h', 'kSnoidPositions'],
+  MAZE2: ['puzzle_maze.h', 'kSnoidPositions'], PICKER: ['shelter_picker.h', '_zoombiniSeatPoints'],
 };
 {
   let tables = 0;
-  for (const k of keys) {
+  for (const k of [...keys, 'PICKER']) {
     const w = S.ZB_WAITING[k], sv = WAITING_IN_SCUMMVM[k];
     if (!w !== !sv) { fail(`${k} (${w ? 'a waiting table ScummVM is not read for' : 'no waiting table'})`); continue; }
     if (!w) continue;
     const text = scumm(path.join('zoombini_pages', sv[0]));
-    const m = scummMatch(new RegExp(`${sv[1]}\\[(\\d+)\\]\\s*\\{([^}]*)\\}`), text, `${k}'s ${sv[1]}`);
-    const scummPlaces = [...m[2].matchAll(/Point\((-?\d+),\s*(-?\d+)\)/g)].flatMap(p => [+p[1], +p[2]]);
+    const m = scummMatch(new RegExp(`${sv[1]}\\[(\\d+)\\](?:\\s*=)?\\s*\\{(.*?)\\};?\\s*\\n\\s*(?:\\n|\\}|[a-z/])`, 's'), text, `${k}'s ${sv[1]}`);
+    const scummPlaces = [...m[2].matchAll(/Point\((-?\w+),\s*(-?\w+)\)/g)].flatMap(p => [+p[1], +p[2]]);
     if (scummPlaces.length !== 2 * +m[1]) fail(`${k}: read ${scummPlaces.length / 2} of ScummVM's ${m[1]} places`);
     if (w.at.length !== 32 || JSON.stringify(scummPlaces.slice(0, 32)) !== JSON.stringify(w.at)) fail(`${k}: the waiting places are not ScummVM's ${sv[1]}`);
     const dv = new DataView(exe.buffer, exe.byteOffset);
@@ -179,7 +179,7 @@ const WAITING_IN_SCUMMVM = {
     tables++;
   }
   if (S.ZB_WAITING.LILLY) fail('LILLY has a waiting table, though its band stands off the screen');
-  print(`waiting: ${tables} puzzles' places for the band as ScummVM's and in ZOOMBINI.EXE`);
+  print(`waiting: ${tables} archives' places for the band as ScummVM's and in ZOOMBINI.EXE`);
 }
 
 for (const f of modules) {

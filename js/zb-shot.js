@@ -145,6 +145,19 @@ function zbShotAlign(shot, picture, palKeys) {
   return { dx: best.dx, dy: best.dy, fit: fit(best.dx, best.dy, 1), keys };
 }
 
+/* The parts of a place's frame that a reading leaves out, as [left, top,
+   right, bottom]. Zoombini Isle has the builder at the left, with its 20 part
+   buttons, big Zoombini, name and dice, and three buttons at the right.
+   The boxes surround the hotspots' (ZOOMBINI.EXE 0xc4800 to 0xc4ba8).
+   The band stands in neither (ZB_WAITING.PICKER). */
+const ZB_SHOT_LEFT_OUT = { PICKER: [[0, 300, 290, 480], [597, 362, 640, 480]] };
+/* `leave(i)` for each pixel of the frame in those parts. */
+function zbShotLeaveOut(place, leave) {
+  for (const [x0, y0, x1, y1] of ZB_SHOT_LEFT_OUT[place] || []) {
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) leave(y * ZB_SHOT_W + x);
+  }
+}
+
 /* Which pixels differ from the picture: 1 where the frame shows something
    over it. */
 function zbShotForeground(keys, picture, palKeys) {
@@ -1924,7 +1937,9 @@ function zbShotSmoothRead(rgba, width, height, archives, found = null) {
     best.dx = Math.round(best.dx);
     best.dy = Math.round(best.dy);
   }
-  let frame = zbShotSmoothFrame(rgba, width, height, best), rgb = zbShotTint(frame, best.pixels, best.rgb), display = null;
+  let frame = zbShotSmoothFrame(rgba, width, height, best);
+  zbShotLeaveOut(best.place, i => { frame[3 * i] = frame[3 * i + 1] = frame[3 * i + 2] = NaN; });
+  let rgb = zbShotTint(frame, best.pixels, best.rgb), display = null;
   // A frame at the game's size was not enlarged, so its many colors are
   // a compressed picture's, whatever its errors.
   // A GIF, whose colors are its encoder's, reads best that way too.
@@ -2280,6 +2295,7 @@ function zbShotExactRead(rgba, width, height, archives, restored = false) {
   }
   const { keys: unused, ...about } = shot;
   if (!best || best.fit < 0.5) return { shot: about, place: null, fit: best ? best.fit : 0, zoombinis: [], puzzle: null };
+  zbShotLeaveOut(best.place, i => { best.keys[i] = -1; });
   const sheet = zbShotSheet(archives, best.place), inPalette = new Set(best.palKeys);
   let shown = 0, other = 0;
   for (const k of best.keys) if (k >= 0) { shown++; if (!inPalette.has(k)) other++; }
@@ -2661,7 +2677,7 @@ const ZB_SHOT_PUZZLES = { BRIDGE: zbShotBridge, TUNNELS: zbShotTunnels, MAZE2: z
    smoothed reading tries whether or not a part was found there, and reads
    on less than elsewhere. For a reader in a separate file, its place's are
    in ZB_SHOT_STANDS[archive], a function of the opened archive. */
-const ZB_SHOT_STANDS = {};
+const ZB_SHOT_STANDS = { PICKER: () => ZB_WAITING.PICKER.at };
 /* A place's picture with its fixed pieces drawn on it, for a reading that
    draws the whole scene (zbShotWholeTraits): ZB_SHOT_SCENES[archive] is a
    function of zbShotEnv's result, the picture's indices, the pixels of the

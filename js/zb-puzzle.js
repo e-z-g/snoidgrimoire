@@ -141,7 +141,8 @@ const ZB_PUZZLES = new Map();
    in utilities/puzzle_check.mjs; ZOOMBINI.EXE stores each as little-endian
    x, y pairs at `exe`, four of them with 20 places of which a band uses 16).
    Hotel Dimensia's band waits in the distance, drawn small (tBMP 3200,
-   `small`). The toads' band is not here: its Zoombinis stand off the
+   `small`). PICKER's are the 16 places of the band on Zoombini Isle.
+   The toads' band is not here: its Zoombinis stand off the
    screen, at (680, 220), and other runners draw them. */
 const ZB_WAITING = {
   BRIDGE: { exe: 0xd9b30, at: [176, 304, 169, 327, 144, 283, 147, 355, 124, 318, 119, 379, 108, 284, 99, 345, 88, 414, 69, 262, 79, 303, 78, 370, 61, 346, 45, 301, 36, 359, 30, 404] },
@@ -155,6 +156,7 @@ const ZB_WAITING = {
   CAVES: { exe: 0xbe6a4, at: [180, 110, 160, 136, 130, 167, 106, 193, 86, 232, 140, 100, 120, 126, 100, 157, 76, 183, 46, 222, 100, 90, 80, 116, 60, 147, 36, 173, 60, 80, 40, 106] },
   SMOKE: { exe: 0xdb33c, at: [214, 128, 175, 126, 135, 127, 94, 126, 53, 128, 237, 176, 196, 177, 150, 178, 110, 176, 69, 178, 234, 36, 195, 37, 155, 36, 114, 35, 73, 38, 237, 79] },
   MAZE2: { exe: 0xc282c, at: [287, 394, 260, 426, 224, 447, 188, 441, 157, 455, 263, 384, 219, 397, 184, 388, 155, 402, 121, 417, 226, 354, 189, 349, 156, 354, 131, 375, 85, 394, 164, 311] },
+  PICKER: { exe: 0xc4bf0, at: [542, 446, 505, 447, 466, 451, 425, 448, 380, 450, 342, 451, 522, 402, 488, 408, 444, 416, 403, 413, 364, 413, 498, 360, 463, 367, 426, 370, 389, 373, 352, 374] },
 };
 ZB_WAITING.HOTEL.small = true;
 /* A band waiting at a puzzle: [{ z, i, x, y }], i its place in the band,
