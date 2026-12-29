@@ -655,7 +655,7 @@ function zbCavesStrategy(level, band, opts = {}) {
     return {
       move: `${certainWords}Put Zoombini ${mv.z + 1} on stone ${stone(mv.j)}.`,
       zoombini: mv.z, seat: seatOfJ(mv.j), left: weight(H), crossed: across,
-      diagram: draw({ waiting: waitingNow.filter(i => i !== mv.z), move: { i: mv.z, seat: seatOfJ(mv.j) } }, `${weight(H)} rules left`),
+      diagram: draw({ waiting: waitingNow.filter(i => i !== mv.z), move: { i: mv.z, seat: seatOfJ(mv.j) } }, `Remaining rules: ${weight(H)}`),
       outcomes,
     };
   };

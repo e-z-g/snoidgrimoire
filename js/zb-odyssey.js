@@ -517,7 +517,7 @@ function ioAnimPart(kind, anim, values, t) {
    A pose's part is its base + the trait's base + the value (0x40d5b0). A
    fidget's animation, given as [fidget, animation], replaces the pose's parts
    for the traits it covers (0x40cab0, 0x40d3f0). One fidget of the Zerble has
-   two animations, and whether the program draws both or picks one is unread,
+   two animations, and whether both are drawn or just one is unread,
    so an animation is drawn alone. */
 function ioPoseParts(kind, pose, values, fidget) {
   const p = kind.poses[pose];
@@ -631,9 +631,9 @@ const IO_PUZZLES = {
   z3a2: {
     rules: [
       'The wall shows its glyphs in two rows. Each glyph stands for one of 10 values, and every value is on the wall at least once, the rest at random. The tiles show characters, and a pairing of the 10 characters with the 10 glyphs, dealt at random each time, links the two.',
-      'Each of the 12 tiles copies one stretch of the wall, as many glyphs long as the tile has characters. The glyphs left over are gaps between the stretches, placed at random. Where the gaps leave room, the stretches of 3 tiles picked at random are copied into them, so each of those tiles matches two places on the wall. A tile in its place matches the wall, and a tile in the wrong place uses up one of the wrong tries.',
+      'Each of the 12 tiles is a copy of one stretch of the wall, with one character for each glyph. The glyphs left over are gaps between the stretches, placed at random. Where there is room in the gaps, the stretches for 3 of the tiles, picked at random, are copied into them, so there are two places on the wall for each of those tiles. A tile in its place matches the wall, and a tile in the wrong place uses up one of the wrong tries.',
     ],
-    settings: [['Characters on a tile', 'kGameCharCountPerTileList'], ['Glyphs on the wall', 'kGameGlyphCountList'], ['Grouped, with indentations', 'kGameDoClusterList'], ['Wrong tiles allowed', 'kGameWrongTriesList']],
+    settings: [['Characters on a tile', 'kGameCharCountPerTileList'], ['Glyphs on the wall', 'kGameGlyphCountList'], ['Grouped, with indentations', 'kGameDoClusterList'], ['Wrong tries', 'kGameWrongTriesList']],
   },
   z3a3: {
     rules: [
@@ -660,7 +660,7 @@ const IO_PUZZLES = {
   },
   z3a6: {
     rules: [
-      'There are 12 berries, each a shape, a color and a leaf from 4 values, dealt at random and all different. The program compares two berries by the product of their three values plus one each, so two berries with the same values in another order also count as alike, and the deal draws again.',
+      'There are 12 berries, each a shape, a color and a leaf from 4 values, dealt at random and all different. Two berries are alike when the products of their three values, each plus one, are equal. Two berries with the same values in another order are therefore also alike, and the berries are dealt again.',
       'Each Zerble is dealt one of the berries at random as the one it eats, and its feet and tail at random, so its looks say nothing of its berry. The projectors show the three traits in a random order, which matters at Very Very Hard, where they are unlabeled.',
       'A beam projects one trait\'s value from the berry set in its projector, and a Zerble stands in every beam whose value is in the berry dealt to the Zerble. So the overlaps sort the Zerbles by their berries. At Not So Hard a Zerble eats a berry that has the dealt berry\'s values in the two projected traits, and at the higher levels in all three.',
     ],

@@ -183,7 +183,7 @@ ZB_PUZZLES.set('BRIDGE', {
     if (level === 2) {
       const vs = [...new Set(values.values.map(Number))].sort((a, b) => a - b);
       if (!ZB_TRAIT_KINDS.includes(values.kind)) throw new Error('Pick a trait.');
-      if (vs.length !== 2) throw new Error('At this level the rule must have two values of one trait.');
+      if (vs.length !== 2) throw new Error('At this level the rule is two values of one trait.');
       rule = [{ kind: values.kind, values: vs }];
     } else {
       const n = [1, 1, 2, 3][level - 1];

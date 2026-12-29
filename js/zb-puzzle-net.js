@@ -8,7 +8,7 @@
    it; where it lands is fixed by what was picked, by a rule hidden from
    the player. A few sections of the wall are marked with dots, 1, 2 or 3,
    and a mudball that lands on one sends that many Zoombinis over, the
-   band going in band order; a section counts only the first time. The
+   band going in band order; only a section's first hit counts. The
    tank has one mudball for each marked section and eight more (nine at level 4), and
    whoever is still behind the wall when it is empty stays behind. The
    Zoombinis' own traits play no part.
@@ -489,7 +489,7 @@ ZB_PUZZLES.set('NET', {
   about: 'The band has to get over a wall. The player fires mudballs of a chosen color and shape at it. Each marked section a mudball hits sends 1 to 3 Zoombinis over. Where a mudball lands follows a hidden rule.',
   levels: [
     { rule: 'A wall of 5 by 5 sections. The mudball’s color picks the row and its shape picks the column, or the other way around, on a coin toss. Each uses an order of the five values picked at random. There is one marked section for each group of the band (3, 2, 1, 3, ...), each placed at random.',
-      chances: 'The tank has a mudball for each marked section and eight more. Each launch uses one, hit or miss, and a section counts only the first time it is hit.' },
+      chances: 'The tank has a mudball for each marked section and eight more. Each launch uses one, hit or miss, and only a section’s first hit counts.' },
     { rule: 'As at level 1, but each row down shifts the column values 2 or 3 places to the right (picked once), wrapping around, so the pattern runs diagonally.',
       chances: 'A mudball for each marked section and eight more, as at level 1.' },
     { rule: 'A wall of 5 rows and 5 columns, with each column 5 squares wide. The mudball’s color picks the row, its shape picks the column, and the shape’s color picks the square within the column, each in an order picked at random. The shape and the shape’s color use the same order. There is one marked square for each group of the band.',

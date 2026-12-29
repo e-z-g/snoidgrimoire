@@ -18,7 +18,7 @@
 //     desktop window and a phone's;
 //   - with WebGL (SwiftShader), #town stands you in Zoombiniville with all
 //     80 things, 16 inhabitants (10 of them past the first 640 pixels)
-//     and the clock; looking at the clock tower names it; sway, red-cyan and Cardboard draw, and Cardboard's button
+//     and the clock; the clock tower's name comes up when it is in view; sway, red-cyan and Cardboard draw, and Cardboard's button
 //     leaves it; the sliders empty the town and write the address; the
 //     map's Zoombiniville links to it;
 //   - the Screenshot pane reads each screenshot in reference/screenshots

@@ -21,8 +21,8 @@
    (&deal=, and &band= for a band of fewer than 16), so a dealt puzzle can
    be linked.
 
-   Everything drawn comes from zb-journey.js and the archives, and this
-   file chooses only how it looks. These choices are the file's, not the
+   Everything drawn comes from zb-journey.js and the archives, and
+   only its look is chosen in this file. These choices are not the
    game's, and appear only here: a place's
    window is 4:3, like its picture, centered on its icon, and 0.8 of the way
    to its nearest neighbor across, at most 60 map pixels, so no two meet;

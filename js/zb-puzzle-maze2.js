@@ -266,7 +266,7 @@ function zbMaze2Colors(rnd) {
 /* The feature slots the program deals for a band, in the order the
    feature arrows take them. layoutLevel is the level, or 5 for level 4's
    small band; variant the layout counter (0 or 1; 0 or 2 at level 4).
-   Each helper is the program's, named as ScummVM names it. */
+   Each helper is the program's, under its name in ScummVM. */
 function zbMaze2Slots(layoutLevel, variant, band, rnd) {
   const n = band.length, OFF = ZB_MAZE2_TRAIT_OFFSETS;
   const pack = band.map(z => ZB_TRAIT_KINDS.map(k => z[k]));
@@ -794,8 +794,8 @@ ZB_PUZZLES.set('MAZE2', {
    order, sending one Zoombini at a time and waiting until every bubble has
    stopped: the orders that ScummVM's answer finder plays, each launch
    played frame by frame as in the program (zbMaze2Run). Launching
-   while others float is not searched; zbMaze2CanCross bounds what it could
-   add. */
+   while others float is not searched; the most it could add is
+   the bound in zbMaze2CanCross. */
 
 /* The next way an arrow may point (debugMazeNextDirection). */
 function zbMaze2Next(d, ways) {

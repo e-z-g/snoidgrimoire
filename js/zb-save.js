@@ -27,7 +27,7 @@
                          the magic as the only mark of the platform.
    In order (v1 offsets): the magic 0x006B and the sticky-mouse delay, both
    big-endian, and from 0x0004 on everything little-endian; the options;
-   the Fleens trait rotations; Shelter Rock's mushrooms; sixteen page flags
+   the Fleens trait rotations; Shelter Rock's mushrooms; sixteen flags for pages
    (0x0028), each a visit count in its low 12 bits; how many Zoombinis were
    made and are stored where (0x0048); the level flags (0x0050): for each
    route one nibble of route-crossed bits, and for each of the twelve
@@ -98,7 +98,7 @@ const ZB_SAVE_LAYOUTS = [
 const ZB_SAVE_MAGIC = { win: 0x006b, mac: 0x006a };
 const ZB_SAVE_ROSTER_SIZE = 1606;
 
-/* The page flags, in the file's order, by the site's place keys. */
+/* The flags for pages, in the file's order, by the site's place keys. */
 const ZB_SAVE_PAGE_FLAGS = [
   ['pageFlagIsle', 'PICKER'], ['pageFlagBridge', 'BRIDGE'], ['pageFlagTunnels', 'TUNNELS'], ['pageFlagPizza', 'PIZZA'],
   ['pageFlagBasecamp1', 'BASECAMP'], ['pageFlagFerry', 'FERRY'], ['pageFlagLilly', 'LILLY'], ['pageFlagSlides', 'SLIDES'],

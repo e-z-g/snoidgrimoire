@@ -616,7 +616,7 @@ async function remakeNameTunes(view, list) {
   const todo = list.filter(it => it.name && saved[it.name] === undefined);
   if (!todo.length) { head.textContent = 'Each tune has the name of the track it appears in. The tracks are from the soundtrack that comes with Steam’s copies.'; return; }
   const tracks = REMAKE_SOUNDTRACK.filter(f => /\.mp3$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
-  if (!tracks.length) { head.textContent = 'The MP3 soundtrack that comes with Steam’s copies names these tunes. Open Steam’s whole Zoombinis folder or an address with the soundtrack. Each tune is then matched to its place in it.'; return; }
+  if (!tracks.length) { head.textContent = 'The names of these tunes are in the MP3 soundtrack that comes with Steam’s copies. Open Steam’s whole Zoombinis folder or an address with the soundtrack. Each tune is then matched to its place in it.'; return; }
   try {
     if (!REMAKE_TRACKS || REMAKE_TRACKS.files !== tracks.length) {
       const chroma = [];

@@ -6,7 +6,7 @@
 //     (utilities/oracle.py fleenmod): ZOOMBINI tBMP 3000, 3100 and 3200 and
 //     REGS 100-103, 3200 and 3201; PICKER tBMP 4400 and 4300;
 //   - the installed ZOOMBINI.EXE (reference/zombs-lair) comes back with the
-//     same bytes changed to the same values, and no others;
+//     same changes, byte for byte, and no others;
 //   - each hairstyle's lift off the head is the Python's;
 //   - given no EXE, the same resources bar PICKER tBMP 4300, and no EXE.
 import { spawnSync } from 'node:child_process';

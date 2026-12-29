@@ -339,7 +339,7 @@ function qtAtoms(bytes, start, end, depth, out) {
 /* One 'ssai' resource, read. Its samples may be in another instrument's
    resource: of the 1,544 key ranges in the QuickTime 3 set, the GS
    variations' borrow the base instrument's samples (an 'iref' beside the
-   'sdsc' names it), and sample ids are unique across the whole set, so
+   'sdsc' is the pointer to it), and sample ids are unique across the whole set, so
    `sampleOf(id)` looks one up wherever it is. A key range may have a 'knbl'
    which overrides the instrument's: 535 of them have a whole
    envelope, 319 a transpose (knob 0x12, semitones in 8.8). */
@@ -622,7 +622,7 @@ function qtmaRender(events, tones, lib, opts) {
        time times "Velocity To Attack Time" raised to the velocity over
        128, its decay the knob's times "Key To Decay Time" raised to the
        key over 128. Envelope 2 has separate knobs and no scaling; it is
-       the pitch envelope where knob 0x35 names it, as every instrument in
+       the pitch envelope where knob 0x35 is set to it, as every instrument in
        the set does. */
     const ms = v => v / 1000 * rate;
     const env = makeEnv(
@@ -899,13 +899,18 @@ function midiRead(bytes) {
   const format = u16be(bytes, 8), ntrk = u16be(bytes, 10), division = u16be(bytes, 12);
   if (format > 1) throw new Error('unreadable MIDI file (format ' + format + ', and only 0 and 1 are read)');
   if (division & 0x8000) throw new Error('unreadable MIDI file (timed in SMPTE frames, and only beats are read)');
+  // Zero ticks to a beat is a time of infinity, and the rest before such a note
+  // is a loop with no end in qtmaWrite.
+  if (!division) throw new Error('unreadable MIDI file (0 ticks to a beat)');
   const raw = [], tempos = [];
   let o = 8 + u32be(bytes, 4), order = 0;
   for (let t = 0; t < ntrk && o + 8 <= bytes.length; t++) {
     const len = u32be(bytes, o + 4), end = Math.min(bytes.length, o + 8 + len);
     if (fourcc(bytes, o) !== 'MTrk') { o = end; continue; }
     let p = o + 8, tick = 0, status = 0;
-    const vlq = () => { let v = 0, b; do { if (p >= end) throw new Error('a MIDI track ends inside a number'); b = bytes[p++]; v = v * 128 + (b & 0x7F); } while (b & 0x80); return v; };
+    // A number is four bytes at most in the MIDI standard. A longer one is
+    // damage, and as a time it is as bad as infinity.
+    const vlq = () => { let v = 0, b, n = 0; do { if (p >= end) throw new Error('a MIDI track ends inside a number'); if (++n > 4) throw new Error('a MIDI track has a number of more than four bytes'); b = bytes[p++]; v = v * 128 + (b & 0x7F); } while (b & 0x80); return v; };
     while (p < end) {
       tick += vlq();
       let b = bytes[p];

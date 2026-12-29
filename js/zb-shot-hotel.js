@@ -599,7 +599,7 @@ function zbShotHotel(frame, read) {
   } else {
     lines.push(`${rooms.length === 1 ? 'One room is' : `${rooms.length} of the ${slots} rooms are`} occupied, with ${inside === 1 ? 'one Zoombini' : `${inside} Zoombinis`} in ${rooms.length === 1 ? 'it' : 'them'}, and ${wait}.`);
     if (behind + hidden > 0) lines.push('The last Zoombini let into a room stands in front, and its place gives how many the room has.'
-      + (behind ? ` ${behind === 1 ? 'One Zoombini stands' : `${behind} Zoombinis stand`} behind another, and the page reads only the parts that show past the ones in front.` : ` ${hidden === 1 ? 'One Zoombini is' : `${hidden} Zoombinis are`} behind another and unread.`));
+      + (behind ? ` ${behind === 1 ? 'One Zoombini stands' : `${behind} Zoombinis stand`} behind another, and only the parts that show past the ones in front are read.` : ` ${hidden === 1 ? 'One Zoombini is' : `${hidden} Zoombinis are`} behind another and unread.`));
   }
   if (unreadRooms) lines.push(`${unreadRooms === 1 ? 'One open room has' : `${unreadRooms} open rooms have`} no readable Zoombini.`);
   if (moving.length) lines.push(`${moving.length === 1 ? 'One Zoombini is' : `${moving.length} Zoombinis are`} on the way to a room or back from one.`);

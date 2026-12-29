@@ -234,7 +234,7 @@ function renderMods() {
     + '<div id="modShow"></div>';
   const l4 = MOD_EXE ? zbLevel4State(MOD_EXE.bytes) : null;
   html += '<h2 class="h">Harder rules at level 4</h2>'
-    + '<p>These patches change three puzzles at the fourth level. Levels 1 to 3 stay the same. Each patch is a change to the 16-bit program ZOOMBINI.EXE. The 1996 US release installs that program and DOSBox runs it. Each patch was played to the end in the game. “Changes” saves the patched program.</p>'
+    + '<p>These patches are for three puzzles at the fourth level. Levels 1 to 3 stay the same. Each patch is a change to the 16-bit program ZOOMBINI.EXE. The 1996 US release installs that program and DOSBox runs it. Each patch was played to the end in the game. “Changes” saves the patched program.</p>'
     + '<div class="tools">'
     + Object.entries(ZB_LEVEL4_NAMES).map(([k, n]) => `<label><input type="checkbox" data-level4="${k}"${MOD_LEVEL4.has(k) ? ' checked' : ''}${l4 && l4[k] === 'other' ? ' disabled' : ''}> ${esc(n)}</label>`).join('')
     + `<label class="btn">${MOD_EXE ? esc(MOD_EXE.name) : 'ZOOMBINI.EXE…'}<input type="file" id="modExe4" accept=".exe,.EXE" hidden></label>`

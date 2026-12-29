@@ -128,7 +128,7 @@ const ZB_REMAKE_PUZZLES = {
       'In 1996 level 1 avoids the split of the Allergic Cliffs. The readings found no link to the cliffs in the remake.',
     ],
     unread: [
-      'The game has two stored sets of counts, 12, 14, 16 and 18 and 16, 18, 20 and 22. The readings could not tie them to the warning and the limit, so the chances above are the likely reading.',
+      'Two sets of counts are stored in the game, 12, 14, 16 and 18 and 16, 18, 20 and 22. The readings could not tie them to the warning and the limit, so the chances above are the likely reading.',
       'Which closed pair goes with which side of the level 1 coin toss.',
       'Which value level 3 gives a pair when the band shows only one value of its trait.',
     ],

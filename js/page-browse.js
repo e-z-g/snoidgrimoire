@@ -740,7 +740,7 @@ function snoidPlayer(entry, arc, id, script, box) {
   const traits = SNOID_PICK[kind === 'fleen' ? 'fleen' : 'zoombini'];
   const names = kind === 'fleen' ? ZB_FLEENS_TRAIT_WITH : ZB_TRAIT_SHORT;
   const own = zbSnoidFeetOf(entry.name, id), feetFor = own ? [own] : zbSnoidFeetFor(sheet, zbSnoidTicks(script));
-  // A walk's script draws only certain feet: where the feet picked are not among them, use the first.
+  // Only certain feet are in a walk's script. Where the feet picked are not among them, use the first.
   if (!feetFor.includes(traits.feet) && feetFor.length) traits.feet = feetFor[0];
   const ticks = zbSnoidTicks(script, SNOID_PICK.turned ? 1 : 0, entry.name);
   const movie = zbSnoidMovie(sheet, traits, ticks);

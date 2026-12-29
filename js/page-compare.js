@@ -15,7 +15,7 @@
 
  In a screenshot drawn in the 1996 game, the band stands at the 1996
    program's spots for a band coming to the place (ZB_WAITING), in the order the
-   reading lists it, and where the place has no such table, at its share
+   reading has it, and where the place has no such table, at its share
    of the frame. In one drawn in the remake, the band stands on the scene's
    arrival slots, or at its share of the frame where the scene has none.
    All twelve puzzles are drawn as read. The pads and toads are in

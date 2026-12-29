@@ -350,7 +350,7 @@ async function renderRemakeObject(entry, id, view, seq) {
     else if (script) {
       try { Object.assign(v, zbUnityScriptFields(layouts, script, v.rest, entry.sf.little)); delete v.rest; }
       catch (e) { note = `Its fields after the header could not be read (${e.message}).`; }
-    } else note = 'Its script is in a file that is not open. The page reads only its header.';
+    } else note = 'Its script is in a file that is not open. Only its header is on the page.';
   }
   if (seq !== REMAKE_SEQ) return;
   view.innerHTML = `<h1>${esc(v && v.m_Name || (entry.names && entry.names.get(id)) || cls + ' ' + id)}</h1><p class="sub">${esc(cls)} ${id} in ${esc(entry.name)}, ${obj.size.toLocaleString()} bytes${REMAKE_CATALOG && REMAKE_CATALOG.byObject.has(entry.name + '/' + id) ? `, Resources path <code>${esc(REMAKE_CATALOG.byObject.get(entry.name + '/' + id))}</code>` : ''}</p><div id="remakeBody"></div><h2 class="h">Fields</h2>${note ? `<p class="note">${esc(note)}</p>` : ''}<pre class="fields"></pre>`;

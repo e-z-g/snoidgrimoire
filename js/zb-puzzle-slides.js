@@ -121,7 +121,7 @@ const ZB_SLIDES_PAIR_START = [0, 54, 45, 36, 27, 18, 9, 0, 18, 18, 9, 9, 0, 0, 0
 const ZB_SLIDES_PAIR_STEP = [0, 0, 18, 18, 18, 18, 18, 18, 9, 9, 9, 9, 9, 9, 10, 12];
 /* Level 3: each ring's joining stones, its six stones (the top pair, the
    bottom pair, the far end and the entrance), its entrances' bases and the
-   stones whose links run both ways along a row. */
+   stones with links both ways along a row. */
 const ZB_SLIDES_L3_PATHS = [10, 12, 14, 28, 30, 32, 46, 48, 50, 64, 66, 68, 82, 84, 86, 100, 102, 104];
 const ZB_SLIDES_L3_STONES = [11, 29, 47, 65, 83, 101, 13, 31, 49, 67, 85, 103, 24, 60, 96, 19, 55, 91];
 const ZB_SLIDES_L3_LEFT = [18, 54, 90];
@@ -139,7 +139,7 @@ const ZB_SLIDES_L4_RISING = [10, 12, 14, 29, 31, 33, 46, 48, 50, 52, 65, 67, 69,
 const ZB_SLIDES_L4_FALLING = [11, 13, 15, 28, 30, 32, 34, 47, 49, 51, 64, 66, 68, 70, 83, 85, 87, 100, 102, 104];
 /* Level 4: where the first search stands more Zoombinis (the first entry
    of the program's table is 55, which is skipped), and where it stands any left
-   over. The program copies only the first twenty of the second; the last
+   over. Only the first twenty of the second are in use in the program; the last
    two are never reached, as twenty stones hold any band. */
 const ZB_SLIDES_L4_CASCADE = [40, 76, 23, 95, 42, 78, 38, 74, 21, 93, 19, 91];
 const ZB_SLIDES_L4_SPARE = [55, 57, 59, 61, 38, 74, 40, 76, 42, 78, 44, 80, 21, 93, 23, 95, 25, 97, 4, 112, 19, 25];

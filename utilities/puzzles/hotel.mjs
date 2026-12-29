@@ -67,7 +67,7 @@ export default function check({ S, fail, print, scumm, exe, scummMatch, bands, f
   for (const frag of ['countLimitedAxes(5)', 'countLimitedAxes(4)', '== 5 &&', 'limitedCount < 3 &&', '3 <= limitedCount', 'if (3 <= limitedCount) {']) {
     if (!gen.includes(frag)) fail(`generateRoomRules no longer has "${frag}"`);
   }
-  if ((gen.match(/getRandomNumber\(0, kTraitAxisCount - 1\)/g) || []).length !== 3) fail('generateRoomRules does not draw three traits');
+  if ((gen.match(/getRandomNumber\(0, kTraitAxisCount - 1\)/g) || []).length !== 3) fail('Traits in generateRoomRules: not three');
   const scummSuits = (level, a, v) => {
     const limited = t => v.filter(x => x < t).length;
     if (level <= 2) {

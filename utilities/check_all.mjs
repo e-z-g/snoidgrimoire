@@ -27,7 +27,7 @@ const CHECKS = [
   ['abyss', 'the Abyss mod\'s three layouts in MAZE2, against mod_abyss_layouts.py byte for byte'],
   ['xref','the cross-references, every one there, and search across the disc'],
   ['save', 'a saved game and its roster, read as ScummVM reads them, against one made in the game'],
-  ['feature', 'every feature script\'s sheet found by the numbering, and its sprites on the room'],
+  ['feature', 'the sheet of every feature script, found by the numbering, and its sprites on the room'],
   ['music', 'every tune made into what QuickTime\'s instruments play, nothing left out, and two rendered'],
   ['puzzle', 'the twelve puzzles\' rules and deals against ScummVM and the program'],
   ['shot', 'screenshots read back, made here at every waiting place and taken in the game, against what a person read'],
